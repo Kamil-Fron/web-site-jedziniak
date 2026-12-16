@@ -58,6 +58,25 @@ for(const [width,height] of sizes){
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow '+width)
  }
 }
+if(!before&&base.startsWith('http://127.0.0.1:')){
+ const {DatabaseSync}=await import('node:sqlite')
+ const db=new DatabaseSync(dir+'/test.sqlite')
+ db.exec('BEGIN')
+ for(let i=0;i<205;i++){
+  db.prepare("INSERT INTO lead_v2 VALUES(?,10,'GrupaQA','','','','Wpis','manual')").run(randomUUID())
+  db.prepare("INSERT INTO inbox(name,email,message) VALUES('GrupaQA','','Historia')").run()
+ }
+ db.exec('COMMIT')
+ db.close()
+ await admin.goto('/admin/dashboard.html#zgloszenia')
+ await admin.getByPlaceholder('Szukaj w zgłoszeniach').fill('GrupaQA')
+ admin.once('dialog',d=>d.accept())
+ const pending=admin.waitForEvent('download')
+ await admin.getByText('Eksport CSV ze wszystkich stron').click()
+ const content=await (await import('node:fs/promises')).readFile(await (await pending).path(),'utf8')
+ assert.equal(content.split('GrupaQA').length-1,410)
+ console.log('OK CSV 205 + 205, filtered')
+}
 assert.deepEqual(errors,[])
 console.log('OK')
 }finally{await browser?.close();server.kill()}

@@ -32,3 +32,14 @@ Na spotkanie wybierz **Realizacje → Prezentacja na spotkanie**. Zaznacz prace 
 - W stopce strony głównej znajdziesz **Wizytówkę i kontakt**. Link z lokalnego komputera nie zadziała u klienta.
 
 Po pracy wyloguj się. Nie wysyłaj eksportu zapytań ani zdjęć od klientów do mediów społecznościowych.
+
+## Co nowego dla Piotra
+
+1. Po telefonie wybierz **Zapytania → Dodaj sprawę po rozmowie**. Wpisz imię, telefon i temat. Jeśli numer się powtarza, sprawdź nazwisko przed wyborem klienta. Zero tworzy oddzielnego klienta. System niczego nie wysyła.
+2. Otwórz sprawę. W **Kontakt i wycena** dodawaj wpisy z rozmów, kwoty i priorytet. Zapisz obsługę. W polu przypomnienia ustaw następny kontakt. Po zakończeniu zlecenia zaznacz przygotowanie prośby o opinię i zapisz. Wiadomość wysyłasz sam.
+3. Przy pomiarze ustaw minuty dojazdu. Na pulpicie rozwiń **Kalendarz pomiarów**, wybierz datę i okres. Kliknięcie terminu otwiera sprawę. Odwołanie lub wykonanie zapisz w sprawie. Zaktualizuj osobno kalendarz telefonu.
+4. W **Realizacjach** pierwsze zdjęcie staje się okładką nowej grupy. Jeśli przerwie się wysyłanie, otwórz ponownie kartę galerii, sprawdź potwierdzenie i wybierz te same pliki, jeśli ich brakuje. Przeglądarka zachowuje w karcie tytuł, kategorię i cel. Nie przechowuje plików. Zdjęcia HEIC wyeksportuj do JPEG.
+5. Przy edycji możesz odłożyć ujęcie do kosza, jeśli pozostanie inne. Zapisz zmiany. Przywrócone zdjęcie trafi na koniec tej samej realizacji, zgodnie z jej bieżącą widocznością. Ponownie wybierz okładki i dodaj utracone punkty. Sprawdź szkice postów.
+6. W **Publikacjach** wyszukaj zdjęcie po numerze lub tytule i zatwierdź zmianę pola. Kolejne strony zachowają wybór. Szablony działają bez AI. Na wizytówce możesz skopiować wiadomość albo zapisać PDF przez systemowe drukowanie. Kod QR z podglądu wymaga hasła, nie rozpowszechniaj go klientom.
+7. CSV pobiera także sprawy spoza ekranu. Zawiera dane kontaktowe i kwoty. Zapisuj go tylko na swoim zabezpieczonym urządzeniu. Plik JSON dotyczy wczytanych wpisów.
+8. Na iPhonie sprawdź w Safari opcję dodania do ekranu początkowego, na Androidzie w Chrome opcję instalacji. Sprawdź ikonę, start, obrót, ponowne logowanie, brak internetu i wylogowanie. Nie ma trybu pracy z prywatnymi danymi offline.

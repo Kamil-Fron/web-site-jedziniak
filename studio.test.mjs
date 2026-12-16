@@ -153,3 +153,44 @@ test('Responses API · wyłącznik, zgoda, minimalizacja, limit, ponowienie i aw
  assert.equal(n,1)
  sql.close()
 })
+
+test('5000 realizacji · strony biblioteki, prywatność i mapa publiczna bez sieci',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','007-projects','013-platform'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const cookie='a'.repeat(64)
+ sql.prepare('INSERT INTO sessions VALUES(?,?)').run(cookie,4102444800)
+ sql.exec(`BEGIN;
+ WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<5000)
+ INSERT INTO photos(filename,category,alt,mime) SELECT i||'.jpg','salon','QA '||i,'image/jpeg' FROM n;
+ INSERT INTO projects(id,category,slug,title,published) SELECT 'p'||id,'salon','projekt-'||id,alt,id!=5000 FROM photos;
+ INSERT INTO project_photos SELECT filename,'p'||id,0 FROM photos;
+ COMMIT;`)
+ const DB={prepare:q=>{
+  const query=(...args)=>({first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)})})
+  return {...query(),bind:query}
+ }}
+ const env={DB,STAGE_MODE:'production',ADMIN_PASSWORD:crypto.randomUUID(),RATE_SECRET:crypto.randomUUID(),PUBLIC_ORIGIN:'https://example.invalid'}
+ const get=path=>worker.fetch(new Request(env.PUBLIC_ORIGIN+path,{headers:{Cookie:'viki_session='+cookie}}),env)
+ let next='',pages=0
+ const seen=new Set()
+ const start=performance.now()
+ do{
+  const result=await (await get('/api/admin/library?before='+next)).json()
+  assert(result.items.length<=24)
+  for(const x of result.items){assert(!seen.has(x.id));seen.add(x.id)}
+  next=result.next
+  assert(++pages<220)
+ }while(next)
+ console.log('SQLite 5000 · strony',pages,'ms',Math.round(performance.now()-start))
+ assert.equal(seen.size,4999)
+ assert(!seen.has(5000))
+ const xml=await (await get('/sitemap.xml')).text()
+ assert.equal(xml.match(/<loc>/g).length,4999)
+ assert(!xml.includes('projekt-5000'))
+ assert.equal((await get('/realizacje/projekt-5000')).status,404)
+ sql.prepare('UPDATE projects SET title=?,details=? WHERE id=?').run('<opis>',JSON.stringify({description:'</script><tekst>'}),'p1')
+ const html=await (await get('/realizacje/projekt-1')).text()
+ assert(!html.includes('</script><tekst>'))
+ assert(html.includes('&lt;opis&gt;'))
+ sql.close()
+})
