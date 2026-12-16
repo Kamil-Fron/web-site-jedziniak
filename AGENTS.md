@@ -14,3 +14,10 @@
 - Zachowaj kremowe tło, butelkową zieleń, szeryfowe nagłówki, spokojny układ, dwie ścieżki formularza i prostotę na telefonie. Nie przedstawiaj zdjęć przykładowych, wpisów próbnych i ilustracji jako realizacji lub opinii klientów.
 - Nie rozbijaj już działającego mechanizmu na drugi równoległy system. Nie przebudowuj strony generatorem, dopóki nie zweryfikujesz, że nie cofnie ręcznych poprawek.
 - Po pracy zapisz zakres, testy faktycznie wykonane, ograniczenia i następny krok. Nie oznaczaj za zweryfikowane czegoś sprawdzonego tylko na atrapach.
+
+## Aktualizacja po synchronizacji · 16.12.2026
+
+Rozwój odbywa się na develop. Źródłem aplikacji są worker.mjs, jego moduły, migracje SQL i stage-public. GitHub Pages na main i archiwum/github-pages-2025 pozostaje historyczny. Starsze wpisy opisują stan przed synchronizacją. W sprawach wersji i wdrożeń pierwszeństwo ma DEPLOYMENT_REPORT.md.
+
+Przed wdrożeniem uruchom npm ci --ignore-scripts i node check-local.mjs. Testuj w izolacji. Dozwolonym celem testowym jest wyłącznie chroniony vikimeble-podglad-v2 ze swoją D1, Basic, osobną sesją admina i noindex. Bez publikacji, wiadomości i automatycznych migracji. Produkcja, domeny i zmiany w poprzednim podglądzie wymagają osobnej decyzji właściciela.
+

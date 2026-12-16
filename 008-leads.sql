@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS lead_context (
+ lead_id TEXT PRIMARY KEY NOT NULL REFERENCES lead_v2(id) ON DELETE CASCADE,
+ phone TEXT NOT NULL, preference TEXT NOT NULL, requested TEXT NOT NULL, inspirations TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lead_work (
+ lead_id TEXT PRIMARY KEY NOT NULL REFERENCES lead_v2(id) ON DELETE CASCADE,
+ revision INTEGER NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL, reminder TEXT NOT NULL,
+ meeting TEXT NOT NULL, archived INTEGER NOT NULL, history TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lead_time_id ON lead_v2(created_at DESC,id DESC);

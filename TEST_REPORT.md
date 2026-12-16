@@ -15,3 +15,40 @@ Daty: 15–16 grudnia 2026. Wynik zawsze dotyczy konkretnego środowiska. Nie pr
 | Szkic i publikacja zgrupowanej realizacji, kolejność i okładka | Osobny moduł poza aktualnym programem, Node/SQLite i Chrome na syntetycznej bazie | 8 testów automatycznych i 1 scenariusz Chrome, 360/390/430/768/1366/1920 px. Nie oznacza wdrożenia ani regresji na rzeczywistej stronie. |
 
 **Otwarte przed wydaniem:** test z czystego checkoutu po imporcie, zgodność lokalnego kodu i Cloudflare, aktualne testy regresji, rzeczywiste dostarczenie e-maila, ponowna kontrola Meta, akceptacja materiałów, działanie na docelowej domenie. Dotychczasowy podgląd nadal ma być chroniony i nieindeksowany.
+
+## 16 grudnia 2026 · aktualna iteracja lokalna
+
+Uruchomiono node check-local.mjs w Node 24.22.3. Ostatni przebieg zakończył się sukcesem. Serwery nasłuchiwały na 127.0.0.1. Testy tworzyły bazy SQLite w odrębnych katalogach .qa-*. Playwright uruchomił lokalny Chrome. Zablokowano zewnętrzne żądania stron w scenariuszu. Wykorzystano syntetyczne grafiki i adresy example.invalid.
+
+| Próba | Wynik |
+| --- | --- |
+| studio.test.mjs | 10/10. 205 zgłoszeń ze wspólnym czasem, strony 100/100/5 i pobranie starszego po ID. Powtórzenie migracji, starsze dane, brak sekretów, telefon i pułapka spamowa, odmowa wysyłki do złego odbiorcy, awaria poczty, dostępność, kontrakty publikacji i AI, próba po błędzie, kopia SQLite. |
+| stage-smoke.mjs | 8/8 przed i po. Ochrona panelu i prywatnych danych, brak indeksacji, sesja, dodawanie zdjęcia, opinie, stary inbox, usunięcie z widoku i wylogowanie. Po zmianach DELETE zdjęcia oznacza kosz. |
+| settings-smoke.mjs | 4/4 przed i po. Walidacja, publiczne pola i konflikt rewizji. |
+| facebook-publish-smoke.mjs i facebook-one-test-smoke.mjs | Oba przeszły przed i po. Atrapy Meta dla zgodności strony, błędów, partii, potwierdzenia, blokady duplikatów i niepewnego wyniku. |
+| qa-local.mjs i qa-flow.mjs | Jeden zintegrowany scenariusz Chrome oraz lokalnego HTTP. Wczytanie trzech syntetycznych zdjęć, obrót podglądu, szkic, autoryzacja, zmiana okładki i kolejności, konflikt, publikacja, punkt, suwak, zoom, rozszerzenie okna, Escape, fokus, strzałki i Wstecz. |
+| Klient i zapytania | Zachowanie kolekcji po odświeżeniu, link przez atrapę Web Share i otwarcie kolekcji, telefon bez e-maila, zgoda na notatki oraz druga próba bez zgody. Dodanie dwóch plików, usunięcie jednego, zapis, odmowa odczytu pliku gościowi, odczyt w panelu. Ponowienie po tym samym UUID daje jeden wpis. |
+| Panel | Status, historia, prywatna notatka, pomiar, pobranie ICS i kontrola godziny końca, przejście z pulpitu do sprawy, wygasły termin, zapis szkicu z dwóch zdjęć, zmiana kolejności, tekst szablonowy, brak publikacji, raport 30 dni. |
+| Pozostałe | Widoczność opinii i jej odnośnika, odrzucenie niebezpiecznego URL, wybór okładki i odrzucenie złej kategorii, kosz i przywrócenie, ręczne grupowanie starszych zdjęć z zachowaniem URL i dołączenie kolejnego. Wyświetlenie SVG obu QR, vCard, typ MIME manifestu, przekazanie wyboru do notatki po osobnym pokazie. |
+| Odtworzenie | Odrębna próba po zestawie. Stary Worker z kopii źródłowej otworzył odtworzoną syntetyczną bazę sprzed migracji. Sprawdzono ID 71 i adres /images/legacy.jpg. To test metadanych, bez rzeczywistego BLOB i bez D1 w chmurze. |
+
+### Widoki
+
+360×800, 390×844, 430×932, 768×1024, 1366×768, 1920×1080. Przed zmianami 18 ujęć, po zmianach 42 ujęcia i wizytówka 360 px. Przejrzano zestawienia oraz wybrane pojedyncze zrzuty. Na każdym z siedmiu głównych widoków po zmianach test kontrolował szerokość dokumentu. Poprawiono ilustrację po błędzie sieci, dostęp do siedmiu zakładek i przepełnienie podglądu posta. Ostateczne zestawienia są poza publiczną stroną.
+
+
+
+
+
+
+Nie wykonano testów na fizycznych telefonach, w Safari, z czytnikiem ekranu, aparatem i gestem palca, na realnym koncie, z dużym katalogiem ani na Cloudflare. Nie mierzono Core Web Vitals. Nie potwierdzono skanowania QR, importu ICS w urządzeniu, faktycznego dostarczenia e-maila, bezpiecznego usuwania wszystkich metadanych w API, działania w tle ani kosztów produkcji.
+
+Zrzuty z testów są zachowane prywatnie poza repozytorium. Nowe ujęcia powstaną po uruchomieniu node check-local.mjs.
+
+## Aktualizacja po synchronizacji · 16.12.2026
+
+Rozwój odbywa się na develop. Źródłem aplikacji są worker.mjs, jego moduły, migracje SQL i stage-public. GitHub Pages na main i archiwum/github-pages-2025 pozostaje historyczny. Starsze wpisy opisują stan przed synchronizacją. W sprawach wersji i wdrożeń pierwszeństwo ma DEPLOYMENT_REPORT.md.
+
+Przed wdrożeniem uruchom npm ci --ignore-scripts i node check-local.mjs. Testuj w izolacji. Dozwolonym celem testowym jest wyłącznie chroniony vikimeble-podglad-v2 ze swoją D1, Basic, osobną sesją admina i noindex. Bez publikacji, wiadomości i automatycznych migracji. Produkcja, domeny i zmiany w poprzednim podglądzie wymagają osobnej decyzji właściciela.
+
+Na D1 v2 przeszły migracje, quick_check i odtworzenie Time Travel. Chrome ukończył scenariusz opisany w DEPLOYMENT_REPORT.md.

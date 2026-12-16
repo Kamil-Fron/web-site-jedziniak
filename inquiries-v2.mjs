@@ -1,0 +1,149 @@
+const types={
+ 'image/jpeg':{ext:'jpg',valid:b=>b[0]===255&&b[1]===216&&b[2]===255},
+ 'image/png':{ext:'png',valid:b=>[137,80,78,71,13,10,26,10].every((v,i)=>v===b[i])},
+ 'image/webp':{ext:'webp',valid:b=>String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP'}
+};
+const clean=(x,n,minimum=0)=>typeof x==='string'&&x.trim().length>=minimum&&x.trim().length<=n?x.trim():'';
+const e=(error,status=400)=>({error,status});
+export const inquirySchema=`
+CREATE TABLE IF NOT EXISTS lead_v2(id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, town TEXT NOT NULL, category TEXT NOT NULL, message TEXT NOT NULL, notify_status TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS lead_file_v2(id TEXT NOT NULL, lead_id TEXT NOT NULL, sort_order INTEGER NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY(id,lead_id));
+CREATE INDEX IF NOT EXISTS lead_file_lead_v2 ON lead_file_v2(lead_id);
+CREATE TABLE IF NOT EXISTS inquiry_detail_v3 (lead_id TEXT PRIMARY KEY, dimensions TEXT NOT NULL);
+`;
+export async function collect(form){
+ if(form.get('website'))return {ignored:true};
+ const name=clean(form.get('name'),100,2),email=clean(form.get('email'),200,5),message=clean(form.get('message'),3000,10),town=clean(form.get('town'),100);
+ const category=clean(form.get('category'),50), list=['','kuchnia','szafa','salon','lazienka','inne'];
+ const phone=clean(form.get('phone'),24),preference=form.get('preference')||'email',requested=clean(form.get('requested'),80);
+ const digits=phone.replace(/[ ()-]/g,'');
+ if(!['email','phone'].includes(preference)||((form.get('phone')||preference==='phone')&&!/^\+?\d{7,15}$/.test(digits)))return e('Podaj poprawny telefon lub wybierz e-mail.');
+ if(!name||((preference==='email'||form.get('email'))&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email))||!message||!list.includes(category))return e('Sprawdź dane i treść wiadomości.');
+ const files=form.getAll('photos').filter(x=>typeof x==='string'||x.size!==0);
+ if(files.length>3)return e('Możesz dodać do 3 zdjęć.');
+ const attachments=[];
+ for(const file of files){
+  if(typeof file==='string'||!types[file.type]||file.size<24||file.size>450000)return e('Dodaj pliki JPG, PNG lub WebP, po maks. 450 KB po zmniejszeniu.');
+  const bytes=await file.arrayBuffer();
+  if(!types[file.type].valid(new Uint8Array(bytes)))return e('Jeden plik nie jest obsługiwanym zdjęciem.');
+  attachments.push({mime:file.type,bytes});
+ }
+ const rawKind=form.get('kind'),dimensions=clean(form.get('dimensions'),120);
+ if(rawKind!==null&&!['project','general'].includes(rawKind))return e('Wybierz rodzaj zapytania.');
+ const project=rawKind==='project'||(rawKind===null&&!!(town||category||attachments.length));
+ return {phone,preference,requested:project?requested:'',name,email,message,town:project?town:'',category:project?category:'',attachments:project?attachments:[],project,dimensions:project?dimensions:''};
+}
+function email(x){return typeof x==='string'&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x);}
+export async function notifyInquiry(env,recipient,id,http=(...a)=>globalThis.fetch(...a)){
+ const from=env.VIKI_INQUIRY_FROM;
+ if(!env.RESEND_API_KEY||!email(from)||!email(recipient)||!env.VIKI_ADMIN_URL)return 'not_configured';
+ if(env.STAGE_MODE==='test'&&recipient!==env.VIKI_TEST_NOTIFICATION_TO)return 'not_configured';
+ let link;try{link=new URL(env.VIKI_ADMIN_URL);if(link.protocol!=='https:'||link.username||link.password||link.pathname!=='/admin/dashboard.html')return 'not_configured';}catch{return 'not_configured'}
+ try{
+  const result=await http('https://api.resend.com/emails',{
+   method:'POST',redirect:'manual',signal:AbortSignal.timeout(4500),
+   headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'viki-inquiry-'+id},
+   body:JSON.stringify({from,to:[recipient],subject:'Nowe zapytanie z formularza VikiMeble',text:'Nowe zgłoszenie czeka w panelu. Zaloguj się, aby zobaczyć treść i ewentualne zdjęcia:\n'+link.href})
+  });
+  return result.ok?'sent':'failed';
+ }catch{return 'failed'}
+}
+export async function createInquiry(db,env,form,recipient){
+ const data=await collect(form);if(data.error)return data;if(data.ignored)return {ok:true};
+ const id=form.get('requestId')||crypto.randomUUID();
+ if(typeof id!=='string'||!idOK(id))return e('Odśwież formularz.');
+ if(await db.prepare('SELECT 1 FROM lead_v2 WHERE id=?').bind(id).first())return {ok:true};
+ let selection;
+ try{selection=JSON.parse(form.get('inspirations')||'[]')}catch{return e('Sprawdź inspiracje.')}
+ if(!Array.isArray(selection)||selection.length>30||selection.some(x=>!x||!Number.isSafeInteger(x.id)||typeof x.whole!=='boolean'||typeof x.note!=='string'||x.note.length>300||typeof x.like!=='string'||x.like.length>50))return e('Sprawdź inspiracje.');
+ const inspirations=[];
+ if(selection.length){
+  const available=(await db.prepare('SELECT id,title,alt,project FROM public_photos WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(selection.map(x=>x.id))).all()).results;
+  for(const {id,whole,note,like} of selection){
+   const row=available.find(r=>r.id===id);
+   if(!row||whole&&!row.project)return e('Jedna z inspiracji jest już niedostępna. Odśwież stronę.');
+   inspirations.push({id,whole,note,like,title:row.title||row.alt});
+  }
+ }
+ const statements=[
+  db.prepare("INSERT INTO lead_v2(id,created_at,name,email,town,category,message,notify_status) VALUES(?,?,?,?,?,?,?,'pending')").bind(id,Date.now(),data.name,data.email,data.town,data.category,data.message),
+  db.prepare("INSERT INTO lead_delivery VALUES(?,1,?,'pending')").bind(id,Date.now()),
+  db.prepare('INSERT INTO lead_context VALUES(?,?,?,?,?)').bind(id,data.phone,data.preference,data.requested,JSON.stringify(inspirations)),
+  ...data.attachments.map((file,i)=>db.prepare('INSERT INTO lead_file_v2(id,lead_id,sort_order,mime,data) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),id,i,file.mime,file.bytes))
+ ];
+ if(data.project)statements.push(db.prepare('INSERT INTO inquiry_detail_v3(lead_id,dimensions) VALUES(?,?)').bind(id,data.dimensions));
+ try{await db.batch(statements)}catch(err){
+  if(await db.prepare('SELECT 1 FROM lead_v2 WHERE id=?').bind(id).first())return {ok:true};
+  throw err;
+ }
+ await finishDelivery(db,env,recipient,id,1);
+ return {ok:true};
+}
+export async function listInquiries(db,{lead,before,cursor}={}){
+ let where='',args=[];
+ if(lead){if(!idOK(lead))return [];where=' WHERE i.id=?';args=[lead]}
+ else if(before||cursor){
+  if(!idOK(cursor)||!/^\d{1,15}$/.test(before))return [];
+  where=' WHERE (i.created_at,i.id)<(?,?)';args=[Number(before),cursor];
+ }
+ const query=db.prepare("SELECT (SELECT json_group_array(json_object('attempt',attempt,'started',started,'state',state)) FROM lead_delivery d WHERE d.lead_id=i.id) AS delivery_log,c.phone,c.preference,c.requested,c.inspirations,w.status,w.notes,w.history,w.reminder,w.meeting,w.archived,w.revision,i.id, i.created_at, i.name, i.email, i.town, i.category, i.message, i.notify_status, CASE WHEN d.lead_id IS NULL THEN NULL ELSE 'project' END AS kind, d.dimensions, COALESCE((SELECT group_concat(id) FROM lead_file_v2 f WHERE f.lead_id=i.id),'') AS files FROM lead_v2 i LEFT JOIN lead_context c ON c.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id LEFT JOIN inquiry_detail_v3 d ON d.lead_id=i.id "+where+" ORDER BY i.created_at DESC,i.id DESC LIMIT 100");
+ const {results}=await (args.length?query.bind(...args):query).all();
+ return results.map(r=>({...r,delivery_log:JSON.parse(r.delivery_log||'[]'),inspirations:JSON.parse(r.inspirations||'[]'),history:JSON.parse(r.history||'[]'),meeting:JSON.parse(r.meeting||'{}'),files:r.files?r.files.split(','):[]}));
+}
+const idOK=x=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+export async function inquiryFile(db,lead,file){
+ if(!idOK(lead)||!idOK(file))return null;
+ const row=await db.prepare('SELECT data,mime FROM lead_file_v2 WHERE lead_id=? AND id=?').bind(lead,file).first();
+ if(!row||!types[row.mime])return null;
+ return new Response(new Uint8Array(row.data),{headers:{'Content-Type':row.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="zdjecie.'+types[row.mime].ext+'"'}});
+}
+export async function deleteInquiry(db,id){
+ if(!idOK(id))return false;
+ await db.batch([db.prepare('DELETE FROM lead_delivery WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_work WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_context WHERE lead_id=?').bind(id),db.prepare('DELETE FROM inquiry_detail_v3 WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_file_v2 WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_v2 WHERE id=?').bind(id)]);
+ return true;
+}
+
+
+export const statuses=['Nowe','Do kontaktu','W trakcie rozmowy','Umówiony pomiar','Przygotowywana wycena','Wysłana wycena','W realizacji','Zakończone','Zamknięte'];
+export async function saveWork(db,b){
+ const short=(v,n)=>typeof v==='string'&&v.length<=n;
+ const validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+ if(!b||!idOK(b.id)||!statuses.includes(b.status)||typeof b.archived!=='boolean'||!short(b.notes,4000)||!short(b.reminder,10)||b.reminder&&!validDay(b.reminder))return e('Sprawdź dane zgłoszenia.');
+ const m=b.meeting;
+ if(!m||!short(m.date,10)||!short(m.time,5)||!short(m.town,100)||!short(m.address,160)||!short(m.description,500)||!Number.isInteger(m.duration)||m.duration<5||m.duration>720||
+ (m.date||m.time)&&(!validDay(m.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.time)))return e('Uzupełnij datę i godzinę pomiaru lub wyczyść oba pola.');
+ const row=await db.prepare('SELECT w.* FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id WHERE i.id=?').bind(b.id).first();
+ if(!row)return e('Brak zgłoszenia.',404);
+ const conflict=e('Zgłoszenie zmieniło się. Odśwież panel.',409);
+ if(b.revision!==(row.revision||0))return conflict;
+ const history=JSON.parse(row.history||'[]');
+ if((row.status||statuses[0])!==b.status)history.push({status:b.status,time:Date.now()});
+ const args=[b.status,b.notes,b.reminder,JSON.stringify({date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
+ const ok=b.revision?await db.prepare('UPDATE lead_work SET revision=revision+1,status=?,notes=?,reminder=?,meeting=?,archived=?,history=? WHERE lead_id=? AND revision=? RETURNING revision').bind(...args,b.revision).first():
+ await db.prepare('INSERT INTO lead_work(status,notes,reminder,meeting,archived,history,lead_id,revision) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT DO NOTHING RETURNING revision').bind(...args).first();
+ return ok||conflict;
+}
+
+async function finishDelivery(db,env,recipient,id,attempt,http){
+ const state=await notifyInquiry(env,recipient,id,http);
+ try{
+  await db.batch([
+   db.prepare('UPDATE lead_delivery SET state=? WHERE lead_id=? AND attempt=?').bind(state,id,attempt),
+   db.prepare('UPDATE lead_v2 SET notify_status=? WHERE id=?').bind(state,id)
+  ]);
+  return {state};
+ }catch{return {state:'pending'}}
+}
+export async function retryDelivery(db,env,recipient,id,http){
+ if(!idOK(id))return e('Nieprawidłowe zgłoszenie.');
+ const now=Date.now();
+ // One atomic claim. Unknown or accepted results cannot be replayed.
+ const claim=await db.prepare(`INSERT INTO lead_delivery(lead_id,attempt,started,state)
+ SELECT lead_id,attempt+1,?,'pending' FROM lead_delivery AS last
+ WHERE lead_id=? AND state='failed' AND attempt<3 AND started<=?
+ AND attempt=(SELECT MAX(attempt) FROM lead_delivery WHERE lead_id=last.lead_id)
+ AND EXISTS (SELECT 1 FROM lead_v2 WHERE id=last.lead_id AND notify_status='failed' AND created_at>?)
+ RETURNING attempt`).bind(now,id,now-60000,now-23*3600000).first();
+ if(!claim)return e('Nie można ponowić. Sprawdź historię lub poczekaj minutę.',409);
+ return finishDelivery(db,env,recipient,id,claim.attempt,http);
+}

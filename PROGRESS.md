@@ -17,3 +17,57 @@ Znaczenie statusów: TODO — do podjęcia; IN_PROGRESS — w pracy; IMPLEMENTED
 | DEFERRED | Domena, publiczna premiera, AI | Wznowić tylko po akceptacji i po synchronizacji źródeł. |
 
 **Wznów tutaj:** odczytaj najnowszy katalog i wszystkie dokumenty. Ustal, czy moduł realizacji już rozpoczęto w aktualnej kopii. Najpierw zabezpiecz i udokumentuj zgodny import źródła Cloudflare. Dopiero potem wybierz niedokończony fragment z etapów 1–2. Nie wykorzystuj repozytorium GitHub Pages jako zamiennika brakującej kopii.
+
+## 16.12.2026 · lokalna kopia Workera, priorytet nad wpisami historycznymi
+
+- VERIFIED 0a — Node 24, migracje 001–006, 8 prób aplikacji, 4 ustawień, dwa zestawy Meta na atrapach, zrzuty 6 rozmiarów. Kopia źródeł .backup-viki-01. Brak .git, nie ustalono zgodności z chmurą.
+- VERIFIED 1a — lokalny test qa-flow.mjs sprawdza utworzenie szkicu, prywatność trzech zdjęć, edycję, okładkę, publikację i konflikt rewizji. Migracja 007 nie grupuje starych danych.
+- IN_PROGRESS 2–4 — klient ma otworzyć konkretną fotografię, zapisać wybór lokalnie i świadomie dołączyć notatkę do zapytania.
+
+## AKTUALNY PUNKT WZNOWIENIA · po końcowym teście 16.12.2026
+
+Poniższa tabela zastępuje statusy historyczne, w tym zapis IN_PROGRESS 2–4 powyżej. Folder roboczy zawiera właściwy Worker. Nie ma repozytorium .git. Nie pobieraj starego main jako podstawy. Zapoznaj się z RAPORT.md, TEST_REPORT.md i DEPLOYMENT.md. Ostatnia pełna kontrola to node check-local.mjs. Nie używaj domyślnej bazy do testów.
+
+| Etap | Status | Kryterium i granica wyniku |
+| --- | --- | --- |
+| 0 lokalny | VERIFIED | Kod rozpoznany, kopia źródeł, 18 zrzutów bazowych, powtarzalny start i syntetyczne odtworzenie poprzedniej wersji. |
+| 0 zgodność | BLOCKED | Uzyskać osobny zatwierdzony cel D1, porównać schemat i źródła z aktywnym Workerem, sprawdzić prywatny eksport, dopiero potem import czystych źródeł. |
+| 1 realizacje | VERIFIED | Grupa nie narusza starych ID ani adresów. Nowy szkic jest prywatny, działa edycja, sortowanie, dołączanie i publikowanie lokalne. Migracja 007. |
+| 2 galeria | VERIFIED | Widok grupowy, sterowanie klawiaturą, powrót, zoom, szczegóły punktów i porównanie przeszły scenariusz Chrome. |
+| 2 urządzenia | IMPLEMENTED | Gest, orientacja, obsługa błędu obrazu i pełny ekran wymagają sprawdzenia na iOS i Androidzie przy słabej sieci. |
+| 3 inspiracje | VERIFIED | Odświeżenie zachowuje wybór, link wyklucza notatki, zaznaczenie zgody zmienia zawartość wysłaną do panelu. |
+| 4 formularz | VERIFIED | Widoczny telefon zamiast obowiązkowego e-maila przy tej metodzie, wybór kategorii i inspiracji, usunięcie pliku, prywatny dostęp i idempotencja w lokalnym API. |
+| 5 pulpit | VERIFIED | Siedem zakładek, rzeczywiste rekordy, ostrzeżenia, wejście do pomiaru, brak przewijania w poziomie w sprawdzonych widokach. |
+| 6 zdjęcia | VERIFIED | Wczytanie partii, obrót w podglądzie, wybór okładki strony, przeniesienie pojedynczego zdjęcia do kosza i przywrócenie tego samego URL. |
+| 6 narzędzia | IMPLEMENTED | Sprawdzić ręcznie kadrowanie, przeciąganie, zmianę opisu, przenoszenie wielu zdjęć i wykrywanie kopii w obrębie partii. |
+| 6 dalsza praca | TODO | Dodać audyt metadanych serwerowych i limitów dekodera, obsługę przerwanego uploadu i duplikatów między partiami, przetestować urządzenia Apple. HEIC nadal wymaga konwersji. |
+| 7 CRM | VERIFIED | Status, historia, notatka, inspiracje, załącznik i przygotowanie pomiaru w V2. |
+| 7 lista | IMPLEMENTED | Filtry, sortowanie, archiwizacja, eksport i siedem szablonów do edycji przed użyciem wymagają niezależnych testów. Wykonać testy prywatności eksportu. |
+| 7 stronicowanie | VERIFIED | SQLite zwróciła 205 unikalnych wpisów w trzech partiach mimo wspólnej daty. Odczyt po ID obejmuje najstarszą stronę. Panel filtruje i eksportuje załadowane wpisy. Test 205 rekordów dotyczył zapytań SQL. |
+| 8 terminy | VERIFIED | Termin po miesiącu znika, pomiar ma zapis i plik z prawidłowym końcem w zwykłym dniu. |
+| 8 kalendarz | IMPLEMENTED | Otwieranie edytora Google wymaga świadomej zgody. Zweryfikować zmianę czasu, interoperacyjność i import w telefonie. |
+| 9 poczta | VERIFIED | Test z atrapą wykazał blokadę nieautoryzowanego odbiorcy, błąd dostawcy, zachowanie identyfikatora oraz blokadę po przyjęciu. |
+| 9 PWA | IMPLEMENTED | Manifest i ikony są lokalnie. Sprawdzić instalację, ponowne logowanie i brak wycieku danych po wylogowaniu na fizycznych urządzeniach. |
+| 9 powiadomienia | TODO | Dodać rozróżnienie nieprzeczytanych i centrum historii zdarzeń. Obecnie pulpit podsumowuje statusy. |
+| 9 Web Push | DEFERRED | Opracować dobrowolny zapis, bezpieczne zarządzanie kluczami i unieważnianie subskrypcji. Bez danych klientów na ekranie blokady. |
+| 10 publikacje | VERIFIED | Zapis szkicu z dwiema fotografiami bez wysyłki i zachowane dwa zestawy testów Meta na atrapach. |
+| 10 konta | BLOCKED | Potwierdzić docelowe konto Meta i odbiorcę poczty. Nie wysyłać bez osobnej autoryzacji. |
+| 10 pozostałe kanały | IMPLEMENTED | Testowane struktury żądań Google i Instagram. Brak podłączenia OAuth, transportu i planowania. Kryterium to osobna próba uprawnień, blokady i kontroli odbiorcy. |
+| 11 treści | VERIFIED | Działają lokalne propozycje, wyłączony dostawca, odmowa limitu i błąd w testach. |
+| 11 AI sieciowe | DEFERRED | Potrzebne zatwierdzone limity, dostawca, trwały budżet i kontrola wymyślonych danych. |
+| 12 opinie | VERIFIED | Wyświetlenie źródła, ukrycie ostatniej opinii, odnośnik do realizacji i render kodu QR. Nie importowano recenzji. |
+| 12 materiały | DEFERRED | Rozwinąć opisy po otrzymaniu zweryfikowanych informacji i zdjęć detali. |
+| 13 wizytówka i pokaz | VERIFIED | Kontakt vCard, QR w DOM i przekazanie publicznego wyboru do notatki w osobnym oknie Chrome. |
+| 14 raporty | IMPLEMENTED | Kontrola zdarzeń i przejść dla 30 dni przeszła. Sprawdzić granice 7 i 90 dni oraz retencję i koszty zapisu. |
+| 14 SEO | TODO | Zmierzyć rozmiary zdjęć i wydajność, wprowadzić miniatury, dane strukturalne, renderowanie treści projektu i adresy kanoniczne na podstawie zatwierdzonej domeny. |
+| Premiera | DEFERRED | Zakaz wdrożenia i push w tym zadaniu. Wyłącznie po osobnej decyzji, weryfikacji warunków oraz autentycznych materiałów. |
+
+**Wznów lokalnie od odporności galerii na awarie sieci i duży katalog.** Uruchom node check-local.mjs. Użyj danych syntetycznych i Playwright do próby przerwania odpowiedzi po zapisie uploadu oraz awarii obrazu. Sprawdź 60 fotografii w grupie. W worker.mjs, projects.mjs i dashboard.js przygotuj trwałą identyfikację partii uploadu i odczyt wyniku po niepewnej odpowiedzi, bez automatycznego ponowienia Facebooka. Aktualnie aplikacja przesyła partię atomowo w metadanych i pozwala powtórzyć błąd przed zapisem. Nie gwarantuje braku podwójnego zapisu po utraconej odpowiedzi. Kolejne kroki to testy UI stronicowania, retencja oraz pomiar wydajności. Nie wywołuj prawdziwych wysyłek.
+
+## Aktualizacja po synchronizacji · 16.12.2026
+
+Rozwój odbywa się na develop. Źródłem aplikacji są worker.mjs, jego moduły, migracje SQL i stage-public. GitHub Pages na main i archiwum/github-pages-2025 pozostaje historyczny. Starsze wpisy opisują stan przed synchronizacją. W sprawach wersji i wdrożeń pierwszeństwo ma DEPLOYMENT_REPORT.md.
+
+Przed wdrożeniem uruchom npm ci --ignore-scripts i node check-local.mjs. Testuj w izolacji. Dozwolonym celem testowym jest wyłącznie chroniony vikimeble-podglad-v2 ze swoją D1, Basic, osobną sesją admina i noindex. Bez publikacji, wiadomości i automatycznych migracji. Produkcja, domeny i zmiany w poprzednim podglądzie wymagają osobnej decyzji właściciela.
+
+VERIFIED — D1 v2, odtworzenie oraz chroniony test w chmurze. BLOCKED — automatyczny etap publikowania wymaga autoryzacji GitHub Environment. Nie zastępuj sekretów konta tokenami z komputera.

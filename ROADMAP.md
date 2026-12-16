@@ -13,3 +13,17 @@ Najpierw uporządkowanie źródła, potem kolejne funkcje. Zawsze przed rozpocz�
 | 6. Opcje | Tryb prezentacyjny, instalowalny panel, dobrowolne powiadomienia, AI wewnętrzne jako szkice | Dopiero gdy jest praktyczna potrzeba i wystarczają dane; żaden rdzeń nie zależy od AI ani płatnego API. |
 
 Nie zaczynać od chatbota, kalkulatora obiecującego ceny, automatycznego publikowania lub generowania stron miejscowości. Pomysł AI: pomoc w tworzeniu opisów i postów w panelu, bez wymyślania faktów i bez automatycznego przesyłania prywatnych zapytań dostawcy.
+
+## Kolejność po lokalnej iteracji 16.12
+
+1. Odtworzyć chroniony podgląd na osobnym celu D1, porównać schemat z 001–006 i przetestować przejście do 012 z odtworzeniem kopii. Nie importować danych mieszkań do testów. Tryb zdalny wymaga odrębnej autoryzacji.
+2. Zamknąć lokalne luki jakości. Sprawdzić stronicowanie zapytań w interfejsie oraz dodać wznawianie wysyłki, kontrolę masy odpowiedzi galerii, testy awarii pliku, prywatności EXIF i terminów zmiany czasu. Sprawdzić na urządzeniach fizycznych.
+3. Po potwierdzeniu kont wykonać odrębne testy integracyjne poczty, Facebooka i instalacji mobilnej. Powiadomienia push i harmonogramy wymagają osobnego projektu dostarczenia.
+4. Przed premierą wybrać autentyczne treści, zasady retencji, domenę, mapę witryny oraz strategię miniatur i pamięci podręcznej. Szczegółowe kryteria są w PROGRESS.md.
+
+## Aktualizacja po synchronizacji · 16.12.2026
+
+Rozwój odbywa się na develop. Źródłem aplikacji są worker.mjs, jego moduły, migracje SQL i stage-public. GitHub Pages na main i archiwum/github-pages-2025 pozostaje historyczny. Starsze wpisy opisują stan przed synchronizacją. W sprawach wersji i wdrożeń pierwszeństwo ma DEPLOYMENT_REPORT.md.
+
+Przed wdrożeniem uruchom npm ci --ignore-scripts i node check-local.mjs. Testuj w izolacji. Dozwolonym celem testowym jest wyłącznie chroniony vikimeble-podglad-v2 ze swoją D1, Basic, osobną sesją admina i noindex. Bez publikacji, wiadomości i automatycznych migracji. Produkcja, domeny i zmiany w poprzednim podglądzie wymagają osobnej decyzji właściciela.
+

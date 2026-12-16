@@ -1,17 +1,32 @@
-# VikiMeble
+# VikiMeble · develop
 
-Strona pracowni mebli na wymiar z portfolio, dwoma typami zapytań i panelem administracyjnym. Jej zadaniem jest pokazać zakres pracy i ułatwić pierwszą rozmowę z klientem, szczególnie gdy trafia z polecenia.
+Aktualna aplikacja to Cloudflare Worker z D1 i Workers Static Assets. Historyczny GitHub Pages i Express pozostają w historii main oraz na archiwum/github-pages-2025. Ta gałąź nie służy do publikacji produkcyjnej.
 
-## Stan źródeł: 16 grudnia 2026
+## Pierwsze uruchomienie
 
-**Repozytorium na GitHubie nie zawiera jeszcze pełnego źródła wersji Cloudflare.** Dotychczasowy kod na main to starsza wersja GitHub Pages z serwerem Express przygotowanym osobno. Zachowano ją również na [gałęzi archiwalnej](https://github.com/Kamil-Fron/web-site-jedziniak/tree/archiwum/github-pages-2025). Strona Cloudflare jest osobnym, chronionym podglądem z Workerem i bazą D1. Aktualny kod tej wersji był ostatnio dostępny w lokalnej kopii roboczej na komputerze właściciela, poza głównym repozytorium.
+Użyj Node 24, npm i Chrome. Z katalogu świeżego klonu develop wykonaj poniższe polecenia.
 
-Ten zestaw dokumentów opisuje obie wersje i rozróżnia ich zakres. **Dodanie dokumentacji do GitHuba nie oznacza przeniesienia kodu ani danych.** Dokładną lokalną ścieżkę właściciel otrzymuje prywatnie; nie jest utrwalana w publicznym repozytorium.
+```sh
+npm ci --ignore-scripts
+node check-local.mjs
+```
 
-## Uruchom pracę w Codexie
+Jeśli nie masz Chrome, pobierz Chromium przez npx playwright install chromium i ustaw VIKI_CHROMIUM=1. Na Linuksie CI używa playwright install --with-deps chromium. Lokalny test tworzy osobne bazy i syntetyczne obrazy. Działa bez kont Cloudflare i Meta. Zrzuty są prywatnymi plikami w katalogach .qa-local-*.
 
-- Na komputerze zawierającym aktualną kopię otwórz jej folder bezpośrednio w aplikacji ChatGPT/Codex. Wybierz folder zawierający worker.mjs, stage-local.mjs i stage-public. Poproś o odczyt AGENTS.md i PROGRESS.md oraz sprawdzenie stanu przed zmianami.
-- Z innego komputera lub środowiska chmurowego wybierz to repozytorium **dopiero po sklonowaniu gałęzi zawierającej zweryfikowany import źródeł Cloudflare**. Obecne main to punkt odniesienia do wersji historycznej, nie do dalszego rozwijania Workera.
-- Praca lokalna wymaga Node 24 (w lokalnym adapterze jest node:sqlite). Uruchomienie, testy i oddzielenie środowisk: [DEPLOYMENT.md](DEPLOYMENT.md). Do podstawowej pracy nie potrzebujesz produkcyjnej bazy ani tokenu Meta.
+Podgląd ręczny na Windows w PowerShell
 
-[Instrukcja dla agentów](AGENTS.md) · [Architektura](ARCHITECTURE.md) · [Audyt](PROJECT_AUDIT.md) · [Plan](ROADMAP.md) · [Postęp](PROGRESS.md) · [Decyzje](DECISIONS.md) · [Integracje](INTEGRATIONS.md) · [Wdrożenie](DEPLOYMENT.md) · [Testy](TEST_REPORT.md)
+```powershell
+$env:VIKI_LOCAL_DATA_DIR = Join-Path $PWD ('.qa-manual-' + [guid]::NewGuid())
+$env:VIKI_SHOW_LOCAL_PASSWORD = '1'
+node stage-local.mjs
+```
+
+Na macOS i Linuksie użyj VIKI_SHOW_LOCAL_PASSWORD=1 VIKI_LOCAL_DATA_DIR="$(mktemp -d)" node stage-local.mjs. Otwórz adres localhost podany przez proces, następnie /login. Login admin, hasło tymczasowe wyłącznie w lokalnej konsoli. Ctrl+C zatrzymuje serwer.
+
+## Wdrożenie
+
+Zasady i stan znajdziesz w [DEPLOYMENT_REPORT.md](DEPLOYMENT_REPORT.md). Migracje 001–012 są wykonywane lokalnie przez stage-local.mjs. Na istniejącym D1 sprawdź stan i wykonaj prywatną kopię przed zmianami. Plik wrangler.test.json jest szablonem bez identyfikatora bazy. Nie wiąż go z bazą poprzedniej aplikacji. Nie uruchamiaj starszego Workera na danych v2.
+
+[Instrukcja dla agentów](AGENTS.md) · [Architektura](ARCHITECTURE.md) · [Postęp](PROGRESS.md) · [Raport](RAPORT.md) · [Testy](TEST_REPORT.md) · [Obsługa](OWNER_GUIDE.md)
+
+Dawne notatki opisują stan w chwili powstania. Nazwy lokalnych kopii i stan sprzed synchronizacji mają znaczenie historyczne. README.github.md jest archiwalnym wprowadzeniem z gałęzi dokumentacji.

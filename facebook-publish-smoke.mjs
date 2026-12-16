@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFile} from 'node:fs/promises';
+import {publishFacebook,facebookStatus} from './facebook-publish.mjs';
+const sql=new DatabaseSync(':memory:');
+sql.exec(await readFile('003-facebook-one-test.sql','utf8'));
+sql.exec(await readFile('004-facebook-publish.sql','utf8'));
+sql.exec("CREATE TABLE photos(id INTEGER PRIMARY KEY,filename TEXT,mime TEXT,alt TEXT); INSERT INTO photos VALUES (11,'one.jpg','image/jpeg','New image'),(12,'two.png','image/png','New image'),(13,'three.jpg','image/jpeg','Zdj\u0119cie przyk\u0142adowe: Test'),(14,'four.jpg','image/jpeg','New image');");
+const db={prepare(s){const op=(xs)=>({first:async()=>sql.prepare(s).get(...xs),run:async()=>sql.prepare(s).run(...xs)});return {...op([]),bind:(...args)=>op(args)}}};
+const test='1111111111111111',other='2222222222222222';
+const env={FACEBOOK_DEMO_PAGE_ID:test,DB:db,FACEBOOK_PAGE_ACCESS_TOKEN:'mock',FACEBOOK_PUBLISH_ENABLED:'true',FACEBOOK_DEFAULT_PAGE_ID:test};
+const cfg={facebookPageId:'',facebookPostPrefix:'Draft text'};
+const image=async()=>new Uint8Array([255,0,0,1]);
+let page=test,calls=[],uploads=0,broken=false;
+const fake=async (url,req)=>{
+ const path=new URL(url).pathname; calls.push(path);
+ assert.equal(new URL(url).hostname,'graph.facebook.com');
+ assert.equal(req.headers.Authorization,'Bearer mock');
+ if(path.endsWith('/me'))return Response.json({id:page,name:'Test fanpage'});
+ if(path.endsWith('/photos')){assert.equal(req.body.get('published'),'false');assert.ok(req.body.get('source') instanceof Blob);return Response.json({id:String(15100+uploads++)});}
+ if(path.endsWith('/feed')){if(broken)throw Error('Network failed');assert.equal(JSON.parse(req.body.get('attached_media[0]')).media_fbid,'15100');assert.equal(JSON.parse(req.body.get('attached_media[1]')).media_fbid,'15101');return Response.json({id:page+'_99999'});}
+ return Response.json({id:page+'_99999',permalink_url:'https://www.facebook.com/'+page+'/posts/99999'});
+};
+const post=(ids, settings=cfg, target=page)=>publishFacebook(env,settings,{photoIds:ids,pageId:target,message:'Test with images'},image,fake);
+assert.equal((await facebookStatus({...env,FACEBOOK_PAGE_ACCESS_TOKEN:undefined},cfg,fake)).status,503);
+assert.equal(calls.length,0);
+assert.equal((await post([11],cfg,other)).status,409);
+assert.equal(calls.length,0);
+page=other;
+assert.equal((await post([11],cfg,test)).status,409);
+assert.equal(calls.length,1);
+assert.equal((await post([13],{facebookPageId:other})).status,409);
+assert.equal(uploads,0);
+page=test;
+assert.equal((await facebookStatus(env,cfg,fake)).pageId,test);
+assert.equal((await post([11,12])).published,true);
+assert.equal((await post([12,11])).duplicate,true);
+assert.equal(uploads,2);
+assert.equal(calls.filter(s=>s.endsWith('/feed')).length,1);
+broken=true;
+assert.equal((await post([14])).status,502);
+assert.equal((await post([14])).status,409);
+assert.equal(calls.filter(s=>s.endsWith('/feed')).length,2);
+console.log('PASS Facebook: secret guard, target changes, wrong token, sample isolation, two attachments, receipt, duplicate prevention, uncertain delivery');

@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS lead_delivery (
+ lead_id TEXT NOT NULL REFERENCES lead_v2(id) ON DELETE CASCADE,
+ attempt INTEGER NOT NULL CHECK(attempt BETWEEN 1 AND 3),
+ started INTEGER NOT NULL, state TEXT NOT NULL,
+ PRIMARY KEY(lead_id,attempt)
+);

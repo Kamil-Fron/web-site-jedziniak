@@ -24,3 +24,18 @@
 1. Klient zapisuje zwykłe pytanie albo rozwija zapytanie projektowe. Dane i pliki trafiają do D1. Ewentualny błąd powiadomienia nie usuwa zapisu.
 2. Administrator pobiera dane z uwierzytelnionego panelu. Gość podglądu nie może pobrać prywatnych załączników.
 3. Galeria i zdjęcie pracowni są odrębne od załączników. Administrator sam wybiera publikację na Facebooku. Żaden formularz klienta nie uruchamia tej funkcji.
+
+## Rozszerzenia lokalne do schematu 012
+
+- 007 tworzy projects, project_photos i photo_archive. gallery_index jest podstawą pełnego widoku administratora. public_photos wyklucza zdjęcia ze szkiców i kosza. projects.mjs waliduje metadane, grupowanie i rewizję. Zmiana kolejności jest transakcją D1 batch. Ścieżki /images/ zachowują nazwy.
+- 008 łączy lead_context i lead_work po lead_id ze zgłoszeniami lead_v2. Osobna ścieżka prywatnych załączników wymaga sesji. Zapis pracy używa rewizji. Istniejące inbox pozostaje widoczne w panelu.
+- 009 przechowuje post_drafts i dzienne sumy studio_daily. Panel korzysta z /api/admin/studio. Statystyki mają wymiary dzień, zdarzenie, kategoria i projekt. Flagi DNT i GPC ograniczają rejestrowanie w przeglądarce i API.
+- 010 dodaje review_info i review_list, 011 wiąże opublikowane fotografie z okładkami, 012 rejestruje próby powiadomień. Daty raportów i dostępności są liczone według Europe/Warsaw.
+- Portal pozostaje bez frameworka. studio-gallery.js obsługuje podstrony, ulubione i prezentację, main.js obsługuje formularz. Zwykłe otwarcie pokazu nie pobiera listy klientów. Lokalna wizytówka korzysta z publicznych danych. Nowe skrypty i migracje nie są częścią starszego generatora strony.
+
+## Aktualizacja po synchronizacji · 16.12.2026
+
+Rozwój odbywa się na develop. Źródłem aplikacji są worker.mjs, jego moduły, migracje SQL i stage-public. GitHub Pages na main i archiwum/github-pages-2025 pozostaje historyczny. Starsze wpisy opisują stan przed synchronizacją. W sprawach wersji i wdrożeń pierwszeństwo ma DEPLOYMENT_REPORT.md.
+
+Przed wdrożeniem uruchom npm ci --ignore-scripts i node check-local.mjs. Testuj w izolacji. Dozwolonym celem testowym jest wyłącznie chroniony vikimeble-podglad-v2 ze swoją D1, Basic, osobną sesją admina i noindex. Bez publikacji, wiadomości i automatycznych migracji. Produkcja, domeny i zmiany w poprzednim podglądzie wymagają osobnej decyzji właściciela.
+

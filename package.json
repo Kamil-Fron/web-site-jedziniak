@@ -1,19 +1,16 @@
 {
-  "name": "web-site-jedziniak",
-  "version": "1.0.0",
-  "description": "Simple furniture company website",
-  "main": "server/server.js",
-  "scripts": {
-    "start": "node server/server.js",
-    "dev": "nodemon server/server.js",
-    "test": "echo \"No tests specified\" && exit 0"
+  "name": "vikimeble-staging",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
   },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "nodemon": "^3.1.10",
-    "dotenv": "^16.3.1",
-    "express": "^4.18.2",
-    "express-session": "^1.17.3",
-    "multer": "^1.4.5-lts.1"
+  "scripts": {
+    "test": "node check-local.mjs",
+    "start": "node stage-local.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "wrangler": "4.174.0"
   }
 }

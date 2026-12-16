@@ -1,0 +1,63 @@
+import {createRequire} from 'node:module'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdtempSync,mkdirSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
+import assert from 'node:assert/strict'
+const {chromium}=createRequire(import.meta.url)('playwright')
+export const sizes=[[360,800],[390,844],[430,932],[768,1024],[1366,768],[1920,1080]]
+const dir=mkdtempSync('.qa-local-'),password=randomUUID()
+const server=spawn(process.execPath,['stage-local.mjs'],{env:{...process.env,VIKI_LOCAL_DATA_DIR:dir,VIKI_PORT:'0',VIKI_LOCAL_PASSWORD:password,VIKI_SHOW_LOCAL_PASSWORD:'0'},stdio:['ignore','pipe','inherit']})
+let browser
+try{
+const base=(await once(server.stdout,'data'))[0].toString().trim().split(' ')[1]
+assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/)
+browser=await chromium.launch({channel:process.env.VIKI_CHROMIUM==='1'?undefined:'chrome',headless:true})
+const before=process.argv.includes('--before'),prefix=dir+'/'+(before?'przed':'po')
+console.log(prefix)
+const ctx=await browser.newContext({baseURL:base})
+await ctx.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort())
+const errors=[]
+ctx.on('page',p=>{p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000)})
+const page=await ctx.newPage(), admin=await ctx.newPage()
+const api=ctx.request,headers={Origin:base}
+assert.equal((await api.get('/api/gallery?mode=full')).status(),401)
+assert.equal((await api.post('/api/login',{headers,data:{username:'admin',password}})).status(),200)
+await page.goto('/')
+await admin.goto('/admin/dashboard.html#galeria')
+const files=[]
+for(const color of ['#886540','#245440','#bdb8ae']){
+ const buffer=await page.evaluate(color=>{
+ const c=document.createElement('canvas');c.width=800;c.height=500
+ const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,800,500)
+ g.fillStyle='#fffc';g.font='34px Georgia';g.fillText('VIKI   /   TEST',280,250)
+ return c.toDataURL().split(',')[1]
+ },color)
+ files.push({name:'test'+files.length+'.png',mimeType:'image/png',buffer:Buffer.from(buffer,'base64')})
+}
+await admin.selectOption('#upload-category','kuchnia')
+if(!before)await admin.selectOption('#destination','new')
+await admin.setInputFiles('#upload-form input[type=file]',files)
+if(!before){
+ await admin.locator('#preview summary').first().click()
+ await admin.locator('#preview button').first().click()
+ await admin.waitForFunction(()=>document.querySelector('#preview canvas').height>document.querySelector('#preview canvas').width)
+}
+await admin.locator('#upload-form button[type=submit]').click()
+await admin.waitForSelector('#gallery-list .photo')
+if(!before)await (await import('./qa-flow.mjs')).default({base,page,admin,api,headers,files,prefix,ctx,sizes})
+await page.goto('/galeria.html')
+await page.locator('.studio-photos button').first().click()
+const home=await ctx.newPage()
+await home.goto('/')
+for(const [width,height] of sizes){
+ for(const [name,p] of Object.entries({home,admin,gallery:page})){
+ await p.setViewportSize({width,height})
+ await p.waitForTimeout(100)
+ await p.screenshot({path:prefix+'-'+name+width+'.png'})
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow '+width)
+ }
+}
+assert.deepEqual(errors,[])
+console.log('OK')
+}finally{await browser?.close();server.kill()}
