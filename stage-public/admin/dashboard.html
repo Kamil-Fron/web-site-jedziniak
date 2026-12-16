@@ -1,8 +1,15 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Panel VikiMeble</title><link rel="stylesheet" href="/css/admin-workspace.css"><script defer src="/js/qrcode.js"></script><script defer src="/admin/dashboard.js?v=studio2"></script><link rel="manifest" href="/panel.webmanifest"><link rel="apple-touch-icon" href="/images/panel-192.png"><meta name="theme-color" content="#214634"></head>
 <body><a class="skip" href="#main">Przejdź do treści</a><header class="top"><div class="shell top-row"><a class="brand" href="/admin/dashboard.html">VIKI<span>MEBLE</span><small>PANEL PRACOWNI</small></a><div class="top-links"><a href="/">Zobacz stronę</a><button type="button" class="secondary" id="logout">Wyloguj</button></div></div></header>
-<main id="main" class="shell"><div class="intro"><span class="tag">Wersja testowa</span><h1>Panel pracowni</h1><p>Dodawaj zdjęcia, przygotowuj opinie i sprawdzaj zapytania. Na tym podglądzie używaj tylko danych testowych.</p></div>
+<main id="main" class="shell"><div class="intro"><span class="tag">Wersja testowa</span><div class="guide-heading"><h1>Panel pracowni</h1><button type="button" class="secondary" id="guide-open" aria-controls="guide" aria-expanded="false">Samouczek</button></div><p>Dodawaj zdjęcia, przygotowuj opinie i sprawdzaj zapytania. Na tym podglądzie używaj tylko danych testowych.</p></div>
 <nav class="switch" aria-label="Sekcje panelu"><a href="#pulpit">Pulpit</a><a href="#galeria">Realizacje</a><a href="#zgloszenia">Zapytania</a><a href="#publikacje">Publikacje</a><a href="#opinie">Opinie</a><a href="#statystyki">Statystyki</a><a href="#ustawienia">Ustawienia</a></nav>
+<aside id="guide" hidden aria-labelledby="guide-title">
+ <div class="guide-head"><span id="guide-step"></span><button type="button" id="guide-close">Pomiń</button></div>
+ <div id="guide-progress" aria-hidden="true"></div>
+ <h2 tabindex="-1" id="guide-title"></h2>
+ <p id="guide-text"></p>
+ <div class="actions"><button type="button" class="secondary" id="guide-prev">Wstecz</button><button type="button" id="guide-next">Dalej</button></div>
+</aside>
 <p class="notice" id="feedback" role="status" aria-live="polite" aria-atomic="true"></p><noscript><p>Włącz JavaScript, aby korzystać z panelu.</p></noscript>
 <section class="panel" id="pulpit" hidden><div class="actions"><a href="#galeria" class="secondary">Dodaj realizację</a><a href="#publikacje" class="secondary">Utwórz post</a><a href="#zgloszenia" class="secondary">Zapytania i pomiary</a><a href="#ustawienia" class="secondary">Dostępność</a></div><div class="columns" id="overview"></div></section>
 <section class="panel card" id="statystyki" hidden><h2>Statystyki</h2><label>Ostatnie dni<select id="period"><option>7</option><option selected>30</option><option>90</option></select></label><details><summary>Własny okres</summary><label>Od<input type="date" id="period-from"></label><label>Do<input type="date" id="period-to"></label><button type="button" class="secondary" id="period-show">Porównaj</button></details><div id="report"></div></section>

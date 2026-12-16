@@ -23,6 +23,7 @@ const loaders={pulpit:overview,publikacje:publications,statystyki:report,galeria
 function openPanel(){
  const hash=location.hash.slice(1), id=tabNames.includes(hash)?hash:'pulpit';
  tabNames.forEach(k=>{q('#'+k).hidden=k!==id;const a=q('.switch a[href="#'+k+'"]');if(k===id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+ updateGuide(id);
  flash('');loaders[id]().catch(e=>{if(!e.session)flash(e.message,true)});
 }
 window.addEventListener('hashchange',openPanel);
@@ -527,6 +528,42 @@ function saveUploadDraft(){
 }
 q('#upload-category').onchange=refreshDestinations;
 q('#destination').onchange=syncDestination;
+const guideSteps=[
+ ['pulpit','Zacznij od planu dnia','Pod samouczkiem znajdziesz „Dzisiaj w pracowni”. Wybierz sugestię, aby otworzyć sprawę, albo rozwiń kalendarz pomiarów. Dalej pokaże Ci kolejne zakładki.'],
+ ['zgloszenia','Zapisz ustalenia po rozmowie','Rozwiń sprawę, wybierz status i wpisz notatkę. Przy pomiarze podaj datę i godzinę. Na koniec wybierz „Zapisz obsługę”. Nową rozmowę dodasz nad listą.'],
+ ['galeria','Dodaj zdjęcia do realizacji','Wybierz kategorię i nową realizację, a potem zdjęcia. Pierwsze będzie okładką. Otwórz zapisany szkic przez „Edytuj” i zaznacz widoczność dopiero po sprawdzeniu opisu.'],
+ ['publikacje','Przygotuj post bez wysyłania','Wybierz zdjęcia i wpisz tekst lub skorzystaj z lokalnych szablonów. Sprawdź podgląd i wybierz „Zapisz nowy szkic”. Publikowanie wymaga osobnego połączenia z Facebookiem.'],
+ ['opinie','Sprawdź opinię przed pokazaniem','Wpisz autora, treść i ocenę. Pozostaw opinię ukrytą, dopóki nie sprawdzisz jej treści i zgody na publikację.'],
+ ['statystyki','Porównaj dwa okresy','Wybierz 7, 30 lub 90 dni albo ustaw własne daty. W nawiasach zobaczysz poprzedni okres. Wartość zamówień to kwoty wpisane w sprawach.'],
+ ['ustawienia','Sprawdź kontakt i terminy','Tutaj zmienisz dane pracowni i dostępność. Po zapisaniu użyj „Zobacz stronę”, aby sprawdzić efekt. Do tych wskazówek zawsze wrócisz przyciskiem „Samouczek”.']
+];
+const guide=q('#guide'),guideOpen=q('#guide-open'),guideKey='viki.guide.done.1';
+let guiding=!location.hash||location.hash==='#pulpit',step=0,focusGuide=false;
+try{if(localStorage.getItem(guideKey))guiding=false}catch{}
+function updateGuide(id){
+ step=Math.max(0,guideSteps.findIndex(s=>s[0]===id));
+ guide.hidden=!guiding;guideOpen.setAttribute('aria-expanded',String(guiding));
+ if(!guiding)return;
+ q('#guide-step').textContent='Samouczek · '+(step+1)+' z '+guideSteps.length;
+ q('#guide-progress').style.setProperty('--done',100*(step+1)/guideSteps.length+'%');
+ q('#guide-title').textContent=guideSteps[step][1];q('#guide-text').textContent=guideSteps[step][2];
+ q('#guide-prev').hidden=step===0;
+ q('#guide-next').textContent=step===guideSteps.length-1?'Zakończ':'Dalej · '+q('.switch a[href="#'+guideSteps[step+1][0]+'"]').textContent;
+ if(focusGuide){q('#guide-title').focus({preventScroll:true});guide.scrollIntoView({block:'nearest'});focusGuide=false}
+}
+function endGuide(){
+ guiding=false;updateGuide(guideSteps[step][0]);guideOpen.focus({preventScroll:true});
+ try{localStorage.setItem(guideKey,'1')}catch{}
+}
+guideOpen.onclick=()=>{if(guiding)return endGuide();guiding=true;focusGuide=true;updateGuide(guideSteps[step][0])};
+q('#guide-close').onclick=endGuide;
+guide.onkeydown=e=>{if(e.key==='Escape')endGuide()};
+function advance(delta){
+ if(!guideSteps[step+delta])return endGuide();
+ focusGuide=true;location.hash=guideSteps[step+delta][0];
+}
+q('#guide-prev').onclick=()=>advance(-1);
+q('#guide-next').onclick=()=>advance(1);
 openPanel();
 function isDraft(id){
  return !!id&&(id==='new'||!photos.find(x=>x.project?.id===id)?.project.published);

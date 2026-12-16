@@ -43,3 +43,9 @@ Po pracy wyloguj się. Nie wysyłaj eksportu zapytań ani zdjęć od klientów d
 6. W **Publikacjach** wyszukaj zdjęcie po numerze lub tytule i zatwierdź zmianę pola. Kolejne strony zachowają wybór. Szablony działają bez AI. Na wizytówce możesz skopiować wiadomość albo zapisać PDF przez systemowe drukowanie. Kod QR z podglądu wymaga hasła, nie rozpowszechniaj go klientom.
 7. CSV pobiera także sprawy spoza ekranu. Zawiera dane kontaktowe i kwoty. Zapisuj go tylko na swoim zabezpieczonym urządzeniu. Plik JSON dotyczy wczytanych wpisów.
 8. Na iPhonie sprawdź w Safari opcję dodania do ekranu początkowego, na Androidzie w Chrome opcję instalacji. Sprawdź ikonę, start, obrót, ponowne logowanie, brak internetu i wylogowanie. Nie ma trybu pracy z prywatnymi danymi offline.
+
+## Pierwsze kroki w panelu
+
+Na pulpicie pojawi się samouczek. Wybierz „Dalej”, żeby przejść do następnej zakładki, albo „Wstecz”, żeby wrócić. Wskazówki nie zapisują zmian i nie wysyłają wiadomości. Zapisz własne zmiany w formularzu przed zmianą zakładki. „Pomiń” i „Zakończ” ukrywają przewodnik w tej przeglądarce. Otworzysz go ponownie przyciskiem „Samouczek” przy tytule panelu.
+
+W podglądzie pozycje DEMO są fikcyjne. Zdjęcia aranżacyjne służą wyłącznie jako inspiracje. Kwoty, przypomnienia i liczby w raportach z tej bazy to przykłady, nie wyniki firmy.

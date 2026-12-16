@@ -90,3 +90,7 @@ VERIFIED — D1 v2, odtworzenie oraz chroniony test w chmurze. BLOCKED — autom
 VERIFIED_STAGING · kod 3bc7d35, migracje 013–015, testy Chrome, odmowa dostępu i odtworzenie D1 V2. Nie powtarzaj wdrożenia po uzupełnieniu testów i dokumentów. VERIFIED_LOCAL · zestaw 12 testów Node, biblioteka 5000 realizacji oraz CSV 410 spraw. REQUIRES_CONFIGURATION · wdrożenie automatyczne i usługi opisane w INTEGRATIONS.md.
 
 Bieżąca lista zadań i kryteriów to [V2_FEATURE_MATRIX.md](V2_FEATURE_MATRIX.md). Kolejność wznowienia w [NEXT_ACTIONS.md](NEXT_ACTIONS.md). Pierwsza iteracja obejmuje część specyfikacji. Przed następną zmianą porównaj stan gałęzi i aktualną D1. Nie przywracaj historycznej kopii nad nowymi wpisami.
+
+## Samouczek i pokaz V2
+
+VERIFIED_LOCAL · przejście przez siedem zakładek, pominięcie, ponowne otwarcie i cofanie przy 360 px w qa-local.mjs. Stan pominięcia pozostaje w przeglądarce. Dane pokazowe są celowo pozostawione na V2 do obejrzenia. Nie wykonuj starej procedury przywracania pustej bazy. Przed dalszymi testami użyj odrębnej bazy lub zweryfikuj stan danych.
