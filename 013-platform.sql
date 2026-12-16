@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS upload_receipts (
+ operation TEXT PRIMARY KEY NOT NULL, fingerprint TEXT NOT NULL, filenames TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS image_keys (
+ filename TEXT PRIMARY KEY REFERENCES photos(filename) ON DELETE CASCADE,
+ digest TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS ai_operations (
+ operation TEXT PRIMARY KEY NOT NULL, day TEXT NOT NULL, cost_ceiling INTEGER NOT NULL,
+ status TEXT NOT NULL, created INTEGER NOT NULL, tokens INTEGER
+);
+CREATE INDEX IF NOT EXISTS ai_day ON ai_operations(day);
+CREATE TABLE IF NOT EXISTS detached (
+ photo INTEGER PRIMARY KEY REFERENCES photos(id), project TEXT NOT NULL REFERENCES projects(id)
+);

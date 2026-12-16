@@ -56,6 +56,14 @@ function storage(env){
     delete:async k=>db.prepare('DELETE FROM photo_bytes WHERE filename=?').bind(k).run()
   };
 }
+const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+async function receipt(db,key,hash){
+ const row=await db.prepare('SELECT fingerprint,filenames FROM upload_receipts WHERE operation=?').bind(key).first();
+ if(!row)return null;
+ if(hash&&row.fingerprint!==hash)return fail('Zmieniono zawartość partii. Sprawdź galerię.',409);
+ const files=await all(db.prepare('SELECT p.* FROM photos p JOIN json_each(?) j ON j.value=p.filename ORDER BY j.key').bind(row.filenames));
+ return json(files.map(mapPhoto));
+}
 async function handle(req,env){
  const u=new URL(req.url),p=u.pathname,m=req.method;
  const local=env.LOCAL_DEV==='true' && ['localhost','127.0.0.1'].includes(u.hostname);
@@ -250,6 +258,10 @@ async function handle(req,env){
     return new Response(m==='HEAD'?null:val,{headers:{'Content-Type':row.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
    }
  }
+ if(p==='/api/admin/receipt'&&m==='GET'){
+  if(!await isAdmin())return deny();
+  return await receipt(db,u.searchParams.get('id')||'')||json([]);
+ }
  if(p==='/api/upload' && m==='POST'){
    if(!await isAdmin())return deny();
    const len=Number(req.headers.get('Content-Length'));
@@ -262,16 +274,34 @@ async function handle(req,env){
      if(typeof f?.arrayBuffer!=='function'||f.size>750000||!f.size)return fail('Każde zdjęcie może mieć do 750 KB w podglądzie.',400);
      const bytes=await f.arrayBuffer(), type=imageType(bytes);
      if(!type||f.type&&f.type!==type[0])return fail('Dozwolone są zdjęcia JPG, PNG i WebP.',400);
-     made.push({file:crypto.randomUUID()+'.'+type[1], bytes, mime:type[0]});
+     made.push({hash:await digest(bytes),file:crypto.randomUUID()+'.'+type[1], bytes, mime:type[0]});
    }
+   const key=b.get('operation')??crypto.randomUUID();
+   if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return fail('Błędny identyfikator zapisu.',400);
+   const hashes=made.map(x=>x.hash);
+   const fingerprint=await digest(new TextEncoder().encode(JSON.stringify([c,b.get('destination'),b.get('title'),hashes])));
+   const previous=await receipt(db,key,fingerprint);
+   if(previous)return previous;
+   const duplicate=()=>db.prepare('SELECT 1 FROM image_keys WHERE digest IN (SELECT value FROM json_each(?))').bind(JSON.stringify(hashes)).first();
+   const repeat=()=>fail('Identyczne zdjęcie znajduje się już w galerii lub w koszu. Sprawdź poprzednią partię.',409);
+   if(new Set(hashes).size!==made.length||await duplicate())return await receipt(db,key,fingerprint)||repeat();
    const group=await uploadGroup(db,b,c,made,labels[c]);
    if(!group)return fail('Sprawdź kategorię, tytuł i limit 60 zdjęć w realizacji.',400);
    const written=[];
    try {
      for(const x of made){await storage(env).put(x.file,x.bytes);written.push(x.file)}
-     const out=await db.batch([...made.map(x=>db.prepare('INSERT INTO photos(filename,category,alt,mime) VALUES(?,?,?,?) RETURNING id,filename,category,alt').bind(x.file,c,labels[c],x.mime)),...group]);
+     const out=await db.batch([...made.map(x=>db.prepare('INSERT INTO photos(filename,category,alt,mime) VALUES(?,?,?,?) RETURNING id,filename,category,alt').bind(x.file,c,labels[c],x.mime)),...group,
+       ...made.map(x=>db.prepare('INSERT INTO image_keys VALUES(?,?)').bind(x.file,x.hash)),
+       db.prepare('INSERT INTO upload_receipts VALUES(?,?,?,?)').bind(key,fingerprint,JSON.stringify(made.map(x=>x.file)),Date.now())]);
      return json(out.slice(0,made.length).flatMap(x=>x.results).map(mapPhoto),201);
-   }catch(e){await Promise.allSettled(written.map(x=>storage(env).delete(x)));throw e}
+   }catch(e){
+     const result=await receipt(db,key,fingerprint);
+     // A committed batch may have lost its response. Never remove referenced bytes.
+     for(const file of written)if(!await db.prepare('SELECT 1 FROM photos WHERE filename=?').bind(file).first())await storage(env).delete(file);
+     if(result)return result;
+     if(await duplicate())return repeat();
+     throw e;
+   }
  }
  if(p==='/api/admin/media'&&m==='PUT'){
   if(!await isAdmin())return deny();
@@ -280,9 +310,19 @@ async function handle(req,env){
   const ids=JSON.stringify(b.ids);
   const selected='SELECT value FROM json_each(?)';
   let op;
-  if(b.action==='restore')op=db.prepare('DELETE FROM photo_archive WHERE photo IN ('+selected+') RETURNING photo').bind(ids);
+  if(b.action==='restore'){
+   try{
+    const out=await db.batch([
+     db.prepare('INSERT INTO project_photos SELECT f.filename,d.project,COALESCE((SELECT MAX(position) FROM project_photos WHERE project=d.project),-1)+row_number() OVER (PARTITION BY d.project ORDER BY d.photo) FROM detached d JOIN photos f ON f.id=d.photo WHERE d.photo IN ('+selected+')').bind(ids),
+     db.prepare('UPDATE projects SET revision=revision+1 WHERE id IN (SELECT project FROM detached WHERE photo IN ('+selected+'))').bind(ids),
+     db.prepare('DELETE FROM detached WHERE photo IN ('+selected+')').bind(ids),
+     db.prepare('DELETE FROM photo_archive WHERE photo IN ('+selected+') RETURNING photo').bind(ids)
+    ]);
+    return json({changed:out[3].results.length});
+   }catch{return fail('Nie przywrócono zdjęć. Sprawdź limit 60 ujęć w realizacji.',409)}
+  }
   if(b.action==='archive')op=db.prepare('INSERT OR IGNORE INTO photo_archive SELECT id,? FROM gallery_index WHERE project IS NULL AND id IN ('+selected+') RETURNING photo').bind(Date.now(),ids);
-  if(b.action==='move'&&cats.includes(b.category))op=db.prepare('UPDATE photos SET category=? WHERE id IN ('+selected+') AND filename NOT IN (SELECT filename FROM project_photos) RETURNING id').bind(b.category,ids);
+  if(b.action==='move'&&cats.includes(b.category))op=db.prepare('UPDATE photos SET category=? WHERE id IN ('+selected+') AND id NOT IN (SELECT photo FROM photo_archive) AND filename NOT IN (SELECT filename FROM project_photos) RETURNING id').bind(b.category,ids);
   if(b.action==='describe'&&b.ids.length===1){
    const alt=textField(b.alt,160);
    if(!alt||/^zdjęcie przykładowe:/i.test(alt))return fail('Podaj opis zdjęcia.',400);

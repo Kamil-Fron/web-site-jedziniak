@@ -49,7 +49,8 @@ input.onchange=()=>{
   const card=el('div'),image=new Image(),canvas=el('canvas'),turn=button('Obróć','secondary'),up=button('Wcześniej','secondary'),remove=button('Usuń z wyboru','secondary');
   const t=transforms.get(f)||{turn:0,zoom:1,x:50,y:50};transforms.set(f,t);
   const update=()=>{if(image.naturalWidth)drawPhoto(canvas,image,t,320)};
-  image.onload=update;image.src=url;canvas.setAttribute('aria-label',f.name);
+  const meta=el('small');card.append(meta);
+  image.onload=()=>{update();meta.textContent=image.naturalWidth+' × '+image.naturalHeight+(Math.max(image.naturalWidth,image.naturalHeight)<1000?' · niska rozdzielczość':'')+(!i?' · pierwsze ujęcie':'')};image.src=url;canvas.setAttribute('aria-label',f.name);
   turn.onclick=()=>{t.turn=(t.turn+1)%4;update()};
   up.disabled=!i;up.onclick=()=>{files.splice(i,1);files.splice(i-1,0,f);setFiles(files)};
   remove.onclick=()=>setFiles(files.filter(x=>x!==f));
@@ -107,7 +108,13 @@ form.onsubmit=e=>{
    if(seen.has(hash))throw Error('Zdjęcie '+(i+1)+' powtarza się w tej partii. Usuń kopię lub zmień kadr.');
    seen.add(hash);data.append('images',blob,'zdjecie-'+(i+1)+'.jpg');
   }
+  const signature=JSON.stringify([category,destination,form.elements.projectTitle.value,...seen]);
+  const key=form.pending?.signature===signature?form.pending.key:crypto.randomUUID();
+  form.pending={signature,key};data.set('operation',key);
+  try{sessionStorage.setItem('viki.upload',key)}catch{}
   flash('Zapisuję zdjęcia…');const saved=await api('/api/upload',{method:'POST',body:data});
+  form.pending=null;
+  try{sessionStorage.removeItem('viki.upload')}catch{}
   q('#trash').checked=false;
   input.value='';form.elements.projectTitle.value='';clearPreviews();filter.value=category;
   form.elements.publishFacebook.checked=false;showUploadCaption();
@@ -122,7 +129,16 @@ form.onsubmit=e=>{
   else flash('Dodano zdjęcia: '+files.length+'. Są dostępne w galerii.');
  });
 };
-async function loadGallery(){photos=safeArray(await api('/api/gallery?mode=full'));renderGallery()}
+async function loadGallery(){
+ photos=safeArray(await api('/api/gallery?mode=full'));renderGallery();
+ let key;try{key=sessionStorage.getItem('viki.upload')}catch{}
+ if(!key)return;
+ const saved=await api('/api/admin/receipt?id='+encodeURIComponent(key));
+ if(saved.length){
+  flash('Potwierdzono poprzedni zapis. Zdjęcia '+saved.map(x=>'#'+x.id).join(', ')+'. Sprawdź osobno publikację.');
+  try{sessionStorage.removeItem('viki.upload')}catch{}
+ }else flash('Brak potwierdzenia ostatniej partii. Sprawdź wybór i ponów zapis.',true);
+}
 function renderGallery(){
  refreshDestinations();
  presentationOptions();
@@ -134,7 +150,7 @@ function renderGallery(){
  for(const item of items){
   const card=el('article','', 'photo'), im=el('img'), b=button(trash?'Przywróć':'Do kosza','secondary');
   im.src=item.src;im.alt=item.alt||'Realizacja';im.loading='lazy';im.decoding='async';
-  b.onclick=()=>changePhotos(b,trash?'restore':'archive',[item.id]);
+  b.onclick=()=>{if(trash&&!confirm('Zdjęcie wróci do pierwotnej realizacji lub jako pojedyncze zdjęcie. Może być publiczne. Przywrócić?'))return;changePhotos(b,trash?'restore':'archive',[item.id])};
   card.append(im,el('p',cats[item.category]||'Inne'));
   if(!/^zdjęcie przykładowe:/i.test(item.alt)){
    const describe=button('Zmień opis','secondary');
@@ -461,6 +477,7 @@ function refreshDestinations(){
  syncDestination();
 }
 function editor(item){
+ const remove=[];
  const p=item.project||{},dlg=el('dialog','','project-editor'),f=el('form');
  const title=field('title','Tytuł','text',p.title||cats[item.category],100);
  const close=button('Zamknij','secondary'),save=el('button','Zapisz realizację');
@@ -527,6 +544,15 @@ function editor(item){
     const b=button(label,'secondary');b.disabled=to<0||to>=selected.length;
     b.onclick=()=>{selected.splice(i,1);selected.splice(to,0,photo);draw();list.children[to].scrollIntoView({block:'nearest'})};row.append(b);
    }
+   if(p.id&&photo.project&&selected.length>1){
+    const drop=button('Do kosza','secondary');
+    drop.onclick=()=>{
+     if(!confirm('Po zapisaniu zdjęcie trafi do kosza. Usuniemy jego punkty, powiązane porównanie i wybór okładki strony. Pierwsze ujęcie będzie okładką projektu. Sprawdź szkice postów. Opublikowane posty pozostaną bez zmian.'))return;
+     if([left.value,right.value].includes(String(photo.id)))compare.selectedIndex=0;
+     remove.push(photo.id);selected.splice(i,1);draw();
+    };
+    row.append(drop);
+   }
    list.append(row);
   });
  }
@@ -544,7 +570,7 @@ function editor(item){
  f.onsubmit=async e=>{
   e.preventDefault();save.disabled=true;
   try{
-   await send('/api/admin/projects','POST',{...Object.fromEntries(new FormData(f)),category:item.category,id:p.id,revision:p.revision,points:points.filter(x=>selected.some(a=>a.id===x.photo)),compare:compare.selectedIndex?{label:compare.value,left:Number(left.value),right:Number(right.value)}:null,featured:featured.checked,published:published.checked,ids:selected.map(x=>x.id)});
+   await send('/api/admin/projects','POST',{...Object.fromEntries(new FormData(f)),category:item.category,id:p.id,revision:p.revision,remove,points:points.filter(x=>selected.some(a=>a.id===x.photo)),compare:compare.selectedIndex?{label:compare.value,left:Number(left.value),right:Number(right.value)}:null,featured:featured.checked,published:published.checked,ids:selected.map(x=>x.id)});
    dlg.close();await loadGallery();flash('Zapisano realizację.');
   }catch(err){if(dlg.open)note.textContent=err.message;else flash('Zapisano. Odśwież panel.',true)}
   finally{save.disabled=false}

@@ -71,3 +71,9 @@ Rozwój odbywa się na develop. Źródłem aplikacji są worker.mjs, jego moduł
 Przed wdrożeniem uruchom npm ci --ignore-scripts i node check-local.mjs. Testuj w izolacji. Dozwolonym celem testowym jest wyłącznie chroniony vikimeble-podglad-v2 ze swoją D1, Basic, osobną sesją admina i noindex. Bez publikacji, wiadomości i automatycznych migracji. Produkcja, domeny i zmiany w poprzednim podglądzie wymagają osobnej decyzji właściciela.
 
 VERIFIED — D1 v2, odtworzenie oraz chroniony test w chmurze. BLOCKED — automatyczny etap publikowania wymaga autoryzacji GitHub Environment. Nie zastępuj sekretów konta tokenami z komputera.
+
+## Platforma 2.0 · 16.12.2026
+
+- VERIFIED_LOCAL · zapis partii z identyfikatorem, potwierdzenie po ponowieniu, konflikt zmiany i duplikat identycznych bajtów od migracji 013. Test w qa-flow.
+- VERIFIED_LOCAL · odłączenie ujęcia przy zapisie i przywrócenie na koniec oryginalnego szkicu. Zdjęcie pozostaje niedostępne dla gościa.
+- IN_PROGRESS · wyszukiwanie i HTML projektów. Kryterium obejmuje odczyt bez JS i brak szkicu w wynikach.

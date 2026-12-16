@@ -207,7 +207,14 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  const multipart={name:'Test',email:'qa@example.invalid',message:'Treść testowa zapytania',requestId}
  for(let i=0;i<2;i++)assert((await guest.request.post('/api/v2/inquiry',{headers,multipart})).ok())
  assert.equal((await get(endpoint)).length,2)
- const old=(await api.post('/api/upload',{headers,multipart:{category:'salon',images:files[0]}}))
+ const operation=crypto.randomUUID()
+ const upload=(category='salon',key=operation)=>api.post('/api/upload',{headers,multipart:{operation:key,category,images:files[0]}})
+ const old=await upload()
+ assert.deepEqual(await (await upload()).json(),await old.json())
+ assert.deepEqual(await get('/api/admin/receipt?id='+operation),await old.json())
+ assert.equal((await guest.request.get('/api/admin/receipt?id='+operation)).status(),401)
+ assert.equal((await upload('inne')).status(),409)
+ assert.equal((await upload('salon',crypto.randomUUID())).status(),409)
  const [one]=await old.json()
  const media='/api/admin/media'
  for(const action of ['archive','restore']){
@@ -222,6 +229,16 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  const id=updatedRows.find(x=>x.id===one.id).project.id
  assert((await api.post('/api/upload',{headers,multipart:{category:'salon',destination:id,images:files[2]}})).ok())
  assert.equal((await get('/api/gallery?category=salon')).length,3)
+ const salon=await get('/api/gallery?mode=full&category=salon')
+ const detach={...salon[0].project,ids:salon.filter(x=>x.id!==two.id).map(x=>x.id),remove:[two.id],category:'salon',published:false}
+ assert.equal((await api.post('/api/admin/projects',{headers,data:detach})).status(),200)
+ assert.equal((await guest.request.get(two.src)).status(),404)
+ assert((await api.put(media,{headers,data:{action:'restore',ids:[two.id]}})).ok())
+ assert.equal((await guest.request.get(two.src)).status(),404)
+ const restored=await get('/api/gallery?mode=full&category=salon')
+ assert.equal(restored.find(x=>x.id===two.id).project.position,2)
+ assert((await api.post('/api/admin/projects',{headers,data:{...restored[0].project,ids:restored.map(x=>x.id),category:'salon',published:true}})).ok())
+ console.log('OK receipt, duplicate, private restore')
  console.log('OK card, QR render, vCard, duplicate, historical grouping, append')
  await admin.click('a[href="#galeria"]')
  await admin.locator('#showcase summary').click()

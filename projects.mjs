@@ -51,8 +51,10 @@ export async function saveProject(db,b,cats){
     !['Przed i po','Projekt i realizacja','Otwarta i zamknięta','Światło włączone i wyłączone'].includes(label))return {error:'Wybierz dwa różne zdjęcia do porównania.',status:400};
   details.compare={left,right,label};
  }
+ const removed=b.remove??[];
+ if(!Array.isArray(removed)||removed.length>59||removed.some(id=>!Number.isSafeInteger(id)||b.ids.includes(id))||new Set(removed).size!==removed.length)return invalid;
  const rows=(await db.prepare('SELECT id,filename,alt,project,category FROM gallery_index WHERE archived_at IS NULL AND (id IN (SELECT value FROM json_each(?)) OR project=?)').bind(JSON.stringify(b.ids),b.id||'').all()).results;
- if(rows.length!==b.ids.length||rows.some(r=>!b.ids.includes(r.id)||r.category!==b.category||sample(r.alt)||r.project&&r.project!==b.id))return invalid;
+ if(rows.length!==b.ids.length+removed.length||rows.some(r=>!(b.ids.includes(r.id)||removed.includes(r.id)&&r.project===b.id)||r.category!==b.category||sample(r.alt)||r.project&&r.project!==b.id))return invalid;
  const queries=[];
  let id=b.id;
  if(!id){
@@ -62,6 +64,13 @@ export async function saveProject(db,b,cats){
  // A stale edit violates NOT NULL and rolls back the entire D1 batch.
  queries.push(db.prepare('UPDATE projects SET title=?,details=?,published=?,revision=CASE WHEN revision=? AND category=? THEN revision+1 ELSE NULL END WHERE id=?').bind(b.title.trim(),JSON.stringify(details),Number(b.published),b.id?b.revision:1,b.category,id));
  queries.push(db.prepare('DELETE FROM project_photos WHERE project=?').bind(id));
+ if(removed.length){
+  // Keep the original project for restore. Never expose a detached draft as a standalone photo.
+  const ids=JSON.stringify(removed);
+  queries.push(db.prepare('INSERT INTO detached SELECT value,? FROM json_each(?)').bind(id,ids));
+  queries.push(db.prepare('INSERT INTO photo_archive SELECT value,? FROM json_each(?)').bind(Date.now(),ids));
+  queries.push(db.prepare('DELETE FROM page_covers WHERE photo IN (SELECT value FROM json_each(?))').bind(ids));
+ }
  const names=b.ids.map(key=>rows.find(r=>r.id===key).filename);
  queries.push(db.prepare('INSERT INTO project_photos(filename,project,position) SELECT (SELECT filename FROM gallery_index WHERE filename=value AND category=? AND archived_at IS NULL),?,key FROM json_each(?)').bind(b.category,id,JSON.stringify(names)));
  try{await db.batch(queries);return {ok:true,id}}catch(err){if(/constraint/i.test(err.message))return conflict;throw err}
