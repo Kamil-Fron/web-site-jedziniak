@@ -3,7 +3,7 @@
   "short_name": "VikiMeble",
   "lang": "pl",
   "start_url": "/admin/dashboard.html",
-  "scope": "/",
+  "scope": "/admin/",
   "display": "standalone",
   "theme_color": "#214634",
   "background_color": "#f4f1ea",

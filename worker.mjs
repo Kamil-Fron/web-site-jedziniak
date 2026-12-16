@@ -64,6 +64,7 @@ async function receipt(db,key,hash){
  const files=await all(db.prepare('SELECT p.* FROM photos p JOIN json_each(?) j ON j.value=p.filename ORDER BY j.key').bind(row.filenames));
  return json(files.map(mapPhoto));
 }
+import {aiState,generate} from './assistant.mjs';
 import {portfolio} from './portfolio.mjs';
 async function handle(req,env){
  const u=new URL(req.url),p=u.pathname,m=req.method;
@@ -144,7 +145,7 @@ async function handle(req,env){
   return fail('Niedozwolona metoda.',405);
  }
  if(p==='/api/activity'&&m==='POST'){
-  if(req.headers.get('DNT')==='1'||req.headers.get('Sec-GPC')==='1')return json({ok:true});
+  if(await isAdmin()||req.headers.get('DNT')==='1'||req.headers.get('Sec-GPC')==='1')return json({ok:true});
   if(!await cap(env,req,'activity',90,900))return fail('Limit zdarzeń.',429);
   let b;try{b=await body(req,400)}catch{return fail('Dane zdarzenia.',400)}
   if(!['Galeria','Zdjęcie','Zapisanie','Udostępnienie','Telefon','Formularz'].includes(b?.event))return fail('Brak zdarzenia.',400);
@@ -157,21 +158,38 @@ async function handle(req,env){
   if(!await isAdmin())return deny();
   const days=Number(u.searchParams.get('days')||30);
   if(![7,30,90].includes(days))return fail('Nieprawidłowy okres.',400);
-  const today=warsawDay(),since=new Date(Date.parse(today)-(days-1)*86400000).toISOString().slice(0,10);
+  const today=warsawDay();
+  const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+  const valid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&shift(d,0)===d;
+  const since=u.searchParams.get('from')??shift(today,1-days),until=u.searchParams.get('to')??today;
+  if(!valid(since)||!valid(until)||since<'2000-01-01'||since>until||until>today||Date.parse(until)-Date.parse(since)>365*86400000)return fail('Podaj okres do 366 dni, najpóźniej do dziś.',400);
+  const previous=shift(since,-1-(Date.parse(until)-Date.parse(since))/86400000);
   const [drafts,history,events,leads,tasks,settings]=await Promise.all([
    all(db.prepare('SELECT * FROM post_drafts ORDER BY updated DESC')),
    all(db.prepare('SELECT batch_key,phase,created_at,permalink FROM facebook_posts ORDER BY created_at DESC LIMIT 100')),
-   all(db.prepare('SELECT event,d.category,p.title,d.project,SUM(total) AS n FROM studio_daily d LEFT JOIN projects p ON d.project=p.id WHERE day>=? GROUP BY event,d.category,d.project').bind(since)),
-   all(db.prepare("SELECT i.created_at,w.history FROM lead_v2 i LEFT JOIN lead_work w ON w.lead_id=i.id WHERE i.created_at>=? OR w.history IS NOT NULL").bind(Date.parse(since)-86400000)),
-   all(db.prepare("SELECT i.id,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,i.notify_status FROM lead_v2 i LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0")),
+   all(db.prepare('SELECT event,d.category,p.title,d.project,SUM(total) AS n FROM studio_daily d LEFT JOIN projects p ON d.project=p.id WHERE day BETWEEN ? AND ? GROUP BY event,d.category,d.project').bind(since,until)),
+   all(db.prepare("SELECT i.created_at,w.history,coalesce(ci.source,'Formularz') source,json_extract(ci.meta,'$.order') amount,json_extract(ci.meta,'$.calls[0].at') contacted FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id LEFT JOIN case_info ci ON ci.lead_id=i.id WHERE i.created_at>=? OR w.history IS NOT NULL").bind(Date.parse(previous)-86400000)),
+   all(db.prepare("SELECT i.id,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0")),
    readSettings(db)
   ]);
-  const transitions={};let inquiries=0;
+  const stats=()=>({sources:{},transitions:{},inquiries:0,orders:0,cents:0,contacted:0,minutes:0});
+  const current=stats(),prior=stats();
+  const period=t=>{const d=warsawDay(t);return d<previous||d>until?null:d<since?prior:current};
   for(const row of leads){
-   if(warsawDay(row.created_at)>=since)inquiries++;
-   for(const change of JSON.parse(row.history||'[]'))if(warsawDay(change.time)>=since)transitions[change.status]=(transitions[change.status]||0)+1;
+   const bucket=period(row.created_at);
+   if(bucket){
+    bucket.inquiries++;bucket.sources[row.source]=(bucket.sources[row.source]||0)+1;
+    if(row.amount){bucket.orders++;bucket.cents+=Math.round(Number(row.amount.replace(',','.'))*100)}
+    if(row.contacted>=row.created_at&&row.contacted){bucket.contacted++;bucket.minutes+=(row.contacted-row.created_at)/60000}
+   }
+   for(const change of JSON.parse(row.history||'[]')){
+    const group=period(change.time);
+    if(group)group.transitions[change.status]=(group.transitions[change.status]||0)+1;
+   }
   }
-  return json({drafts,history,events,transitions,inquiries,tasks,today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
+  const {transitions,inquiries}=current;
+  const portfolioStatus=await db.prepare("SELECT count(*) FILTER(WHERE published=0) AS hidden,count(*) FILTER(WHERE published=1 AND (json_extract(details,'$.seoTitle') IS NULL OR json_extract(details,'$.seoDescription') IS NULL)) AS incomplete FROM projects").first();
+  return json({since,until,previous,current,prior,portfolioStatus,drafts,history,events,transitions,inquiries,tasks,today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
  }
  if(p==='/api/admin/drafts'&&m==='POST'){
   if(!await isAdmin())return deny();
@@ -228,6 +246,13 @@ async function handle(req,env){
   if(parts.length===5&&m==='DELETE')return (await deleteInquiry(db,parts[4]))?json({ok:true}):fail('Nie znaleziono zgłoszenia.',404);
   return fail('Nie znaleziono.',404);
  }
+ if(p==='/api/admin/assistant'){
+  if(!await isAdmin())return deny();
+  if(m==='GET')return json(await aiState(env));
+  if(m!=='POST')return fail('Niedozwolona metoda.',405);
+  let b;try{b=await body(req,1200)}catch{return fail('Nieprawidłowe dane.',400)}
+  return json(await generate(env,b));
+ }
  if(p==='/api/admin/manual'&&m==='POST'){
   if(!await isAdmin())return deny();
   let b;try{b=await body(req,6000)}catch{return fail('Nieprawidłowy wpis.',400)}
@@ -251,6 +276,17 @@ async function handle(req,env){
    const out=await saveProject(db,data,cats);
    return out.error?fail(out.error,out.status):json(out);
  }
+ if(p==='/api/admin/library'&&m==='GET'){
+  if(!await isAdmin())return deny();
+  const ids=u.searchParams.get('ids'),before=trimId(u.searchParams.get('before'))||Number.MAX_SAFE_INTEGER;
+  const term=(u.searchParams.get('q')||'').trim().slice(0,80).toLowerCase();
+  if(ids&&!/^\d{1,12}(,\d{1,12}){0,5}$/.test(ids))return fail('Sprawdź zdjęcia.',400);
+  const fields="SELECT id,filename,category,alt,title FROM public_photos WHERE lower(alt) NOT LIKE 'zdjęcie przykładowe:%' AND ";
+  const query=ids?db.prepare(fields+'id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids.split(',').map(Number))):
+   db.prepare(fields+"id<? AND instr(lower(alt||' '||category||' '||coalesce(title,'')||' '||id),?)>0 ORDER BY id DESC LIMIT 25").bind(before,term);
+  const photos=await all(query);
+  return json({items:photos.slice(0,24).map(x=>({...mapPhoto(x),title:x.title})),next:photos.length>24?photos[23].id:null});
+ }
  if(p==='/api/gallery' && m==='GET'){
    if(u.searchParams.get('mode')==='full'&&!await isAdmin())return deny();
    const c=u.searchParams.get('category');
@@ -272,6 +308,10 @@ async function handle(req,env){
    if(/^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(f)){
     const row=await db.prepare('SELECT mime,published,archived_at FROM gallery_index WHERE filename=?').bind(f).first();
     if(!row||(row.archived_at||row.published===0)&&!await isAdmin())return fail('Nie znaleziono zdjęcia.',404);
+    if(u.searchParams.get('size')==='small'){
+     const small=await db.prepare('SELECT data FROM image_previews WHERE filename=?').bind(f).first();
+     if(small)return new Response(m==='HEAD'?null:new Uint8Array(small.data),{headers:{'Content-Type':'image/webp','Cache-Control':'private, no-store'}});
+    }
     const val=await storage(env).get(f,'stream');
     if(!val)return fail('Zdjęcie propaguje się lub nie jest dostępne.',404);
     return new Response(m==='HEAD'?null:val,{headers:{'Content-Type':row.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
@@ -295,6 +335,15 @@ async function handle(req,env){
      if(!type||f.type&&f.type!==type[0])return fail('Dozwolone są zdjęcia JPG, PNG i WebP.',400);
      made.push({hash:await digest(bytes),file:crypto.randomUUID()+'.'+type[1], bytes, mime:type[0]});
    }
+   const previews=b.getAll('previews');
+   if(previews.length&&previews.length!==made.length)return fail('Sprawdź liczbę miniatur.',400);
+   const inserts=[];
+   for(const [i,small] of previews.entries()){
+    if(!small?.size||small.size>48000||small.type!=='image/webp')return fail('Nieprawidłowa miniatura.',400);
+    const bytes=await small.arrayBuffer();
+    if(imageType(bytes)?.[0]!=='image/webp')return fail('Błędny format miniatury.',400);
+    inserts.push(db.prepare('INSERT INTO image_previews VALUES(?,?)').bind(made[i].file,bytes));
+   }
    const key=b.get('operation')??crypto.randomUUID();
    if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return fail('Błędny identyfikator zapisu.',400);
    const hashes=made.map(x=>x.hash);
@@ -309,7 +358,7 @@ async function handle(req,env){
    const written=[];
    try {
      for(const x of made){await storage(env).put(x.file,x.bytes);written.push(x.file)}
-     const out=await db.batch([...made.map(x=>db.prepare('INSERT INTO photos(filename,category,alt,mime) VALUES(?,?,?,?) RETURNING id,filename,category,alt').bind(x.file,c,labels[c],x.mime)),...group,
+     const out=await db.batch([...made.map(x=>db.prepare('INSERT INTO photos(filename,category,alt,mime) VALUES(?,?,?,?) RETURNING id,filename,category,alt').bind(x.file,c,labels[c],x.mime)),...group,...inserts,
        ...made.map(x=>db.prepare('INSERT INTO image_keys VALUES(?,?)').bind(x.file,x.hash)),
        db.prepare('INSERT INTO upload_receipts VALUES(?,?,?,?)').bind(key,fingerprint,JSON.stringify(made.map(x=>x.file)),Date.now())]);
      return json(out.slice(0,made.length).flatMap(x=>x.results).map(mapPhoto),201);

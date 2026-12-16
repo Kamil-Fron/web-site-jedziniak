@@ -6,7 +6,7 @@
 .project-editor{width:min(94vw,560px);max-height:92dvh;background:var(--bg);color:inherit;border:1px solid var(--line);padding:16px}
 .project-editor::backdrop{background:#121d18ac}
 .project-editor img{width:56px;height:46px;object-fit:cover}
-.project-row{display:flex;align-items:center;gap:6px;margin-block:8px;font-size:.82rem}
+.project-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block:8px;font-size:.82rem}
 .project-row span{flex:1}
 .project-row button{padding:6px;font-size:.8rem}
 .project-editor summary,.photo summary{padding:12px 0;cursor:pointer}

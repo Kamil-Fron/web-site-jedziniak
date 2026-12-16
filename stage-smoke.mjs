@@ -47,7 +47,7 @@ try{
     if(!localMode)assert.match(set,/Secure/);
     cookie=set.split(';')[0];
     const page=await one('/admin/dashboard.html','GET',undefined,200);
-    assert.match(await page.text(),/Zgłoszenia z formularza/);
+    assert.match(await page.text(),/Zapytania i rozmowy/);
  });
  await check('Zdjęcie dodane przez panel widoczne w publicznej kategorii',async()=>{
    const p=new FormData();p.append('category','kuchnia');

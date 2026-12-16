@@ -11,7 +11,7 @@ test('Migracje można powtórzyć na bazie z wcześniejszym zdjęciem i zapytani
  const sql=f=>db.exec(readFileSync(f+'.sql','utf8'))
  for(const f of ['001-init','005-inquiry-v2','006-workshop-and-project'])sql(f)
  db.exec("INSERT INTO photos VALUES(99,'old.jpg','inne','Stare','image/jpeg'); INSERT INTO lead_v2 VALUES('old',1,'Test','qa@example.invalid','','','Zapytanie','stored')")
- for(let i=0;i<2;i++)for(const f of ['007-projects','008-leads','009-studio','010-reviews','011-covers','012-delivery','013-platform','014-cases'])sql(f)
+ for(let i=0;i<2;i++)for(const f of ['007-projects','008-leads','009-studio','010-reviews','011-covers','012-delivery','013-platform','014-cases','015-previews'])sql(f)
  assert.equal(db.prepare('SELECT filename FROM public_photos WHERE id=99 AND project IS NULL').get().filename,'old.jpg')
  assert.equal(db.prepare('SELECT count(*) n FROM lead_v2').get().n,1)
  db.close()
@@ -120,5 +120,36 @@ test('205 zgłoszeń, kolizja daty, stabilny kursor i sprawa poza pierwszą stro
  assert.equal(new Set([...a,...b,...c].map(x=>x.id)).size,205)
  assert.deepEqual(await listInquiries(db,{lead:c[0].id}),[c[0]])
  assert.deepEqual(await listInquiries(db,{cursor:'invalid'}),[])
+ sql.close()
+})
+
+import {generate,aiState} from './assistant.mjs'
+test('Responses API · wyłącznik, zgoda, minimalizacja, limit, ponowienie i awaria',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','007-projects','013-platform'])sql.exec(readFileSync(f+'.sql','utf8'))
+ sql.exec(`INSERT INTO photos(filename,category,alt,mime) VALUES('qa','salon','QA','image/jpeg');
+ INSERT INTO projects(id,category,slug,title,published,details) VALUES('project','salon','qa','Salon',1,'{"town":"POMIŃ"}');
+ INSERT INTO project_photos VALUES('qa','project',0)`)
+ const env={DB:{prepare:q=>{const query=(...x)=>({first:async()=>sql.prepare(q).get(...x),all:async()=>({results:sql.prepare(q).all(...x)})});return {...query(),bind:(...x)=>({...query(...x),run:()=>sql.prepare(q).run(...x)})}}}}
+ let n=0
+ const mock=async(url,opt)=>{
+  n++
+  assert.equal(url,'https://api.openai.com/v1/responses')
+  assert.equal(JSON.parse(opt.body).store,false)
+  assert(!opt.body.includes('POMIŃ'))
+  return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'{"facebook":"Salon"}'}]}],usage:{total_tokens:42}})
+ }
+ const b={photo:1,consent:true,operation:crypto.randomUUID(),tone:'Naturalny'}
+ assert.equal((await generate(env,b,mock)).status,'disabled')
+ Object.assign(env,{AI_ENABLED:'true',AI_PRIVACY_APPROVED:'true',OPENAI_API_KEY:'synthetic',AI_MODEL:'gpt-4.1-mini',AI_DAILY_REQUESTS:'3',AI_DAILY_CENTS:'2'})
+ assert.equal((await generate(env,{...b,image:true},mock)).status,'invalid')
+ assert.equal((await generate(env,b,mock)).draft.facebook,'Salon')
+ assert.equal((await generate(env,b,mock)).status,'limit')
+ b.operation=crypto.randomUUID()
+ assert.equal((await generate(env,b,async()=>{throw Error()})).status,'unavailable')
+ b.operation=crypto.randomUUID()
+ assert.equal((await generate(env,b,mock)).status,'limit')
+ assert.equal((await aiState(env)).calls,2)
+ assert.equal(n,1)
  sql.close()
 })

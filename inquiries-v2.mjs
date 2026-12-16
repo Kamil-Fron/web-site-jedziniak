@@ -111,6 +111,7 @@ export async function saveWork(db,b){
  const validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
  if(!b||!idOK(b.id)||!statuses.includes(b.status)||typeof b.archived!=='boolean'||!short(b.notes,4000)||!short(b.reminder,10)||b.reminder&&!validDay(b.reminder))return e('Sprawdź dane zgłoszenia.');
  const m=b.meeting;
+ if(!['','Odwołany','Wykonany'].includes(m?.state??'')||m?.state&&!m.date||!Number.isInteger(m?.buffer??0)||m?.buffer<0||m?.buffer>240)return e('Sprawdź status i dojazd.');
  if(!m||!short(m.date,10)||!short(m.time,5)||!short(m.town,100)||!short(m.address,160)||!short(m.description,500)||!Number.isInteger(m.duration)||m.duration<5||m.duration>720||
  (m.date||m.time)&&(!validDay(m.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.time)))return e('Uzupełnij datę i godzinę pomiaru lub wyczyść oba pola.');
  const row=await db.prepare('SELECT w.* FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id WHERE i.id=?').bind(b.id).first();
@@ -119,7 +120,7 @@ export async function saveWork(db,b){
  if(b.revision!==(row.revision||0))return conflict;
  const history=JSON.parse(row.history||'[]');
  if((row.status||statuses[0])!==b.status)history.push({status:b.status,time:Date.now()});
- const args=[b.status,b.notes,b.reminder,JSON.stringify({date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
+ const args=[b.status,b.notes,b.reminder,JSON.stringify({state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
  const stmt=b.revision?await db.prepare('UPDATE lead_work SET revision=revision+1,status=?,notes=?,reminder=?,meeting=?,archived=?,history=? WHERE lead_id=? AND revision=? RETURNING revision').bind(...args,b.revision):
  await db.prepare('INSERT INTO lead_work(status,notes,reminder,meeting,archived,history,lead_id,revision) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT DO NOTHING RETURNING revision').bind(...args);
  if(!b.meta)return await stmt.first()||conflict;

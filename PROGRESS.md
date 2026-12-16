@@ -80,3 +80,7 @@ VERIFIED — D1 v2, odtworzenie oraz chroniony test w chmurze. BLOCKED — autom
 
 - VERIFIED_LOCAL · strona HTML projektu, brak szkicu w HTML i wyszukiwarka w galerii. Test przeglądarkowy obejmuje polskie znaki i pusty wynik.
 - VERIFIED_LOCAL · sprawy telefoniczne, drugi wpis klienta, zapis historii rozmowy i wyceny, CSV zgodny z filtrem bez notatek i plików. Powiązanie po wyborze klienta. Limit widoku powiązań 100.
+
+- VERIFIED_LOCAL · pulpit i kalendarz tygodniowy otwierają sprawę, raport rozdziela okresy, biblioteka wczytuje miniatury, panel offline działa bez Cache Storage, formularz przywraca tytuł i cel w karcie. Syntetyczne E2E i kontrola dostępu.
+- REQUIRES_CONFIGURATION · opcjonalne OpenAI Responses. Test atrapy potwierdził ograniczenie budżetu, odrzucenie obrazu bez zgody i obsługę awarii. Brak wywołań komercyjnych.
+- IN_PROGRESS · kontrola CI, trzy addytywne migracje i aktualizacja tylko TEST V2. Warunki odbioru to udane testy, prywatna kopia i kontrola ochrony podglądu.

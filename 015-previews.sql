@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS image_previews (
+ filename TEXT PRIMARY KEY NOT NULL REFERENCES photos(filename) ON DELETE CASCADE,
+ data BLOB NOT NULL CHECK(length(data) BETWEEN 17 AND 48000)
+);

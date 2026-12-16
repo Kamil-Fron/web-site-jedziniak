@@ -10,7 +10,7 @@ if(cfg.name!==name||cfg.vars.STAGE_MODE!=='test'||cfg.vars.FACEBOOK_PUBLISH_ENAB
 const response=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/workers/scripts/'+name+'/settings',{headers:{Authorization:'Bearer '+token},redirect:'error'})
 if(!response.ok)throw Error('Cannot confirm existing staging worker')
 const bindings=(await response.json()).result.bindings
-if(!bindings.some(b=>b.name==='DB'&&b.type==='d1'&&b.id===db)||bindings.some(b=>/TOKEN|MAIL|RESEND/.test(b.name))||!['PREVIEW_PASSWORD','ADMIN_PASSWORD','RATE_SECRET'].every(n=>bindings.some(b=>b.type==='secret_text'&&b.name===n)))throw Error('Unexpected staging bindings')
+if(!bindings.some(b=>b.name==='DB'&&b.type==='d1'&&b.id===db)||bindings.some(b=>/TOKEN|MAIL|RESEND|OPENAI/.test(b.name))||!['PREVIEW_PASSWORD','ADMIN_PASSWORD','RATE_SECRET'].every(n=>bindings.some(b=>b.type==='secret_text'&&b.name===n)))throw Error('Unexpected staging bindings')
 cfg.d1_databases[0].database_id=db
 fs.writeFileSync('.v2.json',JSON.stringify(cfg),{flag:'wx'})
 const env={...process.env}
@@ -22,6 +22,14 @@ for(let i=0;i<6;i++){
  const deny=await fetch(origin,{redirect:'manual'})
  if(deny.status!==401)throw Error('Preview protection failed')
  const home=await fetch(origin,{headers:{Authorization:'Basic '+Buffer.from('podglad:'+password).toString('base64')},redirect:'manual'})
- if(home.status===200&&home.headers.get('x-robots-tag')?.includes('noindex')&&(await home.text()).includes('VikiMeble'))process.exit(0)
+ if(home.status===200&&home.headers.get('x-robots-tag')?.includes('noindex')&&(await home.text()).includes('VikiMeble')){
+  const headers={Authorization:'Basic '+Buffer.from('podglad:'+password).toString('base64')};
+  for(const [path,status] of [['/api/admin/library',401],['/api/admin/assistant',401],['/sitemap.xml',404],['/api/gallery',200]]){
+   const check=await fetch(origin+path,{headers,redirect:'manual'});
+   if(check.status!==status||!check.headers.get('x-robots-tag')?.includes('noindex'))throw Error('Staging guard failed '+path);
+  }
+  if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'TEST V2 · Basic, noindex, blokada panelu i galeria OK · '+process.env.GITHUB_SHA+'\n');
+  process.exit(0)
+ }
 }
 throw Error('Preview smoke test failed')

@@ -16,6 +16,13 @@
   const esc=x=>x.replaceAll('\\','\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&');
   const v=['BEGIN:VCARD','VERSION:3.0','FN:'+esc(s.contactName),'N:;'+esc(s.contactName)+';;;','ORG:'+esc(s.companyName),tel&&'TEL:'+tel,s.email&&'EMAIL:'+esc(s.email),'URL:'+location.origin+'/','END:VCARD'].filter(Boolean).join('\r\n')+'\r\n';
   add('Zapisz kontakt',URL.createObjectURL(new Blob([v],{type:'text/vcard;charset=utf-8'}))).download='VikiMeble.vcf';
+  const print=document.createElement('button'),copy=document.createElement('button');
+  print.textContent='Drukuj lub zapisz PDF';print.onclick=()=>window.print();
+  copy.textContent='Kopiuj wiadomość';copy.onclick=async()=>{
+   const text='Polecam pracownię '+s.companyName+'. Zobacz realizacje i kontakt '+url;
+   try{await navigator.clipboard.writeText(text);q('[role=status]').textContent='Wiadomość skopiowana.'}catch{prompt('Skopiuj wiadomość',text)}
+  };
+  print.className=copy.className='cta';q('#recommend').after(copy,print);
   q('#recommend').hidden=false;
   q('#recommend').onclick=async()=>{
    try{if(navigator.share)return await navigator.share({title:s.companyName,url})}catch(e){if(e.name==='AbortError')return}

@@ -32,7 +32,7 @@ export async function prepareCopy(provider,{enabled=false,budget=0,facts,tone}){
   const result=await provider.suggest({facts:brief,tone,signal:AbortSignal.timeout(8000)});
   if(!result||typeof result!=='object')throw Error();
   const draft={};
-  for(const key of ['title','summary','description','tags','colors','style','alt','seoTitle','seoDescription','facebook','google']){
+  for(const key of ['title','summary','description','tags','colors','style','layout','alt','seoTitle','seoDescription','facebook','google']){
    if(typeof result[key]==='string'&&result[key].length<=2000)draft[key]=result[key].trim();
   }
   if(!Object.keys(draft).length)throw Error();

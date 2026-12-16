@@ -120,7 +120,7 @@
   q('[data-prev]').disabled=q('[data-next]').disabled=items.length<2;
   const strip=q('.v-strip');strip.replaceChildren();
   if(items.length>1)items.forEach((photo,i)=>{
-   const b=action('',()=>go(i));b.append(image(photo));b.setAttribute('aria-label','Zdjęcie '+(i+1));b.setAttribute('aria-current',String(i===pos));strip.append(b);
+   const b=action('',()=>go(i));const thumb=image(photo);thumb.src=photo.src+'?size=small';b.append(thumb);b.setAttribute('aria-label','Zdjęcie '+(i+1));b.setAttribute('aria-current',String(i===pos));strip.append(b);
   });
   const actions=q('.v-actions'),more=q('.v-more'),contact=make('a','Zapytaj o podobną realizację');
   contact.href=ask([idOf(a)]);actions.replaceChildren(heart(idOf(a),'Zdjęcie'));
@@ -223,7 +223,7 @@
   for(const a of list){
    if(a.project&&a.project.position!==0)continue;
    const fig=make('figure'),b=action('',()=>open(a,b,true)),pic=image(a);
-   b.setAttribute('aria-label','Powiększ: '+(a.project?.title||a.alt));pic.width=640;pic.height=450;
+   b.setAttribute('aria-label','Powiększ: '+(a.project?.title||a.alt));pic.width=640;pic.height=450;pic.srcset=a.src+'?size=small 1x, '+a.src+' 2x';
    b.append(pic);fig.append(b,heart(idOf(a),''));
    if(a.project){
     const caption=make('figcaption'),link=make('a',a.project.title);
