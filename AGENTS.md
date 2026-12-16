@@ -1,0 +1,16 @@
+# Instrukcja dla agentów VikiMeble
+
+## Od czego zacząć
+1. Odczytaj README.md, PROGRESS.md, ARCHITECTURE.md i ostatnie wpisy w TEST_REPORT.md. Następnie przeczytaj dokumenty dotyczące zadania.
+2. Ustal gałąź, aktualny commit i niezatwierdzone zmiany. Sprawdź, czy otwarty katalog zawiera Worker i stage-public, czy tylko starsze docs/ i server/. Obie wersje nie są wymienne.
+3. Nie zaczynaj od początku. Kontynuuj najbliższe niezamknięte zadanie z PROGRESS.md, po sprawdzeniu kodu. Przy rozbieżności kodu, rejestru wdrożenia i dokumentacji zapisz fakty, a nie domysły.
+
+## Granice zmian
+- Nie zmieniaj starego GitHub Pages, tras, domen, trybu dostępu, hostingu ani działającej konfiguracji bez osobnej autoryzacji.
+- Pracuj w kopii lub osobnej gałęzi. Zachowuj historię Git, dane, adresy i identyfikatory zdjęć. Bez force-push, rozległego resetu i kopiowania aktualnej bazy do repozytorium.
+- Używaj syntetycznych zdjęć i adresów example.invalid. Nie wysyłaj realnych postów, e-maili ani wiadomości do klientów w testach. Nie włączaj rozliczeń.
+- Repozytorium jest publiczne. Nie zapisuj sekretów, prywatnych dokumentów, danych klientów, plików środowiskowych, danych D1, eksportów, zdjęć z zapytań i kopii całego dysku. Nazwy zmiennych i neutralne przykłady są dozwolone.
+- Zachowaj autoryzację admina po stronie serwera, osobne zabezpieczenie podglądu, nieindeksowanie podglądu i prywatny dostęp do załączników. Żadne zdjęcie z formularza nie może trafić do publicznej galerii ani do Facebooka.
+- Zachowaj kremowe tło, butelkową zieleń, szeryfowe nagłówki, spokojny układ, dwie ścieżki formularza i prostotę na telefonie. Nie przedstawiaj zdjęć przykładowych, wpisów próbnych i ilustracji jako realizacji lub opinii klientów.
+- Nie rozbijaj już działającego mechanizmu na drugi równoległy system. Nie przebudowuj strony generatorem, dopóki nie zweryfikujesz, że nie cofnie ręcznych poprawek.
+- Po pracy zapisz zakres, testy faktycznie wykonane, ograniczenia i następny krok. Nie oznaczaj za zweryfikowane czegoś sprawdzonego tylko na atrapach.
