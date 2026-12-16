@@ -246,6 +246,7 @@ async function loadInbox(){
  const items=safeArray(await api('/api/admin/inbox'));
  q('#inbox-count').textContent='Zgłoszenia: '+items.length+(items.length===100?' (ostatnie 100)':'');
  const next=safeArray(await api('/api/admin/inquiries-v2'));
+ box.append(manualCase());
  const tools=inboxTools(next,box);
  const known=new Set(),more=button('Wczytaj starsze zapytania','secondary');
  let last;
@@ -277,7 +278,7 @@ async function loadInbox(){
   }
   if(/^[^\s<>?&#]+@[^\s<>?&#]+\.[^\s<>?&#]+$/.test(item.email)){const a=el('a','Odpowiedz e-mailem','secondary');a.href='mailto:'+encodeURIComponent(item.email).replace(/%40/g,'@');actions.append(a)}
   const del=button('Usuń zgłoszenie','danger');del.onclick=()=>{if(checkDelete('zgłoszenie wraz ze zdjęciami'))busy(del,async()=>{await api('/api/admin/inquiries-v2/'+item.id,{method:'DELETE'});await loadInbox();flash('Usunięto zgłoszenie i zdjęcia.')})};actions.append(del);
-  const status={sent:'Powiadomienie przyjęte do wysyłki',failed:'E-mail nie wysłany',not_configured:'Powiadomienia niepodłączone',pending:'Status e-maila niepotwierdzony'};
+  const status={manual:'Wpis ręczny',sent:'Powiadomienie przyjęte do wysyłki',failed:'E-mail nie wysłany',not_configured:'Powiadomienia niepodłączone',pending:'Status e-maila niepotwierdzony'};
   if(item.delivery_log.length){
    const log=el('details');log.append(el('summary','Historia powiadomień'));
    for(const event of item.delivery_log)log.append(el('p',new Date(event.started).toLocaleString('pl-PL')+' · '+status[event.state]));
@@ -290,6 +291,19 @@ async function loadInbox(){
    }
    card.append(log);
   }
+  title.append(el('span',[item.source,item.meta.priority].filter(Boolean).join(' · '),'badge'));
+  const related=button('Sprawy klienta','secondary');
+  related.onclick=()=>busy(related,async()=>{
+   const entries=await api('/api/admin/inquiries-v2?customer='+encodeURIComponent(item.customer));
+   const group=el('div');
+   for(const entry of entries){
+    const link=button(new Date(entry.created_at).toLocaleDateString('pl-PL')+' · '+entry.message.slice(0,55),'secondary');
+    link.onclick=()=>{historyFocus=entry.id;loadInbox().catch(e=>flash(e.message,true))};
+    group.append(link);
+   }
+   related.replaceWith(group);
+  });
+  card.append(related);
   title.append(el('span',status[item.notify_status]||'','badge'));
   card.append(el('p',status[item.notify_status]||'','hint'),actions);box.append(card);
  }
@@ -577,6 +591,31 @@ function editor(item){
  };
 }
 
+function manualCase(){
+ const box=el('details'),f=el('form'),source=el('select'),save=el('button','Zapisz sprawę'),msg=el('p');
+ source.name='source';source.setAttribute('aria-label','Źródło kontaktu');
+ for(const label of ['Polecenie','Telefon','Formularz','Facebook','Google','Instagram','Inne'])source.add(new Option(label,label));
+ box.append(el('summary','Dodaj sprawę po rozmowie'),f);
+ const town=field('town','Miejscowość','text','',100);town.lastChild.required=false;
+ f.append(field('name','Klient','text','',90),field('phone','Telefon','tel','',30),town,source,field('message','Temat rozmowy','textarea','',1500),save,msg);
+ msg.setAttribute('role','status');
+ const id=crypto.randomUUID();
+ f.onsubmit=async e=>{
+  e.preventDefault();save.disabled=true;msg.textContent='';
+  try{
+   const data={...Object.fromEntries(new FormData(f)),id};
+   let result=await send('/api/admin/manual','POST',data);
+   if(result.matches){
+    const selected=prompt('Ten numer już występuje. Podaj numer klienta albo 0 dla nowego.\n'+result.matches.map((x,i)=>(i+1)+'. '+x.name).join('\n'));
+    if(!selected||!/^\d+$/.test(selected)||Number(selected)>result.matches.length)return;
+    data.customer=Number(selected)?result.matches[Number(selected)-1].customer:'new';
+    result=await send('/api/admin/manual','POST',data);
+   }
+   historyFocus=result.id;await loadInbox();flash('Dodano sprawę bez wysyłania powiadomień.');
+  }catch(err){msg.textContent=err.message}finally{save.disabled=false}
+ };
+ return box;
+}
 function inboxTools(items,box){
  const search=el('input'),status=el('select'),order=el('select'),summary=el('p'),list=[];
  search.type='search';search.placeholder='Szukaj w zgłoszeniach';search.setAttribute('aria-label',search.placeholder);
@@ -585,13 +624,14 @@ function inboxTools(items,box){
  for(const name of workStatuses())status.add(new Option(name,name));
  status.add(new Option('Archiwum','archive'));
  order.add(new Option('Od najnowszych','desc'));order.add(new Option('Od najstarszych','asc'));
+ const matches=(item,s,mode)=>(mode==='archive'?item.archived:!item.archived&&(!mode||mode===(item.status||'Nowe')))&&
+ [item.name,item.phone,item.town,item.message,item.email,item.notes,item.category,item.source,item.meta?.priority].join(' ').toLowerCase().includes(s);
  function update(){
   const s=search.value.toLowerCase().trim();
   list.sort((a,b)=>(a.time-b.time)*(order.value==='asc'?1:-1));
   let n=0;
   for(const {card,item} of list){
-   const ok=status.value==='archive'?item.archived:!item.archived&&(!status.value||status.value===(item.status||'Nowe'));
-   card.hidden=!ok||![item.name,item.phone,item.town,item.message,item.email,item.notes,item.category].join(' ').toLowerCase().includes(s);
+   card.hidden=!matches(item,s,status.value);
    if(!card.hidden)n++;box.append(card);
   }
   summary.textContent='Widoczne: '+n+' z '+list.length+' · filtr obejmuje wczytane wpisy';
@@ -602,7 +642,33 @@ function inboxTools(items,box){
   if(confirm('Pobrać dane osobowe i notatki bez plików? Zapisz je w bezpiecznym miejscu.'))
    downloadFile(JSON.stringify(list.filter(r=>!r.card.hidden).map(r=>r.item),null,2),'zapytania.json','application/json');
  };
- box.append(search,status,order,summary,download);
+ const csv=button('Eksport CSV ze wszystkich stron','secondary');
+ csv.onclick=()=>busy(csv,async()=>{
+  if(!confirm('Pobrać dane kontaktowe i wartości spraw zgodne z filtrem? Zapisz plik w bezpiecznym miejscu.'))return;
+  const term=search.value.trim().toLowerCase(),mode=status.value,asc=order.value==='asc';
+  const lines=[],cell=x=>{let v=String(x??'').replace(/[\r\n]+/g,' ');return '"'+(/^\s*[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'};
+  let bytes=0;
+  for(const path of ['/api/admin/inquiries-v2','/api/admin/inbox']){
+   let cursor='';
+   for(let page=0;;page++){
+    if(page>=200)throw Error('Przekroczono limit 20 000 spraw w źródle. Eksport przerwany.');
+    const rows=await api(path+cursor);
+    for(const x of rows.filter(x=>matches(x,term,mode))){
+     const time=typeof x.created_at==='number'?x.created_at:Date.parse(x.created_at.replace(' ','T')+'Z');
+     const line=[new Date(time).toISOString(),x.name,x.phone,x.email,x.town,x.category,x.source,x.status||'Nowe',x.meta?.quote,x.meta?.order,x.message].map(cell).join(';');
+     bytes+=new TextEncoder().encode(line).length+2;
+     if(bytes>10000000)throw Error('Ponad 10 MB. Zawęź filtr.');
+     lines.push({time,line});
+    }
+    if(rows.length<100)break;
+    const last=rows.at(-1);
+    cursor='?'+new URLSearchParams(typeof last.id==='number'?{before:last.id}:{before:last.created_at,cursor:last.id});
+   }
+  }
+  lines.sort((a,b)=>(a.time-b.time)*(asc?1:-1));
+  downloadFile('\uFEFFData UTC;Klient;Telefon;Email;Miejscowość;Kategoria;Źródło;Status;Wycena PLN;Zamówienie PLN;Temat\r\n'+lines.map(x=>x.line).join('\r\n'),'sprawy.csv','text/csv;charset=utf-8');
+ });
+ box.append(search,status,order,summary,download,csv);
  function refresh(){
   update();
   if(historyFocus){
@@ -658,7 +724,15 @@ function leadForm(item){
    notes.value=content.trim();attach.disabled=true;f.dataset.picks=meetingPicks.join(',');
   };f.append(attach);
  }
- f.append(status,optional('notes','Prywatne notatki','textarea',item.notes,4000),optional('reminder','Przypomnij o kontakcie','date',item.reminder),meeting,label,save,msg);
+ const meta=item.meta,details=el('details'),priority=el('select');
+ priority.name='priority';priority.setAttribute('aria-label','Priorytet');
+ for(const name of ['','Pilne','Zwykły','Niski'])priority.add(new Option(name||'Priorytet',name));
+ priority.value=meta.priority||'';
+ details.append(el('summary','Kontakt i wycena'),priority,optional('contact','Dodaj wpis z rozmowy','textarea','',500),optional('quote','Wycena (zł)','text',meta.quote,11),optional('order','Przyjęte zamówienie (zł)','text',meta.order,11),optional('reason','Powód zamknięcia','text',meta.reason,240));
+ for(const call of [...meta.calls||[]].reverse())details.append(el('p',new Date(call.at).toLocaleString('pl-PL')+' · '+call.text));
+ const summary=el('details'),missing=[!item.town&&'W jakiej miejscowości planowany jest montaż?',!item.dimensions&&'Jakie są orientacyjne wymiary?',!item.requested&&'Jaki termin byłby dogodny?'].filter(Boolean);
+ summary.append(el('summary','Dane z formularza i pytania pomocnicze'),el('p',[cats[item.category],item.town,item.dimensions,item.requested].filter(Boolean).join(' · ')||'Brak danych projektu.'),el('p',missing.join(' ')));
+ f.append(status,optional('notes','Prywatne notatki','textarea',item.notes,4000),optional('reminder','Przypomnij o kontakcie','date',item.reminder),meeting,details,summary,label,save,msg);
  if(item.history.length){
   const h=el('details');h.append(el('summary','Historia statusów'));
   for(const x of item.history)h.append(el('p',new Date(x.time).toLocaleString('pl-PL')+' · '+x.status));f.append(h);
@@ -666,7 +740,7 @@ function leadForm(item){
  f.onsubmit=async e=>{
   e.preventDefault();const d=Object.fromEntries(new FormData(f));save.disabled=true;
   try{
-   await send('/api/admin/inquiries-v2','PUT',{id:item.id,revision:item.revision||0,status:d.status,notes:d.notes,reminder:d.reminder,archived:archive.checked,meeting:{date:d.day,time:d.time,duration:Number(d.duration),town:d.town,address:d.address,description:d.description}});
+   await send('/api/admin/inquiries-v2','PUT',{id:item.id,revision:item.revision||0,status:d.status,meta:{priority:d.priority,quote:d.quote,order:d.order,reason:d.reason,contact:d.contact},notes:d.notes,reminder:d.reminder,archived:archive.checked,meeting:{date:d.day,time:d.time,duration:Number(d.duration),town:d.town,address:d.address,description:d.description}});
    if(f.dataset.picks===meetingPicks.join(','))meetingPicks=[];
    await loadInbox();flash('Zapisano obsługę zapytania.');
   }catch(err){msg.textContent=err.message}finally{save.disabled=false}

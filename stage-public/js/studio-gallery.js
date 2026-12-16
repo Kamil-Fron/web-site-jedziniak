@@ -7,6 +7,17 @@
  const status=document.querySelector('#gallery-state');
  const names={kuchnia:'Kuchnie',sypialnia:'Szafy i garderoby',salon:'Salon',lazienka:'Łazienki',inne:'Inne zabudowy'};
  const labels={town:'Miejscowość',year:'Rok',colors:'Kolory',style:'Styl',layout:'Układ',materials:'Materiały',accessories:'Akcesoria',fronts:'Fronty',top:'Blat',tags:'Tagi'};
+ const normal=s=>s.toLowerCase().replaceAll('ł','l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const stems=['kuch','szaf','garderob','jasn','ciem','drew','bezow','czarn','polwysp','wysp','uchwyt','skos','przedpok','bial','zabudow','mal','dodatk','lazien','matow'];
+ function terms(s){
+  const words=normal(s).replace(/bez\s+uchwyt\w*|bezuchwyt\w*/g,'bezuchwyt').replace(/\bdab\b|debow\w*/g,'drew dab').split(/[^a-z0-9]+/);
+  return [...new Set(words.filter(w=>w.length>1&&!['na','do','pod','we','ze'].includes(w)).map(w=>stems.find(t=>w.startsWith(t))||w))];
+ }
+ const keywords=a=>terms([names[a.category],a.alt,a.project?.title,a.project?.summary,a.project?.description,...Object.keys(labels).map(k=>a.project?.[k])].join(' '));
+ function score(a,query){
+  const keys=keywords(a);
+  return query.reduce((n,t)=>n+(keys.includes(t)?3:keys.some(k=>k.startsWith(t))?1:0),0);
+ }
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
  const action=(title,fn)=>{const b=make('button',title);b.type='button';b.onclick=fn;return b};
  const image=a=>{const im=make('img');im.alt=a.alt;im.loading='lazy';im.src=a.src;return im};
@@ -142,6 +153,9 @@
    for(const [k,l] of Object.entries(labels))if(p[k])d.append(make('p',l+': '+p[k]));
    if(d.childElementCount>1)more.append(d);
    const other=rows.filter(x=>x.category===a.category&&x.project?.position===0&&x.project.id!==p.id);
+   const match=terms([p.colors,p.materials,p.tags,p.layout,p.style].join(' '));
+   other.sort((x,y)=>score(y,match)-score(x,match));
+   const page=make('a','Strona realizacji');page.href='/realizacje/'+p.slug;more.append(page);
    for(const x of other.slice(0,3)){const link=make('a','Zobacz też · '+x.project.title);link.href=url(x);more.append(link)}
   }
   if(meeting){
@@ -211,7 +225,10 @@
    const fig=make('figure'),b=action('',()=>open(a,b,true)),pic=image(a);
    b.setAttribute('aria-label','Powiększ: '+(a.project?.title||a.alt));pic.width=640;pic.height=450;
    b.append(pic);fig.append(b,heart(idOf(a),''));
-   if(a.project)fig.append(make('figcaption',a.project.title));
+   if(a.project){
+    const caption=make('figcaption'),link=make('a',a.project.title);
+    link.href='/realizacje/'+a.project.slug;caption.append(link);fig.append(caption);
+   }
    else if(/^zdjęcie przykładowe:/i.test(a.alt))fig.append(make('figcaption','Inspiracja aranżacyjna'));
    wrap.append(fig);
   }
@@ -243,10 +260,28 @@
    const filtered=rows.filter(x=>!category||x.category===category);
    if(!filtered.length)status.textContent='Nie ma jeszcze zdjęć w tej kategorii.';
    else status.hidden=true;
+   function original(){
    if(category)group(grid,filtered);
    else for(const [key,name] of Object.entries(names)){
     const list=rows.filter(x=>x.category===key);if(!list.length)continue;
     const section=make('section');section.append(make('h3',name));grid.append(section);group(section,list);
+   }
+   }
+   original();
+   if(filtered.some(x=>x.project)){
+    const search=make('input'),label=make('label','Szukaj realizacji'),note=make('p');
+    search.type='search';search.maxLength=100;search.placeholder='np. jasna kuchnia z drewnem';
+    search.style.cssText='display:block;width:min(100%,32rem);margin:.6rem 0 1rem;padding:.8rem;background:transparent;color:inherit;font:inherit;border:1px solid currentColor';
+    note.setAttribute('role','status');label.append(search);grid.before(label,note);
+    const covers=filtered.filter(x=>x.project?.position===0);
+    search.oninput=()=>{
+     grid.replaceChildren();note.textContent='';
+     const query=terms(search.value);
+     if(!query.length)return original();
+     const ranked=covers.map(a=>[a,score(a,query)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+     note.textContent=ranked.length?'Dopasowania, również częściowe · '+ranked.length:'Brak wyników. Spróbuj podać kategorię lub sam kolor.';
+     group(grid,ranked.map(x=>x[0]));
+    };
    }
    window.addEventListener('popstate',restore);restore();
    if(location.hash.startsWith('#kolekcja='))showCollection(location.hash.slice(10).split(',').slice(0,30));

@@ -79,16 +79,17 @@ export async function createInquiry(db,env,form,recipient){
  await finishDelivery(db,env,recipient,id,1);
  return {ok:true};
 }
-export async function listInquiries(db,{lead,before,cursor}={}){
+export async function listInquiries(db,{lead,before,cursor,customer}={}){
  let where='',args=[];
  if(lead){if(!idOK(lead))return [];where=' WHERE i.id=?';args=[lead]}
+ else if(customer){if(!idOK(customer))return [];where=' WHERE coalesce(ci.customer,i.id)=?';args=[customer]}
  else if(before||cursor){
   if(!idOK(cursor)||!/^\d{1,15}$/.test(before))return [];
   where=' WHERE (i.created_at,i.id)<(?,?)';args=[Number(before),cursor];
  }
- const query=db.prepare("SELECT (SELECT json_group_array(json_object('attempt',attempt,'started',started,'state',state)) FROM lead_delivery d WHERE d.lead_id=i.id) AS delivery_log,c.phone,c.preference,c.requested,c.inspirations,w.status,w.notes,w.history,w.reminder,w.meeting,w.archived,w.revision,i.id, i.created_at, i.name, i.email, i.town, i.category, i.message, i.notify_status, CASE WHEN d.lead_id IS NULL THEN NULL ELSE 'project' END AS kind, d.dimensions, COALESCE((SELECT group_concat(id) FROM lead_file_v2 f WHERE f.lead_id=i.id),'') AS files FROM lead_v2 i LEFT JOIN lead_context c ON c.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id LEFT JOIN inquiry_detail_v3 d ON d.lead_id=i.id "+where+" ORDER BY i.created_at DESC,i.id DESC LIMIT 100");
+ const query=db.prepare("SELECT coalesce(ci.customer,i.id) AS customer,coalesce(ci.source,'Formularz') AS source,ci.meta,(SELECT json_group_array(json_object('attempt',attempt,'started',started,'state',state)) FROM lead_delivery d WHERE d.lead_id=i.id) AS delivery_log,c.phone,c.preference,c.requested,c.inspirations,w.status,w.notes,w.history,w.reminder,w.meeting,w.archived,w.revision,i.id, i.created_at, i.name, i.email, i.town, i.category, i.message, i.notify_status, CASE WHEN d.lead_id IS NULL THEN NULL ELSE 'project' END AS kind, d.dimensions, COALESCE((SELECT group_concat(id) FROM lead_file_v2 f WHERE f.lead_id=i.id),'') AS files FROM lead_v2 i LEFT JOIN case_info ci ON i.id=ci.lead_id LEFT JOIN lead_context c ON c.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id LEFT JOIN inquiry_detail_v3 d ON d.lead_id=i.id "+where+" ORDER BY i.created_at DESC,i.id DESC LIMIT 100");
  const {results}=await (args.length?query.bind(...args):query).all();
- return results.map(r=>({...r,delivery_log:JSON.parse(r.delivery_log||'[]'),inspirations:JSON.parse(r.inspirations||'[]'),history:JSON.parse(r.history||'[]'),meeting:JSON.parse(r.meeting||'{}'),files:r.files?r.files.split(','):[]}));
+ return results.map(r=>({...r,meta:JSON.parse(r.meta||'{}'),delivery_log:JSON.parse(r.delivery_log||'[]'),inspirations:JSON.parse(r.inspirations||'[]'),history:JSON.parse(r.history||'[]'),meeting:JSON.parse(r.meeting||'{}'),files:r.files?r.files.split(','):[]}));
 }
 const idOK=x=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 export async function inquiryFile(db,lead,file){
@@ -119,9 +120,25 @@ export async function saveWork(db,b){
  const history=JSON.parse(row.history||'[]');
  if((row.status||statuses[0])!==b.status)history.push({status:b.status,time:Date.now()});
  const args=[b.status,b.notes,b.reminder,JSON.stringify({date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
- const ok=b.revision?await db.prepare('UPDATE lead_work SET revision=revision+1,status=?,notes=?,reminder=?,meeting=?,archived=?,history=? WHERE lead_id=? AND revision=? RETURNING revision').bind(...args,b.revision).first():
- await db.prepare('INSERT INTO lead_work(status,notes,reminder,meeting,archived,history,lead_id,revision) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT DO NOTHING RETURNING revision').bind(...args).first();
- return ok||conflict;
+ const stmt=b.revision?await db.prepare('UPDATE lead_work SET revision=revision+1,status=?,notes=?,reminder=?,meeting=?,archived=?,history=? WHERE lead_id=? AND revision=? RETURNING revision').bind(...args,b.revision):
+ await db.prepare('INSERT INTO lead_work(status,notes,reminder,meeting,archived,history,lead_id,revision) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT DO NOTHING RETURNING revision').bind(...args);
+ if(!b.meta)return await stmt.first()||conflict;
+ const {quote='',order='',priority='',reason='',contact='',review=false}=b.meta;
+ if(![quote,order].every(v=>typeof v==='string'&&(!v||/^\d{1,8}(?:[.,]\d{1,2})?$/.test(v)))||
+ !['','Pilne','Zwykły','Niski'].includes(priority)||!short(reason,240)||!short(contact,500)||typeof review!=='boolean')return e('Sprawdź kwoty i dane sprawy.');
+ const previous=await db.prepare('SELECT meta FROM case_info WHERE lead_id=?').bind(b.id).first();
+ const old=JSON.parse(previous?.meta||'{}'),calls=old.calls||[];
+ if(contact.trim()){
+  if(calls.length>=200)return e('Limit 200 wpisów kontaktu. Skorzystaj z notatek.');
+  calls.push({at:Date.now(),text:contact.trim()});
+ }
+ const meta=JSON.stringify({quote,order,priority,reason,calls,review:old.review||(review?Date.now():null)});
+ // A stale write must also roll back changes to the case details.
+ try{
+  const result=await db.batch([db.prepare("INSERT INTO case_info(lead_id,customer,source,meta) VALUES(CASE WHEN COALESCE((SELECT revision FROM lead_work WHERE lead_id=?),0)=? THEN ? ELSE NULL END,?,'Formularz',?) ON CONFLICT(lead_id) DO UPDATE SET meta=excluded.meta").bind(b.id,b.revision,b.id,b.id,meta),stmt]);
+  return result[1].results[0]||conflict;
+ }catch(err){if(/constraint/i.test(err.message))return conflict;throw err}
+
 }
 
 async function finishDelivery(db,env,recipient,id,attempt,http){

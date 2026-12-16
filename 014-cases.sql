@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS case_info (
+ lead_id TEXT PRIMARY KEY NOT NULL REFERENCES lead_v2(id) ON DELETE CASCADE,
+ customer TEXT NOT NULL, source TEXT NOT NULL, meta TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS case_customer ON case_info(customer);

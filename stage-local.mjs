@@ -15,7 +15,7 @@ await fs.mkdir(media,{recursive:true});
 const dbPath=path.join(dir,'test.sqlite');
 const db=new DatabaseSync(dbPath);
 const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(row=>row.name);
-if(tables.length&&!['projects','lead_work','post_drafts','review_info','page_covers','lead_delivery','upload_receipts'].every(name=>tables.includes(name))){
+if(tables.length&&!['projects','lead_work','post_drafts','review_info','page_covers','lead_delivery','upload_receipts','case_info'].every(name=>tables.includes(name))){
  const copy=path.join(dir,'before-studio-'+Date.now()+'-'+randomBytes(4).toString('hex')+'.sqlite');
  await backup(db,copy);
  const check=new DatabaseSync(copy,{readOnly:true});
@@ -39,6 +39,7 @@ db.exec(await fs.readFile(path.join(root,'010-reviews.sql'),'utf8'));
 db.exec(await fs.readFile(path.join(root,'011-covers.sql'),'utf8'));
 db.exec(await fs.readFile(path.join(root,'012-delivery.sql'),'utf8'));
 db.exec(await fs.readFile(path.join(root,'013-platform.sql'),'utf8'));
+db.exec(await fs.readFile(path.join(root,'014-cases.sql'),'utf8'));
  db.exec('COMMIT');
 }catch(error){
  db.exec('ROLLBACK');throw error;

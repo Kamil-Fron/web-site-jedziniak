@@ -64,6 +64,7 @@ async function receipt(db,key,hash){
  const files=await all(db.prepare('SELECT p.* FROM photos p JOIN json_each(?) j ON j.value=p.filename ORDER BY j.key').bind(row.filenames));
  return json(files.map(mapPhoto));
 }
+import {portfolio} from './portfolio.mjs';
 async function handle(req,env){
  const u=new URL(req.url),p=u.pathname,m=req.method;
  const local=env.LOCAL_DEV==='true' && ['localhost','127.0.0.1'].includes(u.hostname);
@@ -79,6 +80,7 @@ async function handle(req,env){
  const isAdmin=async()=>!!sessionId&&!!await db.prepare('SELECT id FROM sessions WHERE id=? AND expires>?').bind(sessionId,now()).first();
  const deny=()=>fail('Zaloguj się do panelu.',401);
 
+ if(['GET','HEAD'].includes(m)&&(p.startsWith('/realizacje/')||p==='/sitemap.xml'||p==='/robots.txt'))return portfolio(env,u,m==='HEAD');
  if(p==='/api/login' && m==='POST'){
    if(!await cap(env,req,'login',8,900))return fail('Spróbuj później.',429);
    let b;try{b=await body(req,3000)}catch{return fail('Nieprawidłowe dane.',400)}
@@ -225,6 +227,23 @@ async function handle(req,env){
   if(parts.length===6&&m==='GET')return (await inquiryFile(db,parts[4],parts[5]))||fail('Nie znaleziono pliku.',404);
   if(parts.length===5&&m==='DELETE')return (await deleteInquiry(db,parts[4]))?json({ok:true}):fail('Nie znaleziono zgłoszenia.',404);
   return fail('Nie znaleziono.',404);
+ }
+ if(p==='/api/admin/manual'&&m==='POST'){
+  if(!await isAdmin())return deny();
+  let b;try{b=await body(req,6000)}catch{return fail('Nieprawidłowy wpis.',400)}
+  const name=textField(b?.name,90),phone=textField(b?.phone,30),town=textField(b?.town,100),message=textField(b?.message,1500);
+  if(!name||!message||!/^\+?[0-9 ()-]{7,29}$/.test(phone)||phone.replace(/\D/g,'').length<7||!['Polecenie','Telefon','Formularz','Facebook','Google','Instagram','Inne'].includes(b.source)||!/^[-a-f0-9]{36}$/.test(b.id))return fail('Podaj imię, poprawny telefon, źródło i temat.',400);
+  const known=await db.prepare("SELECT i.id,i.name,COALESCE(c.customer,i.id) customer FROM lead_context l JOIN lead_v2 i ON l.lead_id=i.id LEFT JOIN case_info c ON c.lead_id=i.id WHERE substr(replace(replace(replace(replace(l.phone,' ',''),'-',''),'(',''),')',''),-9)=? ORDER BY i.created_at DESC LIMIT 10").bind(phone.replace(/\D/g,'').slice(-9)).all();
+  if(known.results.some(x=>x.id===b.id))return json({id:b.id});
+  if(known.results.length&&!b.customer)return json({matches:known.results});
+  if(b.customer&&b.customer!=='new'&&!known.results.some(x=>x.customer===b.customer))return fail('Sprawdź powiązanie klienta.',409);
+  const customer=b.customer&&b.customer!=='new'?b.customer:b.id;
+  await db.batch([
+   db.prepare("INSERT INTO lead_v2 VALUES(?,?,?,'',?,'',?,'manual')").bind(b.id,Date.now(),name,town,message),
+   db.prepare("INSERT INTO lead_context VALUES(?,?,'phone','','[]')").bind(b.id,phone),
+   db.prepare("INSERT INTO case_info(lead_id,customer,source) VALUES(?,?,?)").bind(b.id,customer,b.source)
+  ]);
+  return json({id:b.id},201);
  }
  if(p==='/api/admin/projects'&&m==='POST'){
    if(!await isAdmin())return deny();
@@ -388,7 +407,7 @@ async function handle(req,env){
  }
  if(p==='/api/admin/inbox' && m==='GET'){
    if(!await isAdmin())return deny();
-   return json(await all(db.prepare('SELECT * FROM inbox ORDER BY id DESC LIMIT 100')));
+   return json(await all(db.prepare('SELECT * FROM inbox WHERE id<? ORDER BY id DESC LIMIT 100').bind(trimId(u.searchParams.get('before'))||Number.MAX_SAFE_INTEGER)));
  }
  const inboxId=trimId(p.split('/').pop());
  if(p.startsWith('/api/admin/inbox/')&&inboxId&&m==='DELETE'){

@@ -77,3 +77,6 @@ VERIFIED — D1 v2, odtworzenie oraz chroniony test w chmurze. BLOCKED — autom
 - VERIFIED_LOCAL · zapis partii z identyfikatorem, potwierdzenie po ponowieniu, konflikt zmiany i duplikat identycznych bajtów od migracji 013. Test w qa-flow.
 - VERIFIED_LOCAL · odłączenie ujęcia przy zapisie i przywrócenie na koniec oryginalnego szkicu. Zdjęcie pozostaje niedostępne dla gościa.
 - IN_PROGRESS · wyszukiwanie i HTML projektów. Kryterium obejmuje odczyt bez JS i brak szkicu w wynikach.
+
+- VERIFIED_LOCAL · strona HTML projektu, brak szkicu w HTML i wyszukiwarka w galerii. Test przeglądarkowy obejmuje polskie znaki i pusty wynik.
+- VERIFIED_LOCAL · sprawy telefoniczne, drugi wpis klienta, zapis historii rozmowy i wyceny, CSV zgodny z filtrem bez notatek i plików. Powiązanie po wyborze klienta. Limit widoku powiązań 100.
