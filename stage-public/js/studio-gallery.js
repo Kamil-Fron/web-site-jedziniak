@@ -264,7 +264,7 @@
    if(category)group(grid,filtered);
    else for(const [key,name] of Object.entries(names)){
     const list=rows.filter(x=>x.category===key);if(!list.length)continue;
-    const section=make('section');section.append(make('h3',name));grid.append(section);group(section,list);
+    const section=make('section');section.append(make('h2',name));grid.append(section);group(section,list);
    }
    }
    original();

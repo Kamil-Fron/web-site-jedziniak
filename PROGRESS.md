@@ -94,3 +94,7 @@ Bieżąca lista zadań i kryteriów to [V2_FEATURE_MATRIX.md](V2_FEATURE_MATRIX.
 ## Samouczek i pokaz V2
 
 VERIFIED_LOCAL · przejście przez siedem zakładek, pominięcie, ponowne otwarcie i cofanie przy 360 px w qa-local.mjs. Stan pominięcia pozostaje w przeglądarce. Dane pokazowe są celowo pozostawione na V2 do obejrzenia. Nie wykonuj starej procedury przywracania pustej bazy. Przed dalszymi testami użyj odrębnej bazy lub zweryfikuj stan danych.
+
+## Audyt ergonomii · 17.12.2026
+
+VERIFIED_LOCAL — Domyślny szkic zdjęć, potwierdzenie zdjęć pojedynczych, skróty spraw, data kontaktu przy dodaniu, wspólny szablon po montażu, ochrona odpowiedzi, podpisy, wejścia do galerii i zapytań z kategorii. Bez zmiany schematu. Następnie kontrola telefonu w poziomie, WebKit i Firefox oraz odbiór materiałów przez właściciela. Raport wizualny przechowywany lokalnie.

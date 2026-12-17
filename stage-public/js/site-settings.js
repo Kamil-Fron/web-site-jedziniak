@@ -21,6 +21,10 @@
  }
  if(s.serviceArea)for(const area of document.querySelectorAll('[data-viki-area]')){area.textContent='Obszar dojazdu: '+s.serviceArea;area.hidden=false}
  const list=q('[data-viki-links]');
+ if(s.phone&&q('.hero-buttons')){
+  const tel=document.createElement('a');tel.className='secondary';tel.href='tel:'+s.phone.replace(/[^+\d]/g,'');tel.textContent='Zadzwoń · '+s.phone;
+  q('.hero-buttons').append(tel);
+ }
  const entries=[[s.phone,s.phone?'tel:'+s.phone.replace(/[^+\d]/g,''):''],[s.email,s.email?'mailto:'+encodeURIComponent(s.email).replace(/%40/g,'@'):''],['Facebook',s.facebookUrl],['Opinie w Mapach Google',s.googleMapsUrl]];
  for(const [label,url] of entries){if(!url)continue;const a=document.createElement('a'),li=document.createElement('li');a.textContent=label;a.href=url;li.append(a);list.append(li)}
  const img=q('[data-viki-workshop]');

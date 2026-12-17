@@ -1,4 +1,4 @@
-document.querySelectorAll('.small-nav a').forEach(x=>x.addEventListener('click',()=>x.closest('details').open=false));document.querySelectorAll('[data-mobile-contact]').forEach(x=>{x.href='/index.html#contact'});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.querySelector('.small-nav[open]');if(d){d.open=false;d.querySelector('summary').focus()}}});
+document.querySelectorAll('.small-nav a').forEach(x=>x.addEventListener('click',()=>x.closest('details').open=false));document.querySelectorAll('[data-mobile-contact]').forEach(x=>{x.href=document.querySelector('.studio-nav > a.cta')?.href||'/index.html#contact'});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.querySelector('.small-nav[open]');if(d){d.open=false;d.querySelector('summary').focus()}}});
 for(const img of document.querySelectorAll('.hero-photo img,.inside-hero figure img,.category-card__media img')){
  const check=()=>img.parentElement?.classList.toggle('unavailable',!img.naturalWidth);
  img.addEventListener('error',check);img.addEventListener('load',check);if(img.complete)check();

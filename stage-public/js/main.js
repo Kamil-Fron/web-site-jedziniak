@@ -178,7 +178,7 @@ if (contactForm) {
       if(!r.ok||!out.ok){status.textContent=out.error||'Nie udało się zapisać zgłoszenia.';return}
       status.textContent='Dziękujemy. Zgłoszenie zostało zapisane.';
       contactForm.reset();prepare(null);syncMode();
-    }catch{status.textContent='Nie udało się zapisać zgłoszenia. Spróbuj ponownie.'}
+    }catch{status.textContent='Brak potwierdzenia zapisu. Dane zostały w formularzu. Spróbuj wysłać ponownie.'}
     finally{btn.disabled=false}
   });
 }
@@ -415,7 +415,10 @@ function setupContact(form,fields,sync){
  function contact(){
   phone.required=preference.value==='phone';
   email.required=!phone.required;
+  phone.parentElement.firstChild.textContent=phone.required?'Telefon (wymagany)':'Telefon (opcjonalnie)';
+  email.parentElement.firstChild.textContent=email.required?'Adres e-mail (wymagany)':'Adres e-mail (opcjonalnie)';
  }
+ phone.addEventListener('invalid',()=>{phone.closest('details').open=true});
  preference.onchange=contact;
  form.addEventListener('input',()=>requestId=crypto.randomUUID());
  const previews=form.querySelector('.v-attachments');
@@ -442,7 +445,9 @@ function setupContact(form,fields,sync){
  consent.type='checkbox';consent.id='share-notes';
  let saved={};
  try{saved=JSON.parse(localStorage.getItem('viki.inspirations.1'))||{}}catch{}
- if(chosen.size){kind.value='project';sync()}
+ const requested=new URLSearchParams(location.search).get('zabudowa');
+ if(requested&&[...category.options].some(o=>o.value===requested))category.value=requested;
+ if(chosen.size||category.value){kind.value='project';sync()}
  const ids=[...new Set([...chosen,...Object.keys(saved)])].slice(0,60);
  if(ids.length){
   box.hidden=false;box.textContent='Sprawdzam inspiracje…';
@@ -472,7 +477,7 @@ function setupContact(form,fields,sync){
   if(!payload){
    requestId=crypto.randomUUID();preview();contact();consent.checked=false;
    for(const c of choices)c.check.checked=false;
-   if(chosen.size)history.replaceState(null,'',location.pathname+'#contact');
+   if(chosen.size||requested)history.replaceState(null,'',location.pathname+'#contact');
    return;
   }
   payload.set('requestId',requestId);

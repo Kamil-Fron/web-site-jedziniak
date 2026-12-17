@@ -65,3 +65,7 @@ Przed zmianami npm ci --ignore-scripts i node check-local.mjs przeszły z 10 tes
 - Próbna paczka Wrangler 84,89 KiB, gzip 24,99 KiB. Nowy WebP 1196 B wobec JPEG 4645 B w tej samej próbie. Pomiary nie obejmują LCP, INP ani CLS. Brak wyniku Lighthouse.
 - Na V2 Chrome przeszedł scenariusz aplikacji z osobną sesją klienta. Odpowiedzi 503 kontroli połączenia Facebooka przy braku konfiguracji były oczekiwane. Przy wymuszonym nagłówku Basic rejestracja service workera zwróciła 401. Niezależny test Chrome z natywnymi poświadczeniami HTTP potwierdził aktywację, stronę „Brak połączenia”, zero wpisów Cache Storage, wylogowanie 200 i odmowę kolejnego odczytu 401. Brak aktywacji usług zewnętrznych.
 - Lokalnie odtworzono eksport SQL w pamięci i wykonano migracje 013–015 dwukrotnie. Na V2 potwierdzono poprawność przed testem oraz po odtworzeniu pustej bazy po migracjach. Nie testowano odtwarzania produkcji.
+
+## Audyt ergonomii · 17.12.2026
+
+Pełny check-local.mjs po npm ci --ignore-scripts zakończony kodem 0. Dodano regresję daty i kategorii rozmowy oraz przejścia przez eksport. Oddzielny audyt lokalny Chrome na danych syntetycznych obejmuje 7 ścieżek klienta, 12 panelu, 14 rozmiarów i 19 skanów axe. Bez ustawionego telefonu ścieżka bezpośredniego połączenia pozostaje zależna od konfiguracji. Dwa ostrzeżenia target-size po otwarciu długiej sprawy wymagają kontroli w orientacji poziomej. Brak odbioru na urządzeniach fizycznych. Bez rzeczywistych wysyłek.

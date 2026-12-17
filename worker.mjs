@@ -169,7 +169,7 @@ async function handle(req,env){
    all(db.prepare('SELECT batch_key,phase,created_at,permalink FROM facebook_posts ORDER BY created_at DESC LIMIT 100')),
    all(db.prepare('SELECT event,d.category,p.title,d.project,SUM(total) AS n FROM studio_daily d LEFT JOIN projects p ON d.project=p.id WHERE day BETWEEN ? AND ? GROUP BY event,d.category,d.project').bind(since,until)),
    all(db.prepare("SELECT i.created_at,w.history,coalesce(ci.source,'Formularz') source,json_extract(ci.meta,'$.order') amount,json_extract(ci.meta,'$.calls[0].at') contacted FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id LEFT JOIN case_info ci ON ci.lead_id=i.id WHERE i.created_at>=? OR w.history IS NOT NULL").bind(Date.parse(previous)-86400000)),
-   all(db.prepare("SELECT i.id,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0")),
+   all(db.prepare("SELECT i.id,i.name,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0")),
    readSettings(db)
   ]);
   const stats=()=>({sources:{},transitions:{},inquiries:0,orders:0,cents:0,contacted:0,minutes:0});
@@ -258,13 +258,16 @@ async function handle(req,env){
   let b;try{b=await body(req,6000)}catch{return fail('Nieprawidłowy wpis.',400)}
   const name=textField(b?.name,90),phone=textField(b?.phone,30),town=textField(b?.town,100),message=textField(b?.message,1500);
   if(!name||!message||!/^\+?[0-9 ()-]{7,29}$/.test(phone)||phone.replace(/\D/g,'').length<7||!['Polecenie','Telefon','Formularz','Facebook','Google','Instagram','Inne'].includes(b.source)||!/^[-a-f0-9]{36}$/.test(b.id))return fail('Podaj imię, poprawny telefon, źródło i temat.',400);
+  const reminder=b.reminder??'',category=b.category??'';
+  if(typeof reminder!=='string'||(reminder&&(!/^\d{4}-\d{2}-\d{2}$/.test(reminder)||!Number.isFinite(Date.parse(reminder))||new Date(reminder).toISOString().slice(0,10)!==reminder))||category!==''&&!cats.includes(category))return fail('Sprawdź datę kontaktu i rodzaj zabudowy.',400);
   const known=await db.prepare("SELECT i.id,i.name,COALESCE(c.customer,i.id) customer FROM lead_context l JOIN lead_v2 i ON l.lead_id=i.id LEFT JOIN case_info c ON c.lead_id=i.id WHERE substr(replace(replace(replace(replace(l.phone,' ',''),'-',''),'(',''),')',''),-9)=? ORDER BY i.created_at DESC LIMIT 10").bind(phone.replace(/\D/g,'').slice(-9)).all();
   if(known.results.some(x=>x.id===b.id))return json({id:b.id});
   if(known.results.length&&!b.customer)return json({matches:known.results});
   if(b.customer&&b.customer!=='new'&&!known.results.some(x=>x.customer===b.customer))return fail('Sprawdź powiązanie klienta.',409);
   const customer=b.customer&&b.customer!=='new'?b.customer:b.id;
   await db.batch([
-   db.prepare("INSERT INTO lead_v2 VALUES(?,?,?,'',?,'',?,'manual')").bind(b.id,Date.now(),name,town,message),
+   db.prepare("INSERT INTO lead_v2 VALUES(?,?,?,'',?,?,?,'manual')").bind(b.id,Date.now(),name,town,category,message),
+   ...(reminder?[db.prepare("INSERT INTO lead_work VALUES(?,1,'Do kontaktu','',?,'{}',0,'[]')").bind(b.id,reminder)]:[]),
    db.prepare("INSERT INTO lead_context VALUES(?,?,'phone','','[]')").bind(b.id,phone),
    db.prepare("INSERT INTO case_info(lead_id,customer,source) VALUES(?,?,?)").bind(b.id,customer,b.source)
   ]);

@@ -72,6 +72,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
  await admin.getByPlaceholder('Szukaj w zgłoszeniach').fill('GrupaQA')
  admin.once('dialog',d=>d.accept())
  const pending=admin.waitForEvent('download')
+ await admin.getByText('Eksport danych',{exact:true}).click()
  await admin.getByText('Eksport CSV ze wszystkich stron').click()
  const content=await (await import('node:fs/promises')).readFile(await (await pending).path(),'utf8')
  assert.equal(content.split('GrupaQA').length-1,410)

@@ -311,7 +311,15 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  const manual='/api/admin/manual'
  const data={id:crypto.randomUUID(),source:'Polecenie',phone:'000000001',name:'Test QA',message:'=QA'}
  assert.equal((await guest.request.post(manual,{headers,data})).status(),401)
+ for(const invalid of [{category:'nieznana'},{reminder:'2027-02-29'}]){
+  assert.equal((await api.post(manual,{headers,data:{...data,...invalid}})).status(),400)
+ }
+ data.reminder='2027-02-28'
+ data.category='kuchnia'
  assert.equal((await api.post(manual,{headers,data})).status(),201)
+ const [manualLead]=await get(endpoint+'?customer='+data.id)
+ assert.equal(manualLead.reminder,data.reminder)
+ assert.equal(manualLead.category,data.category)
  assert.equal((await api.post(manual,{headers,data})).status(),200)
  const next={...data,id:crypto.randomUUID()}
  assert.equal((await (await api.post(manual,{headers,data:next})).json()).matches[0].customer,data.id)
@@ -329,6 +337,7 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  assert.equal(logged.meta.calls[0].text,'Rozmowa QA')
  admin.once('dialog',d=>d.accept())
  const pending=admin.waitForEvent('download')
+ await admin.getByText('Eksport danych',{exact:true}).click()
  await admin.getByText('Eksport CSV ze wszystkich stron').click()
  const csv=await (await import('node:fs/promises')).readFile(await (await pending).path(),'utf8')
  assert(csv.includes("'=QA")&&csv.includes('900,50')&&!csv.includes('Rozmowa QA'))

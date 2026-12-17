@@ -64,3 +64,18 @@
 .viki-form #contact-method summary{padding:10px 0;cursor:pointer}
 .v-attachments button{background:transparent;color:inherit;min-height:44px;border:1px solid var(--line);padding:8px}
 
+
+.studio .viki-workshop figcaption,.studio .studio-photos figcaption{position:static;background:transparent}
+.studio.portfolio .inside-hero{margin-top:1rem;padding-bottom:1rem}
+.studio.portfolio .inside-hero h1{font-size:clamp(2.4rem,5vw,4.4rem);margin:.35rem 0}
+.studio.portfolio .breadcrumb,.studio.portfolio .viki-gallery-note{margin:0}
+.studio.portfolio .inside-gallery{padding-top:0;margin-top:0}
+.portfolio .studio-filters{margin:1rem 0}
+.studio .hero-buttons{flex-wrap:wrap}
+.studio .hero-buttons a,.studio #contact-method summary{min-height:44px;display:inline-flex;align-items:center}
+.studio #contact-method summary{text-decoration:underline;cursor:pointer}
+@media(max-width:700px){.studio .contact-form :is(input,textarea,select){font-size:16px}}
+@media(prefers-reduced-motion:reduce){html,body *,body *::before,body *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
+.studio .brand-home{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.studio.portfolio .inside-gallery{min-height:80vh}
+.studio.portfolio #gallery-all h2{font-size:clamp(1.45rem,2.4vw,2rem);margin:.8rem 0}

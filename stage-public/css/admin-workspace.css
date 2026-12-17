@@ -71,3 +71,14 @@ fieldset,legend,.actions>*{max-width:100%}
 #guide .actions{gap:6px}
 #guide button{min-height:44px}
 @media(max-width:430px){#guide button,#guide-open{font-size:.88rem;padding-inline:9px}.guide-heading h1{font-size:1.28rem}}
+
+#overview .advice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem;align-items:start;margin:.45rem 0}
+#overview .advice>button{text-align:left;white-space:normal;display:block}
+#overview .advice small{display:block;font-weight:400;margin-top:.25rem}
+#overview .advice summary{display:grid;place-items:center;min-height:44px;min-width:44px;cursor:pointer}
+#overview .advice details[open]{grid-column:1/-1}
+#overview .advice details[open] summary{justify-content:end}
+#overview summary,#inbox summary{min-height:44px;padding-block:.65rem}
+@media(max-width:700px){body :is(input,textarea,select){font-size:16px}}
+@media(prefers-reduced-motion:reduce){html,body *,body *::before,body *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
+#inbox :is(summary,input,textarea,button,select),#refresh-inbox{scroll-margin-block:110px}

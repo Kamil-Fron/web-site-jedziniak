@@ -49,3 +49,7 @@ Po pracy wyloguj się. Nie wysyłaj eksportu zapytań ani zdjęć od klientów d
 Na pulpicie pojawi się samouczek. Wybierz „Dalej”, żeby przejść do następnej zakładki, albo „Wstecz”, żeby wrócić. Wskazówki nie zapisują zmian i nie wysyłają wiadomości. Zapisz własne zmiany w formularzu przed zmianą zakładki. „Pomiń” i „Zakończ” ukrywają przewodnik w tej przeglądarce. Otworzysz go ponownie przyciskiem „Samouczek” przy tytule panelu.
 
 W podglądzie pozycje DEMO są fikcyjne. Zdjęcia aranżacyjne służą wyłącznie jako inspiracje. Kwoty, przypomnienia i liczby w raportach z tej bazy to przykłady, nie wyniki firmy.
+
+## Audyt ergonomii · 17.12.2026
+
+Nowa partia zdjęć trafia domyślnie do szkicu. Aby pokazać ją w galerii, otwórz Edytuj i zatwierdź publikację. Zdjęcia pojedyncze wymagają potwierdzenia. W Zapytaniach wybierz Dodaj sprawę po rozmowie, wpisz temat i ustaw datę oddzwonienia. Eksport danych znajdziesz pod filtrami. Po zakończeniu sprawy z adresem e-mail otwórz Przygotuj odpowiedź. Przeczytaj i popraw podziękowanie przed otwarciem poczty.
