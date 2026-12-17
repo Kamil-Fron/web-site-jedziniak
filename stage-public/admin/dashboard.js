@@ -530,7 +530,7 @@ function saveUploadDraft(){
 q('#upload-category').onchange=refreshDestinations;
 q('#destination').onchange=syncDestination;
 const guideSteps=[
- ['pulpit','Zacznij od planu dnia','Pod samouczkiem znajdziesz „Dzisiaj w pracowni”. Wybierz sugestię, aby otworzyć sprawę, albo rozwiń kalendarz pomiarów. Dalej pokaże Ci kolejne zakładki.'],
+ ['pulpit','Zacznij od planu dnia','Pod samouczkiem znajdziesz „Dzisiaj w pracowni”. Wybierz licznik, by zobaczyć listę. Przycisk „Otwórz sprawę” prowadzi do zapytania. W pomiarach znajdziesz kalendarz. Dalej pokaże Ci kolejne zakładki.'],
  ['zgloszenia','Zapisz ustalenia po rozmowie','Rozwiń sprawę, wybierz status i wpisz notatkę. Przy pomiarze podaj datę i godzinę. Na koniec wybierz „Zapisz obsługę”. Nową rozmowę dodasz nad listą.'],
  ['galeria','Dodaj zdjęcia do realizacji','Wybierz kategorię i nową realizację, a potem zdjęcia. Pierwsze będzie okładką. Otwórz zapisany szkic przez „Edytuj” i zaznacz widoczność dopiero po sprawdzeniu opisu.'],
  ['publikacje','Przygotuj post bez wysyłania','Wybierz zdjęcia i wpisz tekst lub skorzystaj z lokalnych szablonów. Sprawdź podgląd i wybierz „Zapisz nowy szkic”. Publikowanie wymaga osobnego połączenia z Facebookiem.'],
@@ -885,32 +885,34 @@ function leadForm(item){
 }
 
 async function overview(){
- const box=q('#overview');box.replaceChildren();
- const [data]=await Promise.all([api('/api/admin/studio'),loadFacebookTarget()]);
- function section(title,lines){
-  const card=el('article','','card');card.append(el('h2',title));
-  for(const s of lines)card.append(el('p',s));box.append(card);
+ const box=q('#overview'),loading=el('p','Wczytuję plan dnia…');
+ loading.setAttribute('role','status');
+ box.replaceChildren(loading);
+ q('#desk-status').replaceChildren();
+ const facebook=loadFacebookTarget();
+ try{
+  const data=await api('/api/admin/studio');
+  if(!box.contains(loading))return;
+  if(!Array.isArray(data.tasks)||!/^\d{4}-\d{2}-\d{2}$/.test(data.today)
+    ||data.tasks.some(t=>!t.id||!t.status||!('reminder' in t)||!('day' in t)||!('state' in t)))throw Error();
+  const view=document.createDocumentFragment();
+  todayPanel(view,data);
+  const more=el('div','','desk-more'),fb=el('p','Sprawdzam połączenie z Facebookiem…');
+  more.append(el('p',data.expired?'Poprzedni termin jest już ukryty.':data.availability||'Dostępność ukryta.'),fb,
+   el('p','Bez konfiguracji e-mail · '+data.tasks.filter(x=>x.notify_status==='not_configured').length));
+  facebook.then(()=>{fb.textContent=fbState.textContent});
+  const popular=data.events.filter(x=>x.title&&x.event==='Zdjęcie').sort((a,b)=>b.n-a.n).slice(0,4);
+  if(popular.length)more.append(el('h3','Otwierane zdjęcia · 30 dni'),...popular.map(x=>el('p',x.title+' · '+x.n)));
+  q("#desk-status").replaceChildren(more);
+  box.replaceChildren(view);
+ }catch(e){
+  if(e.session||!box.contains(loading))return;
+  const message=el('p','Nie udało się pobrać planu dnia. Sprawdź połączenie i spróbuj ponownie.');
+  message.setAttribute('role','alert');
+  const retry=button('Spróbuj ponownie','secondary');
+  retry.onclick=overview;
+  box.replaceChildren(message,retry);
  }
- const {tasks,drafts,history,today}=data;
- const dayLabel=d=>d===today?'Dziś':new Intl.DateTimeFormat('pl-PL',{day:'numeric',month:'short',year:d.slice(0,4)!==today.slice(0,4)?'numeric':undefined,timeZone:'UTC'}).format(new Date(d));
- const reminders=tasks.filter(x=>x.reminder&&x.reminder<=today).sort((a,b)=>a.reminder.localeCompare(b.reminder));
- const appointments=tasks.filter(x=>x.day>=today&&!x.state).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
- function shortcut(task,label){
-  const b=button(label,'secondary');
-  b.onclick=async()=>{
-   historyFocus=task.id;
-   location.hash='zgloszenia';
-  };box.lastElementChild.append(b);
- }
- todayPanel(box,data);
- section('Zapytania i rozmowy',['Nowe · '+tasks.filter(x=>x.status==='Nowe').length,'Do kontaktu · '+tasks.filter(x=>x.status==='Do kontaktu').length,'Przypomnienia na dziś i zaległe · '+reminders.length]);
- for(const x of reminders.slice(0,8))shortcut(x,(x.reminder<today?'Zaległe · ':'')+dayLabel(x.reminder)+' · '+x.name);
- section('Pomiary od dziś',appointments.length?[]:['Brak zaplanowanych pomiarów.']);
- for(const x of appointments.slice(0,8))shortcut(x,dayLabel(x.day)+' · '+x.time+' · '+x.name);
- section('Terminy',[data.expired?'Zaktualizuj termin. Poprzedni jest już ukryty.':data.availability||'Dostępność ukryta.']);
- section('Publikacje i powiadomienia',['Szkice · '+drafts.length,'Publikacje do sprawdzenia · '+history.filter(x=>x.phase!=='published').length,fbState.textContent,'Nieudane powiadomienia e-mail · '+tasks.filter(x=>x.notify_status==='failed').length,'Bez konfiguracji e-mail · '+tasks.filter(x=>x.notify_status==='not_configured').length]);
- const popular=data.events.filter(x=>x.title&&x.event==='Zdjęcie').sort((a,b)=>b.n-a.n).slice(0,4);
- if(popular.length)section('Otwierane zdjęcia · 30 dni',popular.map(x=>x.title+' · '+x.n));
 }
 q('#period-show').onclick=()=>report(true).catch(e=>flash(e.message,true));
 async function report(custom=false){
@@ -1055,47 +1057,137 @@ function presentationOptions(){
  box.append(start,el('p','Zostaw panel otwarty. Po pokazie przekaż wybór, wróć do Zapytania i zapisz go w notatkach.','hint'));
 }
 
+q('#desk-add').addEventListener('click',event=>{
+ if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ window.addEventListener('hashchange',()=>{
+  if(location.hash!=='#galeria')return;
+  const category=q('#upload-category');
+  category.focus({preventScroll:true});
+  category.scrollIntoView({block:'center'});
+ },{once:true});
+});
 function todayPanel(box,data){
  const {today,tasks,portfolioStatus,drafts,history}=data;
- const card=el('article','','card'),calendar=el('details'),day=el('input'),range=el('select'),list=el('div');
- card.append(el('h2','Dzisiaj w pracowni'));box.append(card);
- const key='viki.advice';
- let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
- const store=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch{flash('Nie zapisano preferencji urządzenia.',true)}};
- function go(task){historyFocus=task.id;location.hash='zgloszenia'}
- function recommend(kind,label,items,dest){
-  const n=items.length;
-  if(!n||prefs[kind]==='off'||prefs[kind]===today||prefs[kind]===today+'-'+n)return;
-  const block=el('div','','advice'),action=button(label+' · '+n,'secondary');
-  if(!dest&&items[0].name)action.append(el('small',items[0].name+(items[0].day===today&&items[0].time?' · '+items[0].time:'')));
-  action.onclick=()=>{if(dest)location.hash=dest;else go(items[0])};
-  block.append(action);
-  const menu=el('details');const options=el('summary','•••');options.setAttribute('aria-label','Opcje · '+label);options.title='Opcje sugestii';menu.append(options);
-  for(const [text,mode] of [['Wykonane',today+'-'+n],['Jutro',today],['Wycisz rodzaj','off']]){
-   const b=button(text,'secondary');b.onclick=()=>{prefs[kind]=mode;store();block.remove()};menu.append(b);
-  }
-  block.append(menu);card.append(block);
- }
+ const fresh=tasks.filter(x=>x.status==='Nowe');
+ const due=tasks.filter(x=>x.reminder&&x.reminder<=today).sort((a,b)=>a.reminder.localeCompare(b.reminder));
+ const late=due.filter(x=>x.reminder<today);
  const planned=tasks.filter(x=>x.day&&!x.state).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
- recommend('due','Przypomnienia do obsłużenia',tasks.filter(x=>x.reminder&&x.reminder<=today).sort((a,b)=>a.reminder.localeCompare(b.reminder)));
- recommend('visit','Dzisiejsze pomiary',planned.filter(x=>x.day===today));
- recommend('call','Nowe bez wpisu z rozmowy',tasks.filter(x=>x.status==='Nowe'&&!x.calls));
- recommend('quote','Wysłane wyceny do przeglądu',tasks.filter(x=>x.status==='Wysłana wycena'));
- recommend('review','Zakończone bez wpisu o prośbie o opinię',tasks.filter(x=>x.status==='Zakończone'&&!x.review));
- recommend('email','Błąd powiadomienia',tasks.filter(x=>x.notify_status==='failed'));
- recommend('expiry','Uaktualnij dostępność',data.expired?[1]:[],'ustawienia');
- recommend('draft','Szkice postów',drafts,'publikacje');
- recommend('post','Publikacje do sprawdzenia',history.filter(x=>x.phase!=='published'),'publikacje');
- recommend('hidden','Nieopublikowane realizacje',{length:portfolioStatus.hidden},'galeria');
- recommend('seo','Realizacje bez kompletu pól SEO',{length:portfolioStatus.incomplete},'galeria');
- if(card.children.length===1)card.append(el('p','Brak aktywnych sugestii.'));
+ const visits=planned.filter(x=>x.day===today);
+ const dateLabel=d=>d===today?'Dziś':new Intl.DateTimeFormat('pl-PL',{day:'numeric',month:'short',year:d.slice(0,4)!==today.slice(0,4)?'numeric':undefined,timeZone:'UTC'}).format(new Date(d));
+ const counters=el('div','','desk-counts'),columns=el('div','','desk-columns');
+ const queue=el('article','','card'),schedule=el('article','','card');
+ const heading=el('h3','Do zrobienia'),meetings=el('h3','Nadchodzące pomiary');
+ const rows=el('div'),dates=el('div'),calendar=el('details'),day=el('input'),range=el('select'),list=el('div');
+ const clear=button('Pokaż cały plan','secondary');
+ queue.append(heading,rows);schedule.append(meetings,dates,calendar);
+ columns.append(queue,schedule);box.append(counters,clear,columns);
+ const key='viki.advice';
+ let prefs={},filter='';
+ try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ function store(){
+  try{localStorage.setItem(key,JSON.stringify(prefs))}catch{flash('Nie zapisano preferencji urządzenia.',true)}
+ }
+ function go(task){historyFocus=task.id;location.hash='zgloszenia'}
+ function visible(kind,n){
+  return !['off',today,today+'-'+n].includes(prefs[kind]);
+ }
+ const controls=el('details','','desk-prefs');
+ controls.append(el('summary','Preferencje sugestii'));
+ function preference(kind,label,n){
+  if(!n)return;
+  const line=el('div','','actions');
+  line.append(el('span',label+' · '+n));
+  for(const [text,mode] of [['Wykonane',today+'-'+n],['Jutro',today],['Wycisz rodzaj','off']]){
+   const b=button(text,'secondary');
+   b.setAttribute('aria-label',text+' · '+label);
+   b.onclick=()=>{prefs[kind]=mode;store();render();controls.firstChild.focus()};
+   line.append(b);
+  }
+  line.hidden=!visible(kind,n);
+  controls.append(line);
+ }
  const reset=button('Przywróć sugestie na urządzeniu','secondary');
- reset.onclick=()=>{prefs={};store();overview().catch(e=>flash(e.message,true))};
- const settings=el('details');settings.append(el('summary','Preferencje sugestii'),reset);card.append(settings);
+ reset.onclick=()=>{prefs={};store();render();controls.firstChild.focus()};
+ box.append(controls);
+ const filters=[['new','Nowe zapytania',fresh],['today','Pomiary dziś',visits],['late','Zaległe przypomnienia',late]];
+ function select(value){
+  filter=value;render();
+  const target=filter==='today'?meetings:filter?heading:counters.firstChild;
+  target.tabIndex=filter?-1:0;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});
+ }
+ clear.onclick=()=>select('');
+ for(const [id,title,items] of filters){
+  const b=button('','desk-count');
+  b.dataset.filter=id;
+  b.append(el('strong',String(items.length)),el('span',title),el('span','→'));
+  b.lastChild.setAttribute('aria-hidden','true');
+  b.title='Pokaż listę · '+title;
+  b.onclick=()=>select(filter===id?'':id);
+  counters.append(b);
+ }
+ function entry(parent,task,label,when){
+  const row=el('div','','desk-row'),copy=el('div'),open=button('Otwórz sprawę','secondary');
+  copy.append(el('strong',task.name||'Bez imienia'),el('span',label),el('small',when));
+  open.setAttribute('aria-label','Otwórz sprawę · '+(task.name||'Bez imienia')+' · '+label+' · '+when);
+  open.onclick=()=>go(task);
+  row.append(copy,open);parent.append(row);
+ }
+ function render(){
+  clear.hidden=!filter;
+  for(const b of counters.children)b.setAttribute('aria-pressed',String(filter===b.dataset.filter));
+  controls.replaceChildren(controls.firstChild);
+  rows.replaceChildren();dates.replaceChildren();
+  queue.hidden=filter==='today';schedule.hidden=!!filter&&filter!=='today';
+  columns.classList.toggle('filtered',!!filter);
+  heading.textContent=filter==='new'?'Nowe zapytania':filter==='late'?'Zaległe przypomnienia':'Do zrobienia';
+  meetings.textContent=filter==='today'?'Pomiary dziś':'Nadchodzące pomiary';
+  const actions=new Map();
+  function add(task,label){
+   if(!actions.has(task))actions.set(task,[]);
+   actions.get(task).push(label);
+  }
+  function suggest(kind,label,items,dest){
+   if(!items.length)return;
+   preference(kind,label,items.length);
+   if(filter||!visible(kind,items.length))return;
+   if(!dest){for(const x of items)add(x,label);return}
+   const link=el('a',label+' · '+items.length,'desk-link');
+   link.href='#'+dest;rows.append(link);
+  }
+  if(filter==='new')fresh.forEach(x=>add(x,'Nowe zapytanie'));
+  if(filter==='late')late.forEach(x=>add(x,'Przypomnienie'));
+  suggest('due','Przypomnienie',due);
+  suggest('call','Odpowiedz na zapytanie',fresh.filter(x=>!x.calls));
+  suggest('contact','Skontaktuj się',tasks.filter(x=>x.status==='Do kontaktu'&&!x.reminder));
+  suggest('email','Sprawdź błąd powiadomienia',tasks.filter(x=>x.notify_status==='failed'));
+  suggest('quote','Sprawdź wysłaną wycenę',tasks.filter(x=>x.status==='Wysłana wycena'));
+  suggest('review','Poproś o opinię',tasks.filter(x=>x.status==='Zakończone'&&!x.review));
+  for(const [task,labels] of actions){
+   const when=task.reminder?(task.reminder<today?'Zaległe · ':'')+dateLabel(task.reminder):'Bez terminu';
+   entry(rows,task,labels.join(' · '),when);
+  }
+  if(!filter){
+   suggest('expiry','Zaktualizuj termin',data.expired?[1]:[],'ustawienia');
+   suggest('draft','Szkice postów',drafts,'publikacje');
+   suggest('post','Publikacje do sprawdzenia',history.filter(x=>x.phase!=='published'),'publikacje');
+   suggest('hidden','Nieopublikowane realizacje',{length:portfolioStatus.hidden},'galeria');
+   suggest('seo','Realizacje bez kompletu pól SEO',{length:portfolioStatus.incomplete},'galeria');
+  }
+  if(!rows.childElementCount)rows.append(el('p',filter?'Brak spraw w tym widoku.':'Brak aktywnych zadań.'));
+  preference('visit','Dzisiejsze pomiary',visits.length);
+  const upcoming=filter==='today'?visits:planned.filter(x=>x.day>today||x.day===today&&visible('visit',visits.length));
+  for(const task of upcoming.slice(0,filter?upcoming.length:5)){
+   entry(dates,task,task.town||'Pomiar',dateLabel(task.day)+' · '+task.time);
+  }
+  if(!filter&&upcoming.length>5)dates.append(el('p','Pierwsze 5 z '+upcoming.length+'. Pozostałe terminy znajdziesz w kalendarzu.'));
+  if(!dates.childElementCount)dates.append(el('p',filter?'Brak pomiarów na dziś.':'Brak pomiarów do wyświetlenia.'));
+  controls.append(reset);
+ }
+ render();
  day.type='date';day.value=today;day.setAttribute('aria-label','Data kalendarza');
  range.setAttribute('aria-label','Okres kalendarza');
  for(const s of ['Dzień','Tydzień','Miesiąc'])range.add(new Option(s,s));
- calendar.append(el('summary','Kalendarz pomiarów'),day,range,list);card.children[0].after(calendar);
+ calendar.append(el('summary','Kalendarz pomiarów'),day,range,list);
  function draw(){
   list.replaceChildren();if(!day.value)return;
   const date=new Date(day.value),start=Date.parse(day.value)-(date.getUTCDay()+6)%7*86400000;
@@ -1130,5 +1222,5 @@ if('serviceWorker' in navigator){
    feed.after(update);
   }
   offer();reg.onupdatefound=()=>reg.installing?.addEventListener('statechange',offer);
- }).catch(()=>{feed.after(el('small','Tryb instalacji panelu jest niedostępny.'))});
+ }).catch(()=>{const note=el('small','Tryb instalacji panelu jest niedostępny.','install-note');feed.after(note)});
 }

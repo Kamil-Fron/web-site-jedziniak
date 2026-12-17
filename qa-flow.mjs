@@ -198,7 +198,7 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  assert.equal((await get('/api/site-settings')).availability,'')
  await admin.waitForSelector('#review-qr svg')
  await admin.click('a[href="#pulpit"]')
- await admin.getByText(/Zaktualizuj termin/).waitFor()
+ await admin.getByRole('link',{name:/Zaktualizuj termin/}).waitFor()
  await admin.getByText('Kalendarz pomiarów').click()
  await admin.getByLabel('Data kalendarza').fill('2027-01-21')
  await admin.getByLabel('Okres kalendarza').selectOption('Tydzień')
@@ -344,6 +344,16 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await admin.click('a[href="#pulpit"]')
  await admin.waitForSelector('#overview article')
  await inspect(admin,'pulpit','#overview article:first-child')
+ const plan=await get('/api/admin/studio')
+ const late=plan.tasks.filter(t=>t.reminder&&t.reminder<plan.today)
+ const cards=admin.locator('.desk-count')
+ assert.deepEqual(await cards.locator('strong').allTextContents(),[
+  plan.tasks.filter(t=>t.status==='Nowe').length,
+  plan.tasks.filter(t=>t.day===plan.today&&!t.state).length,late.length
+ ].map(String))
+ await cards.last().press('Enter')
+ assert.equal(await admin.locator('.desk-columns article:visible .desk-row').count(),late.length)
+ await admin.getByText('Pokaż cały plan').click()
  await admin.click('a[href="#galeria"]')
  await admin.waitForSelector('#seo-check')
  await admin.selectOption('#destination','new')
@@ -353,6 +363,13 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  assert.equal(await admin.locator('#destination').inputValue(),'new')
  await admin.click('a[href="#pulpit"]')
  await admin.waitForSelector('#overview article')
+ await admin.route('**/api/admin/studio',r=>r.fulfill({status:503,json:{}}),{times:1})
+ await admin.reload()
+ await admin.waitForSelector('#overview [role=alert]')
+ assert.equal(await cards.count(),0)
+ await admin.getByText('Spróbuj ponownie',{exact:true}).click()
+ await cards.first().waitFor()
+ console.log('OK dashboard counters, overdue filter, error and retry')
  console.log('OK manual CRM, linked cases, export')
  }
  if(new URL(base).hostname==='127.0.0.1'){

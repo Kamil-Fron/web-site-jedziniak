@@ -72,13 +72,59 @@ fieldset,legend,.actions>*{max-width:100%}
 #guide button{min-height:44px}
 @media(max-width:430px){#guide button,#guide-open{font-size:.88rem;padding-inline:9px}.guide-heading h1{font-size:1.28rem}}
 
-#overview .advice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem;align-items:start;margin:.45rem 0}
-#overview .advice>button{text-align:left;white-space:normal;display:block}
-#overview .advice small{display:block;font-weight:400;margin-top:.25rem}
-#overview .advice summary{display:grid;place-items:center;min-height:44px;min-width:44px;cursor:pointer}
-#overview .advice details[open]{grid-column:1/-1}
-#overview .advice details[open] summary{justify-content:end}
-#overview summary,#inbox summary{min-height:44px;padding-block:.65rem}
+#pulpit summary,#inbox summary{min-height:44px;padding-block:.65rem}
 @media(max-width:700px){body :is(input,textarea,select){font-size:16px}}
 @media(prefers-reduced-motion:reduce){html,body *,body *::before,body *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
 #inbox :is(summary,input,textarea,button,select),#refresh-inbox{scroll-margin-block:110px}
+
+main:has(#pulpit:not([hidden])) .install-note{display:none}
+main:has(#pulpit:not([hidden])) .intro{padding-top:14px}
+main:has(#pulpit:not([hidden])) .switch{margin-top:8px}
+.desk-heading,.desk-row,.desk-count{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.desk-heading h2{margin:0;font:normal clamp(1.55rem,3vw,2.1rem)/1.15 Georgia,serif;color:var(--brand)}
+#desk-add{background:var(--brand);color:white;flex:none}
+#desk-add::before{content:'+';font-size:1.2em;margin-right:.45em}
+.desk-counts,.desk-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.desk-count{min-width:0;background:#e1ecdf;color:#1c4635;border:1px solid transparent;text-align:left;padding:14px 18px;font-weight:650;overflow-wrap:anywhere}
+.desk-count[data-filter=today]{background:#e2eef5;color:#20465c}
+.desk-count[data-filter=late]{background:#faeacb;color:#694311}
+.desk-count strong{font-size:2rem;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+.desk-count span:last-child{margin-left:auto;font-size:1.3rem}
+.desk-count:hover,.desk-count[aria-pressed=true]{border-color:currentColor}
+.desk-count[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
+.desk-columns{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);margin-top:12px;align-items:start}
+.desk-columns.filtered{grid-template-columns:minmax(0,1fr)}
+.desk-columns .card{padding:16px 20px;border-radius:10px}
+.desk-columns h3{margin:0 0 8px;scroll-margin-top:120px}
+.desk-columns h3:focus{outline:2px solid var(--focus);outline-offset:3px}
+.desk-row,.desk-link{padding:10px 0;border-top:1px solid var(--line)}
+.desk-row span,.desk-row small,.desk-link{display:block;color:var(--mute)}
+.desk-row span{font-size:.92rem}
+.desk-row small{color:var(--brand);font-weight:600}
+.desk-link{color:var(--brand);font-weight:600}
+.desk-row button{flex:none;font-size:.88rem}
+#pulpit summary{cursor:pointer;color:var(--brand);font-weight:620}
+#pulpit :is(button,a,summary){scroll-margin-block:115px}
+.desk-columns details button{width:100%;margin-top:6px;white-space:normal;overflow-wrap:anywhere}
+.desk-links,.desk-prefs{border-top:1px solid var(--line)}
+.desk-prefs .actions,.desk-links .actions{margin-bottom:12px;gap:6px}
+.desk-prefs span{margin-right:auto}
+@media(max-width:850px){
+ .desk-columns{grid-template-columns:minmax(0,1fr)}
+ .desk-counts{gap:7px}
+ .desk-count{padding:10px;gap:8px}
+}
+@media(max-width:630px){
+ .desk-counts{grid-template-columns:minmax(0,1fr)}
+ .desk-count{padding:7px 12px;min-height:50px}
+ .desk-count strong{font-size:1.55rem;min-width:1.6em}
+ .desk-heading{flex-wrap:wrap;gap:8px}
+ .desk-heading h2{font-size:1.38rem}
+ .desk-columns .card{padding:13px}
+ .desk-row{gap:7px;flex-wrap:wrap}
+ .desk-row>div{flex:1 1 124px}
+ .desk-row button{padding-inline:8px}
+ #desk-add{font-size:.9rem;padding-inline:9px}
+ #overview{margin-top:10px}
+ .desk-prefs span{width:100%}
+}

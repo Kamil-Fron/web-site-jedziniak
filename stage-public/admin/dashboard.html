@@ -11,7 +11,13 @@
  <div class="actions"><button type="button" class="secondary" id="guide-prev">Wstecz</button><button type="button" id="guide-next">Dalej</button></div>
 </aside>
 <p class="notice" id="feedback" role="status" aria-live="polite" aria-atomic="true"></p><noscript><p>Włącz JavaScript, aby korzystać z panelu.</p></noscript>
-<section class="panel" id="pulpit" hidden><div class="actions"><a href="#galeria" class="secondary">Dodaj realizację</a><a href="#publikacje" class="secondary">Utwórz post</a><a href="#zgloszenia" class="secondary">Zapytania i pomiary</a><a href="#ustawienia" class="secondary">Dostępność</a></div><div class="columns" id="overview"></div></section>
+<section class="panel" id="pulpit" hidden>
+<div class="desk-heading"><h2>Dzisiaj w pracowni</h2><a href="#galeria" class="secondary" id="desk-add">Dodaj realizację</a></div>
+<div id="overview"></div>
+<details class="desk-links"><summary>Dostępność, powiadomienia i skróty</summary>
+<div class="actions"><a href="#publikacje" class="secondary">Utwórz post</a><a href="#zgloszenia" class="secondary">Zapytania i pomiary</a><a href="#ustawienia" class="secondary">Dostępność</a></div>
+<div id="desk-status"></div></details>
+</section>
 <section class="panel card" id="statystyki" hidden><h2>Statystyki</h2><label>Ostatnie dni<select id="period"><option>7</option><option selected>30</option><option>90</option></select></label><details><summary>Własny okres</summary><label>Od<input type="date" id="period-from"></label><label>Do<input type="date" id="period-to"></label><button type="button" class="secondary" id="period-show">Porównaj</button></details><div id="report"></div></section>
 <section id="galeria" class="panel"><div class="columns"><article class="card"><h2>Dodaj zdjęcia</h2><p>Nowe realizacje zapisujemy jako szkic. Pojedyncze zdjęcia są od razu widoczne.</p><form id="upload-form"><label>Kategoria<select name="category" id="upload-category" required><option value="" selected disabled>Wybierz kategorię</option><option value="kuchnia">Kuchnie</option><option value="sypialnia">Szafy i garderoby</option><option value="salon">Salon</option><option value="lazienka">Łazienki</option><option value="inne">Inne zabudowy</option></select></label><label>Dodaj jako<select id="destination" name="destination"><option value="new">Nowa realizacja · szkic</option><option value="">Pojedyncze zdjęcia · widoczne od razu</option></select></label>
 <label hidden id="project-name">Tytuł (opcjonalnie)<input name="projectTitle" maxlength="100"></label>
