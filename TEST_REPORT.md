@@ -2,6 +2,12 @@
 
 # Rejestr prób
 
+## 17.12.2026 · powrót z pustego wyszukiwania
+- Punkt wyjścia: wyszukiwanie bez wyników nie miało własnej akcji powrotu do projektów.
+- Przycisk „Wyczyść wyszukiwanie” pojawia się tylko po wyszukaniu bez wyników. Czyści frazę, zachowuje kategorię i przenosi fokus do pola. Pusta kategoria bez frazy nie pokazuje tego przycisku.
+- Regresja w `qa-flow.mjs`: kliknięcie przy szerokości 390 px i Enter przy 1366 px, powrót kafelków w wybranej kategorii, przeniesienie fokusu i brak przewijania w poziomie. Test kontrolny przed zmianą nie znalazł przycisku.
+- Próby z niezależnymi uczestnikami na razie odłożone na decyzję Kamila. Nie zalicza to punktu odbioru z uczestnikami.
+
 Daty: 15–16 grudnia 2026. Wynik zawsze dotyczy konkretnego środowiska. Nie przenosi się go automatycznie na nowszy commit.
 
 | Zakres | Środowisko | Rzeczywisty wynik |

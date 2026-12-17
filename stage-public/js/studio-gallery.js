@@ -305,7 +305,13 @@
    const note=make('p',null,'gallery-results-status');note.setAttribute('role','status');
    const search=make('input'),label=make('label','Szukaj realizacji', 'gallery-search');
    label.id='gallery-search';label.hidden=true;label.append(search);search.type='search';search.maxLength=100;search.placeholder='np. jasna kuchnia z drewnem';
-   grid.before(label,note);
+   const clearSearch=action('Wyczyść wyszukiwanie',()=>{
+    search.value='';
+    search.focus();
+    search.oninput();
+   });
+   clearSearch.className='secondary';clearSearch.hidden=true;
+   grid.before(label,note,clearSearch);
    if(rows.length>12||rows.some(x=>x.project)){
     searchToggle=action('Szukaj',()=>{label.hidden=!label.hidden;searchToggle.setAttribute('aria-expanded',String(!label.hidden));if(!label.hidden)search.focus();else{search.value='';search.oninput()}});
     searchToggle.setAttribute('aria-controls',label.id);searchToggle.setAttribute('aria-expanded','false');bar.append(searchToggle);
@@ -320,6 +326,7 @@
     const works=matching.filter(x=>x.project||!/^zdjęcie przykładowe:/i.test(x.alt));
     const examples=matching.filter(x=>!x.project&&/^zdjęcie przykładowe:/i.test(x.alt));
     status.hidden=true;note.textContent=query.length?(matching.length?'Wyniki: '+matching.length:'Brak wyników. Spróbuj podać kategorię lub sam kolor.'):'';
+    clearSearch.hidden=!(query.length&&!matching.length);
     if(works.length)group(grid,works);
     if(examples.length){const section=make('section',null,'gallery-examples');section.append(make('h2','Inspiracje aranżacyjne'));grid.append(section);group(section,examples)}
     if(!matching.length&&!query.length)note.textContent='Nie ma jeszcze zdjęć w tej kategorii.';
