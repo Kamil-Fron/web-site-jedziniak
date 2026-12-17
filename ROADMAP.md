@@ -1,3 +1,5 @@
+> TEST V2 · 17.12.2026 · [Odbiór, testy, integracje i następne kroki](ODBIOR_V2.md). Publiczny podgląd bez Basic, noindex, panel i prywatne załączniki za logowaniem. Poniższe wpisy o wymaganym Basic i wcześniejszych wersjach mają charakter historyczny. Pozostałe ograniczenia bezpieczeństwa obowiązują.
+
 # Plan etapów
 
 Najpierw uporządkowanie źródła, potem kolejne funkcje. Zawsze przed rozpoczęciem porównaj plan z aktualnym PROGRESS.md i kodem. Nie scalaj modułów, jeśli już coś wykonuje tę samą pracę.

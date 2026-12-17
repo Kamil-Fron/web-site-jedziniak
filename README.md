@@ -1,3 +1,5 @@
+> TEST V2 · 17.12.2026 · [Odbiór, testy, integracje i następne kroki](ODBIOR_V2.md). Publiczny podgląd bez Basic, noindex, panel i prywatne załączniki za logowaniem. Poniższe wpisy o wymaganym Basic i wcześniejszych wersjach mają charakter historyczny. Pozostałe ograniczenia bezpieczeństwa obowiązują.
+
 # VikiMeble · develop
 
 Aktualna aplikacja to Cloudflare Worker z D1 i Workers Static Assets. Historyczny GitHub Pages i Express pozostają w historii main oraz na archiwum/github-pages-2025. Ta gałąź nie służy do publikacji produkcyjnej.

@@ -1,3 +1,5 @@
+> TEST V2 · 17.12.2026 · [Odbiór, testy, integracje i następne kroki](ODBIOR_V2.md). Publiczny podgląd bez Basic, noindex, panel i prywatne załączniki za logowaniem. Poniższe wpisy o wymaganym Basic i wcześniejszych wersjach mają charakter historyczny. Pozostałe ograniczenia bezpieczeństwa obowiązują.
+
 # VikiMeble · synchronizacja i wdrożenie TEST
 
 16 grudnia 2026. Bieżące źródło stanowi [develop](https://github.com/Kamil-Fron/web-site-jedziniak/tree/develop). Identyfikator bieżącego commita można odczytać poleceniem git rev-parse HEAD. Pełny raport z identyfikatorami, prywatne zrzuty, dane połączenia i kopie pozostają wyłącznie na komputerze właściciela.

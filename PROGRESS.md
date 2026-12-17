@@ -1,3 +1,5 @@
+> TEST V2 · 17.12.2026 · [Odbiór, testy, integracje i następne kroki](ODBIOR_V2.md). Publiczny podgląd bez Basic, noindex, panel i prywatne załączniki za logowaniem. Poniższe wpisy o wymaganym Basic i wcześniejszych wersjach mają charakter historyczny. Pozostałe ograniczenia bezpieczeństwa obowiązują.
+
 # Postęp i miejsce wznowienia
 
 Znaczenie statusów: TODO — do podjęcia; IN_PROGRESS — w pracy; IMPLEMENTED — napisane, bez pełnej weryfikacji; VERIFIED — zakres testu opisany; BLOCKED — zależność do odblokowania; DEFERRED — świadomie później.

@@ -18,15 +18,16 @@ export async function portfolio(env,url,head){
  if(path==='/robots.txt')return send(publicSite?'User-agent: *\nDisallow: /admin/\nDisallow: /api/\nSitemap: '+root+'/sitemap.xml\n':'User-agent: *\nDisallow: /\n','text/plain');
  if(path==='/sitemap.xml'){
   if(!publicSite)return missing();
-  const {results}=await db.prepare("SELECT slug FROM projects WHERE published=1 AND EXISTS(SELECT 1 FROM project_photos WHERE project=projects.id) ORDER BY slug").all();
-  return send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+results.map(x=>'<url><loc>'+escape(root+basePath+x.slug)+'</loc></url>').join('')+'</urlset>','application/xml');
+  const {results}=await db.prepare("SELECT slug FROM projects WHERE published=1 AND slug NOT LIKE 'demo-v2-%' AND EXISTS(SELECT 1 FROM project_photos WHERE project=projects.id) ORDER BY slug").all();
+  return send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/galeria.html',...results.map(x=>basePath+x.slug)].map(path=>'<url><loc>'+escape(root+path)+'</loc></url>').join('')+'</urlset>','application/xml');
  }
  const slug=path.slice(basePath.length);
+ if(publicSite&&slug.startsWith('demo-v2-'))return missing();
  if(!/^[a-z0-9-]{1,100}$/.test(slug))return missing();
  const {results}=await db.prepare('SELECT id,title,details,alt,filename,category FROM public_photos WHERE slug=? AND published=1 ORDER BY position').bind(slug).all();
  if(!results.length)return missing();
  const p=results[0],d=JSON.parse(p.details),canonical=root+path;
- const title=(d.seoTitle||p.title)+' | VikiMeble · '+slug.slice(-6);
+ const title=(d.seoTitle||p.title)+' | VikiMeble';
  const description=d.seoDescription||d.summary||d.description?.slice(0,160)||p.title+' — zdjęcia realizacji pracowni VikiMeble.';
  const images=results.map(x=>({'@type':'ImageObject',contentUrl:root+'/images/'+x.filename,caption:x.alt}));
  const graph={'@context':'https://schema.org','@graph':[
@@ -40,6 +41,7 @@ export async function portfolio(env,url,head){
  const compare=before&&after&&pair?`<section class="project-comparison" aria-labelledby="project-comparison-title"><h2 id="project-comparison-title">${escape(d.compare.label)}</h2><div class="project-pair">${[before,after].map((x,i)=>`<figure><img width="600" height="400" loading="lazy" src="/images/${escape(x.filename)}?size=small" alt="${escape(x.alt)}"><figcaption>${escape(pair[i])}</figcaption></figure>`).join('')}</div></section>`:'';
  return send(`<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(canonical)}">
+ <meta property="og:locale" content="pl_PL"><meta property="og:image:alt" content="${escape(p.alt||p.title)}">
  <meta property="og:type" content="article"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
  <meta property="og:url" content="${escape(canonical)}"><meta property="og:image" content="${escape(images[0].contentUrl)}">
  <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/studio.css">
@@ -50,9 +52,10 @@ export async function portfolio(env,url,head){
  <nav class="breadcrumb" aria-label="Ścieżka"><a href="/">VikiMeble</a> / <a href="/galeria.html">Realizacje</a> / <span aria-current="page">${escape(p.title)}</span></nav>
  <div class="project-intro"><h1>${escape(p.title)}</h1>${d.summary?'<p>'+escape(d.summary)+'</p>':''}
  <div class="project-actions"><a class="cta" href="/index.html?wybor=p${encodeURIComponent(slug)}#contact">Zapytaj o podobne meble</a><button type="button" class="secondary" data-save-project="p${escape(slug)}" hidden>Zapisz inspirację</button></div><p data-project-feedback role="status"></p></div>
+ ${Array.isArray(d.points)&&results.some(x=>x.id===d.points[0]?.photo)?'<p><a href="/galeria.html?realizacja='+encodeURIComponent(slug)+'&amp;foto='+encodeURIComponent(d.points[0].photo)+'">Obejrzyj detale na zdjęciach</a></p>':''}
  ${compare}
  <section aria-labelledby="project-photos-title"><h2 id="project-photos-title">Zdjęcia realizacji</h2><div class="project-photos">${results.map((x,i)=>`<a data-project-image href="/images/${escape(x.filename)}" aria-label="Powiększ zdjęcie ${i+1}"><img width="720" height="480" src="/images/${escape(x.filename)}${i?'?size=small':''}" alt="${escape(x.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'}></a>`).join('')}</div>
- ${Array.isArray(d.points)&&d.points.length?'<p><a href="/galeria.html?realizacja='+encodeURIComponent(slug)+'">Obejrzyj detale na zdjęciach</a></p>':''}</section>
+ </section>
  ${d.description||facts?('<section class="project-facts" aria-labelledby="project-facts-title"><h2 id="project-facts-title">O realizacji</h2>'+(d.description&&d.description!==d.summary?'<p>'+escape(d.description)+'</p>':'')+(facts?'<dl>'+facts+'</dl>':'')+'</section>'):''}
  </main></body></html>`, 'text/html');
 }

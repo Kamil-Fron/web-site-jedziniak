@@ -300,7 +300,8 @@ async function loadInbox(){
   const date=new Date(item.created_at),created=Number.isNaN(date.getTime())?'':new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeZone:'Europe/Warsaw'}).format(date);
   const subject=cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':item.kind==='project'?'Zapytanie o projekt':'Zwykłe pytanie');
   title.append(el('strong',item.name||'Bez imienia'),el('span',item.status||'Nowe','badge'),el('span',[subject,item.town,created,item.files.length&&'Zdjęcia: '+item.files.length].filter(Boolean).join(' · '),'admin-row-detail'));
-  card.append(title,el('p',[item.email,item.town,cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':'')].filter(Boolean).join(' · ')),el('p',item.message,'message'));
+  const shortcuts=el('div','','actions');
+  card.append(title,shortcuts,el('p',[item.email,item.town,cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':'')].filter(Boolean).join(' · ')),el('p',item.message,'message'));
   card.dataset.lead=item.id;
   tools.register(card,item);
   card.append(el('p',[item.preference==='phone'&&item.phone?'Prosi o telefon':item.email?'Kontakt e-mail':item.phone?'Kontakt telefoniczny':'Brak danych do kontaktu',item.requested&&'Termin: '+item.requested].filter(Boolean).join(' · ')));
@@ -310,7 +311,7 @@ async function loadInbox(){
    link.href='/galeria.html?foto='+x.id;link.target='_blank';link.rel='noopener';
    card.append(link,el('p',[x.like,x.note].filter(Boolean).join(' · ')));
   }
-  card.append(leadForm(item));
+  card.append(leadForm(item,shortcuts));
   if(item.dimensions)card.append(el('p','Wymiary: '+item.dimensions,'hint'));
   const actions=el('div','','actions');
   for(const [i,file] of item.files.entries()){
@@ -861,7 +862,16 @@ function appointment(item,m){
  }
  return links;
 }
-function leadForm(item){
+function leadForm(item,shortcuts){
+ function shortcut(text,panel,target){
+  const jump=button(text,'secondary');
+  jump.onclick=()=>{
+   panel.open=true;
+   target.focus({preventScroll:true});
+   target.scrollIntoView({block:'center'});
+  };
+  shortcuts.append(jump);
+ }
  const f=el('form','','work-form'),status=el('select'),meeting=el('details'),archive=el('input'),label=el('label','Archiwizuj','check');
  status.name='status';status.setAttribute('aria-label','Status zgłoszenia');
  for(const s of workStatuses())status.add(new Option(s,s));status.value=item.status||'Nowe';
@@ -874,6 +884,7 @@ function leadForm(item){
  const duration=optional('duration','Czas (min)','number',m.duration||60);
  duration.lastChild.min=5;duration.lastChild.max=720;duration.lastChild.required=true;
  meeting.append(optional('day','Data','date',m.date),optional('time','Godzina w Polsce','time',m.time),duration,optional('town','Miejscowość','text',m.town??item.town,100),optional('address','Adres','text',m.address,160),optional('description','Opis','textarea',m.description,500));
+ shortcut(m.date?'Otwórz pomiar':'Ustal pomiar',meeting,meeting.querySelector('[name=day]'));
  const state=el('select');state.name='state';state.setAttribute('aria-label','Stan pomiaru');
  for(const s of ['','Wykonany','Odwołany'])state.add(new Option(s||'Planowany',s));
  state.value=m.state||'';
@@ -932,6 +943,7 @@ function leadForm(item){
    body.value=lastText='Dzień dobry,\n\n'+templates[lastChoice]+'\n\nPiotr Jedziniak';
   };select.onchange();
   launch.onclick=()=>location.href='mailto:'+encodeURIComponent(item.email)+'?body='+encodeURIComponent(body.value);
+  shortcut('Napisz odpowiedź',reply,body);
   reply.append(select,body,launch);f.append(reply);
  }
  return f;

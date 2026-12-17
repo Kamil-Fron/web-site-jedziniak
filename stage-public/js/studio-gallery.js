@@ -67,7 +67,7 @@
   try{await navigator.clipboard.writeText(link);alert('Skopiowano link.')}catch{prompt('Skopiuj link',link)}
  }
  function notes(id){
-  const d=make('details');d.append(make('summary','Co Ci się podoba?'));
+  const d=make('div');d.append(make('p','Co Ci się podoba?'));
   const select=make('select'),note=make('textarea');
   select.setAttribute('aria-label','Co Ci się podoba?');
   select.add(new Option('Wybierz (opcjonalnie)',''));
@@ -102,13 +102,13 @@
    collection.append(card);
   }
   if(!shared&&ids.length){
-   const extra=make('details',null,'v-collection-extra');extra.append(make('summary','Udostępnianie i porządki'));
+   const extra=make('div',null,'v-collection-extra');
    if(usable.length)extra.append(action('Udostępnij bez notatek',()=>share('/galeria.html#kolekcja='+usable.join(','))));
    extra.append(action('Wyczyść',()=>{if(confirm('Usunąć wszystkie zapisane inspiracje i notatki?')){saved={};selected.clear();persist();showCollection()}}));collection.append(extra);
   }
   if(!collection.open)collection.showModal();
  }
- dlg.innerHTML='<div class="studio-lightbox-controls"><button data-prev aria-label="Poprzednie zdjęcie">←</button><button data-next aria-label="Następne zdjęcie">→</button><button data-close>Zamknij</button></div><div class="v-frame"><img alt=""></div><div role="status"></div><div class="v-caption" aria-live="polite"></div><div class="v-primary v-actions"></div><details class="v-photo-options"><summary>Opcje zdjęcia</summary><div class="v-more-controls"><button data-zoom>Powiększ</button><button data-full>Pełny ekran</button></div><div class="v-strip"></div><div class="v-extra v-actions"></div><div class="v-like"></div><div class="v-more"></div></details>';
+ dlg.innerHTML='<div class="studio-lightbox-controls"><button data-prev aria-label="Poprzednie zdjęcie">←</button><button data-next aria-label="Następne zdjęcie">→</button><button data-close>Zamknij</button></div><div class="v-frame"><img alt=""></div><div role="status"></div><div class="v-caption" aria-live="polite"></div><div class="v-primary v-actions"></div><div class="v-photo-options"><div class="v-more-controls"><button data-zoom>Powiększ</button><button data-full>Pełny ekran</button></div><div class="v-strip"></div><div class="v-extra v-actions"></div><div class="v-like"></div><div class="v-more"></div></div>';
  const q=s=>dlg.querySelector(s),frame=q('.v-frame'),im=q('img'),state=q('[role=status]');
  function preference(){
   const a=items[pos],id=saved[idOf(a)]?idOf(a):a.project&&projectOf(a);
@@ -179,7 +179,7 @@
    actions.replaceChildren(toggle,make('span','Wybrano: '+picks.size));
    q('[data-close]').textContent='Zakończ';
   }
-  if(!dlg.open){q('.v-photo-options').open=false;dlg.showModal();q('[data-close]').focus()}
+  if(!dlg.open){dlg.showModal();q('[data-close]').focus()}
   strip.scrollLeft=(strip.children[pos]?.offsetLeft||0)-strip.clientWidth/2+30;
   dlg.scrollTop=0;
  }
@@ -187,7 +187,7 @@
   if(meeting)return;
   const link=new URL(location.href),target=new URL(url(items[pos]),location.origin);
   for(const key of ['realizacja','foto']){if(target.searchParams.has(key))link.searchParams.set(key,target.searchParams.get(key));else link.searchParams.delete(key)}
-  history[push?'pushState':'replaceState']({viewer:push||history.state?.viewer},'',link);
+  history[push?'pushState':'replaceState']({...history.state,viewer:push||history.state?.viewer},'',link);
  }
  function go(i){pos=(i+items.length)%items.length;update();show()}
  function open(a,b,push){
@@ -307,7 +307,7 @@
    label.id='gallery-search';label.hidden=true;label.append(search);search.type='search';search.maxLength=100;search.placeholder='np. jasna kuchnia z drewnem';
    grid.before(label,note);
    if(rows.length>12||rows.some(x=>x.project)){
-    searchToggle=action('Szukaj',()=>{label.hidden=!label.hidden;searchToggle.setAttribute('aria-expanded',String(!label.hidden));if(!label.hidden)search.focus();else{search.value='';render()}});
+    searchToggle=action('Szukaj',()=>{label.hidden=!label.hidden;searchToggle.setAttribute('aria-expanded',String(!label.hidden));if(!label.hidden)search.focus();else{search.value='';search.oninput()}});
     searchToggle.setAttribute('aria-controls',label.id);searchToggle.setAttribute('aria-expanded','false');bar.append(searchToggle);
    }
    count();
@@ -329,10 +329,19 @@
    }
    if(galleryPage)filters.forEach((a,i)=>{
     const key=keys[i];a.href=galleryUrl(key);
-    a.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;event.preventDefault();if(active===key)return;active=key;history.pushState(null,'',galleryUrl(key));refreshFilters();render()});
+    a.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;event.preventDefault();if(active===key)return;active=key;history.pushState({galleryQuery:search.value},'',galleryUrl(key));refreshFilters();render()});
    });
-   search.oninput=render;refreshFilters();render();
-   window.addEventListener('popstate',()=>{const key=readCategory();if(key!==active){active=key;refreshFilters();render()}restore()});restore();
+   function restoreSearch(){
+    search.value=history.state?.galleryQuery||'';
+    label.hidden=!search.value;
+    searchToggle?.setAttribute('aria-expanded',String(!label.hidden));
+   }
+   search.oninput=()=>{
+    history.replaceState({...history.state,galleryQuery:search.value},'',location.href);
+    render();
+   };
+   restoreSearch();refreshFilters();render();
+   window.addEventListener('popstate',()=>{const key=readCategory();if(key!==active||search.value!==(history.state?.galleryQuery||'')){restoreSearch();active=key;refreshFilters();render()}restore()});restore();
    if(location.hash.startsWith('#kolekcja='))showCollection(location.hash.slice(10).split(',').slice(0,30));
   }catch{status.hidden=false;status.textContent='Nie udało się wczytać zdjęć.';const retry=action('Spróbuj ponownie',()=>location.reload());retry.className='secondary';status.after(retry);}
  })();
