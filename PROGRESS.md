@@ -156,3 +156,7 @@ Zdjęcia służą wyłącznie jako przykłady aranżacji. Źródła Unsplash w k
 TEST V2 na / i /index.html korzysta z wariantu 03 bez przełącznika demonstracji. /design/oferta zachowuje trzy wzorce. Panel → Ustawienia → Oferta → Zapisz ustawienia. Można zmienić nazwy i opisy na stronie głównej, kolejność i widoczność pięciu kategorii. Zostaw przynajmniej jedną. Realizacje → zdjęcie opublikowanej realizacji → Okładki → okładka kategorii. Domyślna okładka przywraca oznaczoną ilustrację. Identyfikatory filtrów pozostają stałe.
 
 Bez migracji. Ustawienia z kontrolą rewizji, odczyt wyłącznie publicznych zdjęć danej kategorii. Lokalny check-local oraz próby w Chrome (320, 390 i 1366 px), klawiatura, zmiana okładki, zapis i ukrycie kategorii, walidacja, konflikt zapisu, pojedynczy slajd i zachowanie demonstracji. Po korekcie klasy mobilnego linku powtórzono próby widoku. Bez fizycznego telefonu. Powrót przez poprzednią wersję Workera z zasobami.
+
+## Materiały i detale · trzy podglądy TEST V2
+
+/design/materialy zawiera Próbnik, Tryptyk i W środku kuchni. Widoki /design/materialy-01 do -03 korzystają z aktualnej strony, podmieniając tylko sekcję #materialy-viki. Wykorzystują dotychczasowe wizualizacje HERO jako przykłady, bez przypisywania im produktów. W Chrome sprawdzono 320, 390 i 1366 px, zmianę opisu, klawiaturę, przejście do kontaktu i zachowanie pierwotnej sekcji na /. Dla punktów 03 zastosowano wspólny kadr. Wybór docelowej wersji pozostaje otwarty.

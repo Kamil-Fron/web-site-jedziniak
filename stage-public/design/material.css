@@ -1,0 +1,64 @@
+#materialy-viki.mt{--serif:"Cormorant Garamond",Georgia,serif;--cream:#f8f5ed;--pine:#19372d;color:var(--pine);background:var(--cream);padding:clamp(30px,4vw,85px) 5vw 16px;scroll-margin-top:var(--bar,80px);font:15px/1.5 Arial,sans-serif}
+#materialy-viki.mt-3{background:var(--pine);color:var(--cream)}
+.mt-inner{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:6vw}
+.mt-3 .mt-inner{grid-template-columns:1.55fr 1fr;gap:4vw}
+.mt-photo,.mt-scene{position:relative;overflow:hidden}
+.mt-photo{height:clamp(430px,62svh,810px)}
+.mt-scene{aspect-ratio:1.6}
+.mt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s}
+.mt-photo img:not(:first-child){opacity:0}
+.mt small,.mt-marks b{display:block;font:500 11px/1.5 Arial,sans-serif;letter-spacing:.17em;text-transform:uppercase}
+#materialy-viki.mt h2,#materialy-viki.mt h3{color:inherit;font:500 clamp(42px,4.6vw,92px)/1 var(--serif);letter-spacing:-.04em;margin:12px 0 28px}
+#materialy-viki.mt h3{font-size:clamp(30px,2.6vw,52px);margin:0 0 8px}
+#materialy-viki.mt p{font:inherit;color:inherit;margin:0;max-width:49ch;text-wrap:pretty}
+.mt-info{margin:28px 0;min-height:110px}
+.mt-marks{border-top:1px solid;padding-top:18px;display:flex;gap:24px;font-size:13px}
+.mt-marks div{flex:1}
+.mt-marks b{margin-bottom:6px;letter-spacing:.1em}
+#materialy-viki.mt button{position:relative;cursor:pointer;background:none;border:0;border-radius:0;color:inherit;padding:0;font:inherit;letter-spacing:normal;text-transform:none}
+.mt-pick{display:flex;gap:14px}
+#materialy-viki .mt-pick button{flex:1;text-align:left;font-size:13px;padding-bottom:7px;border-bottom:2px solid transparent}
+#materialy-viki .mt-pick button[aria-pressed=true]{border-color:currentColor}
+.mt-pick span{display:block;height:clamp(48px,5vw,110px);margin-bottom:8px;background:linear-gradient(90deg,#ac7851 50%,#d1b798 50% 80%,#ebe3d5 80%);transition:transform .35s}
+.mt-pick button:nth-child(2) span{background:linear-gradient(90deg,#889077 50%,#ba9568 50% 80%,#ddd7c1 80%)}
+.mt-pick button:last-child span{background:linear-gradient(90deg,#51362a 50%,#937056 50% 80%,#d3c3a9 80%)}
+.mt-pick button:hover span{transform:translateY(-4px)}
+.mt-2 .mt-inner{display:block}
+.mt-panels{display:flex;height:clamp(260px,40svh,660px);gap:6px}
+#materialy-viki .mt-panels button{flex:1;display:flex;align-items:end;isolation:isolate;color:white;font:500 clamp(26px,3vw,60px)/1 var(--serif);padding:2vw;transition:flex .65s}
+#materialy-viki .mt-panels button[aria-pressed=true]{flex:2.6}
+.mt-panels img{z-index:-2}
+.mt-panels button:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0005,transparent 35%,#110f09b8)}
+.mt-panels span{position:absolute;top:24px;font:13px Arial,sans-serif;letter-spacing:.1em}
+.mt-2 .mt-info{min-height:0;display:flex;margin:20px 0}
+#materialy-viki.mt-2 h3{display:none}
+#materialy-viki.mt-2 p{max-width:none}
+#materialy-viki .mt-scene button{position:absolute;transform:translate(-50%,-50%);border:1px solid white;color:white;background:#19372dc9;border-radius:50%;width:48px;height:48px;font-size:13px;transition:background .3s}
+#materialy-viki .mt-scene button[aria-pressed=true]{background:var(--cream);color:var(--pine);box-shadow:0 0 0 7px #ffffff42}
+.mt-scene button[data-choice="0"]{left:10%;top:44%}
+.mt-scene button[data-choice="1"]{left:57%;top:52%}
+.mt-scene button[data-choice="2"]{left:62%;top:80%}
+.mt-end,#materialy-viki.mt nav{display:flex;align-items:center;gap:12px;font-size:13px}
+.mt-end{justify-content:space-between;margin:18px 0}
+#materialy-viki.mt a{color:inherit;min-height:44px;min-width:44px;display:grid;place-items:center;text-decoration:none}
+#materialy-viki.mt nav{border-top:1px solid;padding-top:8px}
+.mt nav a:first-child{margin-right:auto}
+#materialy-viki.mt a:is([aria-current],:hover){text-decoration:underline;text-underline-offset:5px}
+#materialy-viki.mt :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#materialy-viki .mt-panels button:focus-visible{outline-offset:-5px}
+@media(max-width:780px){
+ .mt .mt-inner{display:flex;flex-direction:column;align-items:stretch;gap:22px}
+ .mt-2 .mt-inner{display:block}
+ .mt-photo{height:29svh}
+ #materialy-viki.mt h2{font-size:clamp(35px,10vw,50px);margin:6px 0 18px}
+ .mt-pick{gap:8px}
+ #materialy-viki .mt-pick button{font-size:12px}
+ .mt-info{margin:16px 0;min-height:118px}
+ .mt-marks{gap:12px;font-size:12px}
+ .mt-marks b{font-size:10px}
+ .mt-panels{flex-direction:column;height:47svh;min-height:310px}
+ #materialy-viki .mt-panels button{padding:0 16px 12px}
+ .mt-panels span{right:16px;top:auto;bottom:16px}
+ .mt-end,#materialy-viki.mt nav{font-size:12px;gap:2px}
+}
+@media(prefers-reduced-motion:reduce){#materialy-viki.mt *{transition:none}}
