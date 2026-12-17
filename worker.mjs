@@ -1,4 +1,5 @@
 import {readHero,editHero,heroImage} from './hero-settings.mjs';
+import {offerPage} from './offer-design.mjs';
 import {designPage,withNavigation} from './design.mjs';
 import {retryDelivery,saveWork,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
@@ -495,6 +496,7 @@ async function handle(req,env){
  if(!['GET','HEAD'].includes(m))return fail('Niedozwolona metoda.',405);
  if(p==='/design'||p.startsWith('/design/')){
    if(env.STAGE_MODE!=='test')return fail('Nie znaleziono.',404);
+   if(/^\/design\/oferta(?:-0[123])?\/?$/.test(p))return offerPage(env,req,p.replace(/\/$/,''));
    if(/^\/design(?:\/hero-0[123])?\/?$/.test(p))return designPage(env,req,p.replace(/\/$/,''));
  }
  if(p==='/'){

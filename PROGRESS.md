@@ -136,3 +136,17 @@ Dodano niezależny wybór do trzech opublikowanych realizacji na stronę główn
 - Kafel realizacji prowadzi w całości do jej własnej strony. Główna akcja z projektu prowadzi prosto do formularza z już dołączonym projektem, bez dialogu i powrotu do galerii. Karty kategorii na głównej kierują do jednej galerii z aktywnym filtrem; stare adresy podstron kategorii zachowano.
 - Filtry w galerii działają na miejscu, projekty są oddzielone od oznaczonych inspiracji, wyszukiwanie się włącza na żądanie, pusta kolekcja nie zajmuje miejsca. Podgląd ma prostą nawigację, a dodatkowe narzędzia pozostają dostępne. Własna strona projektu pokazuje też dostępne porównanie i uzupełnione pola, bez wymyślonych danych.
 - Kontakt zaczyna się od wiadomości, imienia i jednego sposobu kontaktu; wymiary, termin i zdjęcia są opcjonalne. Inspiracje można odpiąć, notatki pozostają prywatne bez osobnej zgody.
+
+## Oferta · porównanie w stylistyce Immersive Premium
+
+Wyłącznie TEST V2, /design/oferta. Atlas wnętrz (01), Indeks pracowni (02) i Spacer po domu (03) używają bieżącego HERO oraz pięciu odnośników i opisów z index.html. Na stronie głównej pozostaje dotychczasowa Oferta. Bez zmian danych i migracji. Wybrany wariant wymaga osobnej decyzji przed zastąpieniem obecnej sekcji.
+
+Lokalny Chrome, 320, 390, 768 i 1366 px. Sprawdzone renderowanie, pięć różnych linków, przejście do innych zabudów, obsługa selektorów i klawiatury w 02 i 03, pozostawienie pięciu kart na stronie głównej. Po przeglądzie zrzutów zwiększono rozdzielczość dla pionowego kadru 03. Bez testu na fizycznym iPhonie.
+
+Zdjęcia służą wyłącznie jako przykłady aranżacji. Źródła Unsplash w kolejności kategorii
+
+- https://unsplash.com/photos/modern-kitchen-with-wooden-island-DZbWi3HZLT0
+- https://unsplash.com/photos/walk-in-closet-with-wooden-shelves-eS5kmDAIhbw
+- https://unsplash.com/photos/a-living-room-filled-with-furniture-and-a-flat-screen-tv-Tq3ZJxgiugs
+- https://unsplash.com/photos/modern-bathroom-with-wooden-vanity-and-arched-mirror-sZJ43n7lJ1o
+- https://unsplash.com/photos/spacious-living-room-and-kitchen-with-wooden-built-in-shelves-p_9w69xML7o
