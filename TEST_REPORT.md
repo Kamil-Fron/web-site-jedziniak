@@ -2,6 +2,10 @@
 
 # Rejestr prób
 
+## 17.12.2026 · spójny widok pojedynczej realizacji
+- Strony `/realizacje/:slug` dostały logo z powrotem do strony głównej, menu desktopowe i mobilne, przejście do treści oraz stopkę z danymi z publicznych ustawień. Wzorem jest galeria; porównania, zdjęcia, opisy i akcja zapytania pozostają w widoku projektu.
+- Regresja w `qa-flow.mjs`: nagłówek, linki, stopka i brak przewijania w poziomie przy 320, 390, 430, 768 i 1366 px, zamykanie menu klawiszem Escape oraz przejście projektu do formularza z już dołączonym wyborem.
+
 ## 17.12.2026 · powrót z pustego wyszukiwania
 - Punkt wyjścia: wyszukiwanie bez wyników nie miało własnej akcji powrotu do projektów.
 - Przycisk „Wyczyść wyszukiwanie” pojawia się tylko po wyszukaniu bez wyników. Czyści frazę, zachowuje kategorię i przenosi fokus do pola. Pusta kategoria bez frazy nie pokazuje tego przycisku.

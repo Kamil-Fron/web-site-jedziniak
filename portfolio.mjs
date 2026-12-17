@@ -1,3 +1,6 @@
+// Keep these public landmarks aligned with galeria.html (site layout, not project data).
+const siteHeader=`<header class="studio-header"><div class="wrap studio-nav"><a class="brand" href="/index.html"><span><i>VIKI</i> MEBLE</span><small>PRACOWNIA STOLARSKA</small><span class="brand-home">Strona główna</span></a><nav class="full-nav" aria-label="Menu główne"><a href="/index.html#offer">Oferta</a><a href="/galeria.html">Realizacje</a><a href="/index.html#process">Jak pracujemy</a><a href="/index.html#about">O pracowni</a></nav><details class="small-nav"><summary>Menu</summary><nav aria-label="Menu mobilne"><a href="/index.html#offer">Oferta</a><a href="/galeria.html">Realizacje</a><a href="/index.html#process">Jak pracujemy</a><a href="/index.html#about">O pracowni</a><a href="/index.html#contact" data-mobile-contact>Kontakt</a></nav></details><a class="cta cta-small" href="/index.html#contact">Omów projekt <span aria-hidden="true">↗</span></a></div></header>`;
+const siteFooter=`<footer class="studio-footer viki-footer"><div class="wrap viki-footer-inner"><div class="viki-footer-top"><div><a class="brand" href="/index.html"><span><i>VIKI</i> MEBLE</span><small>PRACOWNIA STOLARSKA</small><span class="brand-home">Strona główna</span></a><p class="viki-footer-description">Meble na wymiar, od pomiaru po montaż.</p></div><nav aria-label="Na skróty"><p class="viki-footer-kicker">Na skróty</p><ul><li><a href="/index.html#offer">Oferta</a></li><li><a href="/galeria.html">Realizacje</a></li><li><a href="/index.html#process">Jak pracujemy</a></li></ul></nav><div><p class="viki-footer-kicker">Kontakt</p><p><span data-viki-contact>Piotr Jedziniak</span><br><span data-viki-location>Głobikowa, okolice Dębicy</span></p><p data-viki-area hidden></p><ul data-viki-links></ul><ul><li><a href="/index.html#contact">Napisz do pracowni <span aria-hidden="true">↗</span></a></li></ul></div></div><div class="viki-footer-bottom"><p>© <span data-viki-company>VikiMeble</span></p><a href="/login">Panel administracyjny</a></div></div></footer>`;
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const basePath='/realizacje/';
 const comparisonLabels={
@@ -47,8 +50,10 @@ export async function portfolio(env,url,head){
  <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/studio.css">
  <script type="application/ld+json">${JSON.stringify(graph).replaceAll('<','\\u003c')}</script>
  <link rel="stylesheet" href="/css/viki-content.css">
+ <script src="/js/studio.js" defer></script>
  <script src="/js/project-view.js" defer></script>
- <body class="studio inside project-public"><main class="wrap project-page" id="main">
+ <script src="/js/site-settings.js?v=studio2" defer></script>
+ <body class="studio inside project-public"><a class="skip-main" href="#main">Przejdź do treści</a>${siteHeader}<main class="wrap project-page" id="main">
  <nav class="breadcrumb" aria-label="Ścieżka"><a href="/">VikiMeble</a> / <a href="/galeria.html">Realizacje</a> / <span aria-current="page">${escape(p.title)}</span></nav>
  <div class="project-intro"><h1>${escape(p.title)}</h1>${d.summary?'<p>'+escape(d.summary)+'</p>':''}
  <div class="project-actions"><a class="cta" href="/index.html?wybor=p${encodeURIComponent(slug)}#contact">Zapytaj o podobne meble</a><button type="button" class="secondary" data-save-project="p${escape(slug)}" hidden>Zapisz inspirację</button></div><p data-project-feedback role="status"></p></div>
@@ -57,5 +62,5 @@ export async function portfolio(env,url,head){
  <section aria-labelledby="project-photos-title"><h2 id="project-photos-title">Zdjęcia realizacji</h2><div class="project-photos">${results.map((x,i)=>`<a data-project-image href="/images/${escape(x.filename)}" aria-label="Powiększ zdjęcie ${i+1}"><img width="720" height="480" src="/images/${escape(x.filename)}${i?'?size=small':''}" alt="${escape(x.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'}></a>`).join('')}</div>
  </section>
  ${d.description||facts?('<section class="project-facts" aria-labelledby="project-facts-title"><h2 id="project-facts-title">O realizacji</h2>'+(d.description&&d.description!==d.summary?'<p>'+escape(d.description)+'</p>':'')+(facts?'<dl>'+facts+'</dl>':'')+'</section>'):''}
- </main></body></html>`, 'text/html');
+ </main>${siteFooter}</body></html>`, 'text/html');
 }
