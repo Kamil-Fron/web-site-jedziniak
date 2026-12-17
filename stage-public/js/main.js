@@ -109,11 +109,11 @@ function renderPreview(sectionId, images, link) {
 
 async function loadPreviews() {
   const sections = [
-    { category: 'kuchnia', sectionId: 'kuchnia-preview', link: 'kuchnia.html' },
-    { category: 'salon', sectionId: 'salon-preview', link: 'salon.html' },
-    { category: 'lazienka', sectionId: 'lazienka-preview', link: 'lazienka.html' },
-    { category: 'sypialnia', sectionId: 'sypialnia-preview', link: 'sypialnia.html' },
-    { category: 'inne', sectionId: 'inne-preview', link: 'inne.html' }
+    { category: 'kuchnia', sectionId: 'kuchnia-preview', link: '/galeria.html?kategoria=kuchnia' },
+    { category: 'salon', sectionId: 'salon-preview', link: '/galeria.html?kategoria=salon' },
+    { category: 'lazienka', sectionId: 'lazienka-preview', link: '/galeria.html?kategoria=lazienka' },
+    { category: 'sypialnia', sectionId: 'sypialnia-preview', link: '/galeria.html?kategoria=sypialnia' },
+    { category: 'inne', sectionId: 'inne-preview', link: '/galeria.html?kategoria=inne' }
   ];
 
   try {
@@ -140,18 +140,13 @@ const contactForm = document.querySelector('.contact-form');
 if (contactForm) {
   const status=contactForm.querySelector('.contact-feedback');
   const btn=contactForm.querySelector('button[type=submit]');
-  const fields=contactForm.querySelector('#viki-project-fields'), syncMode=()=>{
-    const project=contactForm.elements.kind.value==='project';fields.hidden=!project;fields.disabled=!project;
-    contactForm.elements.message.placeholder=project?'Opisz, jakie meble chcesz zamówić.':'W czym możemy pomóc?';
-  };
-  contactForm.addEventListener('change',e=>{if(e.target.name==='kind')syncMode()});syncMode();
-  const prepare=setupContact(contactForm,fields,syncMode);
+  const prepare=setupContact(contactForm,btn);
   contactForm.addEventListener('submit',async e=>{
     e.preventDefault(); if(btn.disabled)return;
     btn.disabled=true; status.textContent='Zapisuję zgłoszenie…';
     try{
       const payload=new FormData(contactForm);prepare(payload);
-      const files=fields.disabled?[]:[...contactForm.elements.photos.files];
+      const files=[...contactForm.elements.photos.files];
       if(files.length>3){status.textContent='Wybierz maksymalnie 3 zdjęcia.';return}
       payload.delete('photos');
       for(const [i,file] of files.entries()){
@@ -177,7 +172,7 @@ if (contactForm) {
       const out=await r.json();
       if(!r.ok||!out.ok){status.textContent=out.error||'Nie udało się zapisać zgłoszenia.';return}
       status.textContent='Dziękujemy. Zapytanie zostało zapisane. Wybrany kontakt: '+(payload.get('preference')==='phone'?'telefon.':'e-mail.');
-      contactForm.reset();prepare(null);syncMode();
+      contactForm.reset();prepare(null);
     }catch{status.textContent='Brak potwierdzenia zapisu. Dane zostały w formularzu. Spróbuj wysłać ponownie.'}
     finally{btn.disabled=false}
   });
@@ -244,10 +239,11 @@ if (yearPlaceholder) {
 
 
 
-function setupContact(form,fields,sync){
- const {phone,email,preference,photos,kind,category}=form.elements;
- const callback=form.querySelector('#contact-callback');
+function setupContact(form,btn){
+ const {phone,email,preference,photos,category}=form.elements;
+ const callback=form.querySelector('#contact-callback'),details=form.querySelector('#inquiry-details');
  let requestId=crypto.randomUUID();
+ const dirty=()=>requestId=crypto.randomUUID();
  function contact(){
   const byPhone=callback.checked;
   preference.value=byPhone?'phone':'email';
@@ -258,7 +254,7 @@ function setupContact(form,fields,sync){
  }
  callback.addEventListener('change',contact);
  contact();
- form.addEventListener('input',()=>requestId=crypto.randomUUID());
+ form.addEventListener('input',dirty);
  const previews=form.querySelector('.v-attachments');
  let urls=[];
  function preview(){
@@ -272,53 +268,104 @@ function setupContact(form,fields,sync){
    b.onclick=()=>{
     const dt=new DataTransfer();
     [...photos.files].forEach((f,j)=>{if(j!==i)dt.items.add(f)});
-    photos.files=dt.files;requestId=crypto.randomUUID();preview();
+    photos.files=dt.files;dirty();preview();photos.focus();
    };
    row.append(b);previews.append(row);
   });
  }
  photos.onchange=preview;
- const chosen=new Set((new URLSearchParams(location.search).get('wybor')||'').split(',').filter(Boolean).slice(0,30));
- const box=form.querySelector('#v-selection'),choices=[],consent=document.createElement('input');
+ const params=new URLSearchParams(location.search);
+ const chosen=new Set((params.get('wybor')||'').split(',').filter(id=>/^(?:p[a-z0-9-]{1,100}|f[0-9]{1,15})$/.test(id)).slice(0,30));
+ const box=form.querySelector('#v-selection'),favorites=form.querySelector('#inquiry-favorites');
+ const choices=new Map(),consent=document.createElement('input');
+ const consentLabel=document.createElement('label');
  consent.type='checkbox';consent.id='share-notes';
+ consentLabel.className='inquiry-choice';
+ consentLabel.append(consent,' Wyślij też moje prywatne notatki i preferencje');
  let saved={};
  try{saved=JSON.parse(localStorage.getItem('viki.inspirations.1'))||{}}catch{}
- const requested=new URLSearchParams(location.search).get('zabudowa');
- if(requested&&[...category.options].some(o=>o.value===requested))category.value=requested;
- if(chosen.size||category.value){kind.value='project';sync()}
- const ids=[...new Set([...chosen,...Object.keys(saved)])].slice(0,60);
+ const requested=params.get('zabudowa')==='sypialnia'?'szafa':params.get('zabudowa');
+ const categories=new Set([...category.options].map(o=>o.value));
+ let fixedCategory=categories.has(requested)?requested:'', categoryTouched=false, missing='';
+ category.onchange=()=>{categoryTouched=true;dirty()};
+ const active=()=>[...choices.values()].filter(c=>c.on);
+ const nameFor=c=>c.whole?'Realizacja: '+c.title:c.title;
+ function syncCategory(){
+  if(!categoryTouched){
+   const source=fixedCategory||active()[0]?.category;
+   const mapped=source==='sypialnia'?'szafa':source;
+   category.value=categories.has(mapped)?mapped:'';
+  }
+ }
+ function updateURL(){
+  const u=new URL(location.href);
+  if(chosen.size)u.searchParams.set('wybor',[...chosen].join(','));
+  else u.searchParams.delete('wybor');
+  history.replaceState(null,'',u.pathname+u.search+u.hash);
+ }
+ function text(tag,str){const el=document.createElement(tag);el.textContent=str;return el}
+ function render(){
+  const picked=active();
+  box.replaceChildren();box.hidden=!picked.length&&!missing;
+  if(missing){const note=text('p',missing);note.setAttribute('role','status');box.append(note);}
+  if(picked.length){
+   box.append(text('p','Dołączone do zapytania'));
+   const list=document.createElement('ul');
+   for(const c of picked){
+    const row=document.createElement('li'),b=text('button','Usuń');
+    b.type='button';b.setAttribute('aria-label','Usuń: '+nameFor(c));
+    b.onclick=()=>{
+     c.on=false;chosen.delete(c.key);updateURL();dirty();syncCategory();render();
+     const next=box.querySelector('button')||form.elements.message;next.focus({preventScroll:true});
+    };
+    row.append(text('span',nameFor(c)),b);list.append(row);
+   }
+   box.append(list);
+   if(picked.some(x=>x.like||x.note))box.append(consentLabel);
+   else consent.checked=false;
+  }else consent.checked=false;
+  const local=[...choices.values()].filter(c=>c.local);
+  favorites.hidden=!local.length;favorites.replaceChildren();
+  if(local.length){
+   favorites.append(text('p','Dodaj z zapisanych inspiracji'));
+   for(const c of local){
+    const label=document.createElement('label'),check=document.createElement('input');
+    label.className='inquiry-choice';check.type='checkbox';check.checked=c.on;
+    check.disabled=!c.on&&picked.length>=30;
+    check.onchange=()=>{c.on=check.checked;if(!c.on){chosen.delete(c.key);updateURL()}dirty();syncCategory();render();c.toggle?.focus({preventScroll:true})};
+    c.toggle=check;label.append(check,text('span',nameFor(c)));favorites.append(label);
+   }
+   if(picked.length>=30)favorites.append(text('p','Do zapytania można dołączyć do 30 inspiracji.'));
+  }
+ }
+ syncCategory();
+ const localKeys=Object.keys(saved).filter(id=>/^(?:p[a-z0-9-]{1,100}|f[0-9]{1,15})$/.test(id));
+ const ids=[...new Set([...chosen,...localKeys])].slice(0,60);
  if(ids.length){
-  box.hidden=false;box.textContent='Sprawdzam inspiracje…';
+  if(chosen.size){btn.disabled=true;box.hidden=false;box.append(text('p','Sprawdzam dołączone realizacje…'));}
   fetch('/api/gallery').then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{
-   box.textContent='Inspiracje do zapytania';
-   let first=true;
-   for(const id of ids){
-    const whole=id.startsWith('p');
-    const a=rows.find(x=>whole?x.project?.position===0&&'p'+x.project.slug===id:'f'+x.id===id);
-    const label=document.createElement('label');
-    if(!a){label.textContent='Inspiracja niedostępna. Nie zostanie wysłana.';box.append(label);continue}
-    const check=document.createElement('input'),im=new Image();
-    check.type='checkbox';check.checked=chosen.has(id);
-    if(check.checked&&first&&!category.value){category.value=a.category==='sypialnia'?'szafa':a.category;first=false}
-    const like=saved[id]?.like||'',note=saved[id]?.note||'';
-    im.src=a.src;im.alt='';im.loading='lazy';
-    label.append(check,im,(whole?'Całość · ':'Zdjęcie #'+a.id+' · ')+(a.project?.title||a.alt));
-    if(like||note)label.append(document.createElement('br'),[like,note].filter(Boolean).join(' · '));
-    box.append(label);choices.push({check,id:a.id,whole,like,note});
+   for(const key of ids){
+    const whole=key.startsWith('p');
+    const a=rows.find(x=>whole?x.project?.position===0&&'p'+x.project.slug===key:'f'+x.id===key);
+    if(!a){if(chosen.has(key))missing='Niektóre dołączone inspiracje nie są już dostępne. Nie zostaną wysłane.';continue;}
+    const v=saved[key]||{};
+    choices.set(key,{key,id:a.id,category:a.category,whole,title:a.project?.title||a.alt||'Zdjęcie',on:chosen.has(key),local:localKeys.includes(key),like:typeof v.like==='string'?v.like.slice(0,50):'',note:typeof v.note==='string'?v.note.slice(0,300):''});
    }
-   if(choices.some(x=>x.like||x.note)){
-    const l=document.createElement('label');l.append(consent,' Wyślij też moje notatki i preferencje do zaznaczonych inspiracji');box.append(l);
-   }
-  }).catch(()=>box.textContent='Nie udało się pobrać inspiracji. Odśwież stronę, aby je dołączyć.');
+   syncCategory();render();
+  }).catch(()=>{if(chosen.size){missing='Nie udało się sprawdzić dołączonych inspiracji. Odśwież stronę, jeśli chcesz je wysłać.';render();}}).finally(()=>{if(chosen.size)btn.disabled=false});
  }
  return payload=>{
   if(!payload){
-   requestId=crypto.randomUUID();preview();contact();consent.checked=false;
-   for(const c of choices)c.check.checked=false;
-   if(chosen.size||requested)history.replaceState(null,'',location.pathname+'#contact');
+   dirty();preview();contact();consent.checked=false;details.open=false;
+   for(const c of choices.values())c.on=false;
+   chosen.clear();fixedCategory='';categoryTouched=false;missing='';
+   if(params.has('wybor')||params.has('zabudowa'))history.replaceState(null,'',location.pathname+'#contact');
+   syncCategory();render();
    return;
   }
+  const picked=active();
   payload.set('requestId',requestId);
-  if(!fields.disabled)payload.set('inspirations',JSON.stringify(choices.filter(x=>x.check.checked).map(({id,whole,like,note})=>({id,whole,like:consent.checked?like:'',note:consent.checked?note:''}))));
+  payload.set('kind',picked.length||photos.files.length||['category','town','dimensions','requested'].some(k=>String(payload.get(k)||'').trim())?'project':'general');
+  if(picked.length)payload.set('inspirations',JSON.stringify(picked.map(({id,whole,like,note})=>({id,whole,like:consent.checked?like:'',note:consent.checked?note:''}))));
  };
 }

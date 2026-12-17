@@ -1,5 +1,13 @@
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const basePath='/realizacje/';
+const comparisonLabels={
+ 'Przed i po':['Przed','Po'],
+ 'Projekt i realizacja':['Projekt','Realizacja'],
+ 'Otwarta i zamknięta':['Otwarta','Zamknięta'],
+ 'Światło włączone i wyłączone':['Światło włączone','Światło wyłączone']
+};
+const projectLabels={town:'Miejscowość',year:'Rok',colors:'Kolory',style:'Styl',layout:'Układ',materials:'Materiały',accessories:'Akcesoria',fronts:'Fronty',top:'Blat'};
+
 export async function portfolio(env,url,head){
  const db=env.DB,path=url.pathname;
  const origin=env.STAGE_MODE==='production'?env.PUBLIC_ORIGIN:null;
@@ -27,15 +35,24 @@ export async function portfolio(env,url,head){
   {'@type':'WebPage',url:canonical,name:title,description,image:images},
   {'@type':'BreadcrumbList',itemListElement:[['VikiMeble','/'],['Realizacje','/galeria.html'],[p.title,path]].map(([name,href],i)=>({'@type':'ListItem',position:i+1,name,item:root+href}))}
  ]};
+ const facts=Object.entries(projectLabels).filter(([key])=>d[key]).map(([key,label])=>'<div><dt>'+escape(label)+'</dt><dd>'+escape(d[key])+'</dd></div>').join('');
+ const before=results.find(x=>x.id===d.compare?.left),after=results.find(x=>x.id===d.compare?.right),pair=comparisonLabels[d.compare?.label];
+ const compare=before&&after&&pair?`<section class="project-comparison" aria-labelledby="project-comparison-title"><h2 id="project-comparison-title">${escape(d.compare.label)}</h2><div class="project-pair">${[before,after].map((x,i)=>`<figure><img width="600" height="400" loading="lazy" src="/images/${escape(x.filename)}?size=small" alt="${escape(x.alt)}"><figcaption>${escape(pair[i])}</figcaption></figure>`).join('')}</div></section>`:'';
  return send(`<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(canonical)}">
  <meta property="og:type" content="article"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
  <meta property="og:url" content="${escape(canonical)}"><meta property="og:image" content="${escape(images[0].contentUrl)}">
  <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/studio.css">
  <script type="application/ld+json">${JSON.stringify(graph).replaceAll('<','\\u003c')}</script>
- <body class="studio inside"><main class="wrap" style="padding-block:3rem;overflow-wrap:anywhere">
- <nav class="breadcrumb"><a href="/">VikiMeble</a> / <a href="/galeria.html">Realizacje</a> / ${escape(p.title)}</nav>
- <h1>${escape(p.title)}</h1>${[d.summary,d.description,d.materials].filter(Boolean).map(t=>'<p>'+escape(t)+'</p>').join('')}
- ${results.map((x,i)=>`<a href="/galeria.html?realizacja=${slug}&amp;foto=${x.id}"><img style="display:block;width:100%;height:auto;margin:2rem auto" src="/images/${x.filename}" alt="${escape(x.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'}></a>`).join('')}
- <a class="cta" href="/galeria.html?realizacja=${slug}">Obejrzyj i zapytaj o podobną realizację</a></main></body></html>`,'text/html');
+ <link rel="stylesheet" href="/css/viki-content.css">
+ <script src="/js/project-view.js" defer></script>
+ <body class="studio inside project-public"><main class="wrap project-page" id="main">
+ <nav class="breadcrumb" aria-label="Ścieżka"><a href="/">VikiMeble</a> / <a href="/galeria.html">Realizacje</a> / <span aria-current="page">${escape(p.title)}</span></nav>
+ <div class="project-intro"><h1>${escape(p.title)}</h1>${d.summary?'<p>'+escape(d.summary)+'</p>':''}
+ <div class="project-actions"><a class="cta" href="/index.html?wybor=p${encodeURIComponent(slug)}#contact">Zapytaj o podobne meble</a><button type="button" class="secondary" data-save-project="p${escape(slug)}" hidden>Zapisz inspirację</button></div><p data-project-feedback role="status"></p></div>
+ ${compare}
+ <section aria-labelledby="project-photos-title"><h2 id="project-photos-title">Zdjęcia realizacji</h2><div class="project-photos">${results.map((x,i)=>`<a data-project-image href="/images/${escape(x.filename)}" aria-label="Powiększ zdjęcie ${i+1}"><img width="720" height="480" src="/images/${escape(x.filename)}${i?'?size=small':''}" alt="${escape(x.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'}></a>`).join('')}</div>
+ ${Array.isArray(d.points)&&d.points.length?'<p><a href="/galeria.html?realizacja='+encodeURIComponent(slug)+'">Obejrzyj detale na zdjęciach</a></p>':''}</section>
+ ${d.description||facts?('<section class="project-facts" aria-labelledby="project-facts-title"><h2 id="project-facts-title">O realizacji</h2>'+(d.description&&d.description!==d.summary?'<p>'+escape(d.description)+'</p>':'')+(facts?'<dl>'+facts+'</dl>':'')+'</section>'):''}
+ </main></body></html>`, 'text/html');
 }

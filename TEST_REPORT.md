@@ -89,3 +89,13 @@ Lokalny eksperyment w Chrome na 250 syntetycznych projektach w jednej kategorii.
 W Chrome 320, 390, 430 i 1366 px potwierdzono brak poziomego przewijania i dostępność pięciu kategorii. Przy 390 px karty mają po około 94 px wysokości. Sprawdzono klienta telefonu i obsługę klawiaturą: e-mail jest domyślny, przełącznik oddzwonienia zastępuje e-mail telefonem i wysyła wyłącznie aktywne pole. Po udanym przyjęciu formularz wraca do domyślnego trybu. Przycisk połączenia testowano z atrapą konfiguracji i bez numeru. W lokalnym E2E zachowano przejście z inspiracji, zdjęcia oraz zapis do izolowanej bazy. Nie wykonano testu na fizycznym iPhonie i nie wysyłano prawdziwych wiadomości ani zgłoszeń.
 
 Drugi przebieg node check-local.mjs zakończył się pomyślnie: 13 testów Node, 8/8 aplikacji, 4/4 ustawień, oba zestawy atrap integracji i pełne E2E Chrome. E2E potwierdza pojawienie się zaznaczonej realizacji na głównej po publikacji, brak dostępu do szkicu, przejście okładki i kafla do realizacji oraz wyświetlenie zatwierdzonej i ukrycie nieopublikowanej opinii. Odbiór TEST V2 w Chrome 390 px nie zapisywał zgłoszeń.
+
+## Pięć scenariuszy klienta · 17.12.2026
+
+1. Tester: drogi do kategorii i pusty wynik, błąd pobrania galerii i ponowienie, przejście klawiaturą przy stronicowaniu, prywatny szkic oraz odmowa dostępu gościa do zdjęć z formularza.
+2. Szukający inspiracji: porównanie dwóch różnych projektów, zmiana kategorii bez odświeżenia, powrót z aktywnym filtrem, zapis dwóch projektów i przejście z kolekcji do kontaktu.
+3. Krótka wiadomość: trzy wymagane pola, utrata odpowiedzi po zapisie, zachowana treść i ponowienie bez duplikatu.
+4. Rozbudowana wiadomość: kategoria, miejscowość, wymiary, termin, telefon zamiast e-maila, dwie inspiracje, opcjonalne notatki za zgodą oraz trzy prywatne JPEG. Cztery pliki poprawnie zablokowane.
+5. Klient z polecenia: główna → galeria → projekt → formularz, trzy kliknięcia. Porównanie „Przed i po” na projekcie i obsługa powiększenia strzałkami / Escape. Projekt w formularzu dołączony z góry i odpinany jednym kliknięciem.
+
+Scenariusze używają Chrome/Chromium i danych syntetycznych w odrębnych bazach. Nie oznaczają odbioru na fizycznym iPhonie ani rzeczywistej dostawy e-mail, publikacji lub wysłania zapytania do pracowni.

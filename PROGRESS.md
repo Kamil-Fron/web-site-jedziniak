@@ -122,3 +122,9 @@ Ujednolicono wejścia do kontaktu i nazwę przycisku galerii. Na telefonie pię�
 ## Domknięcie poprawek UX strony głównej · 17.12.2026
 
 Dodano niezależny wybór do trzech opublikowanych realizacji na stronę główną bez automatycznego wystawiania szkiców i inspiracji. Zatwierdzona okładka prowadzi do realizacji. Opinie nie przewijają się karuzelą: dwie pierwsze widać od razu, resztę można rozwinąć. Zatwierdzony obszar dojazdu może pojawić się na pierwszym ekranie. Formularz informuje, co dzieje się ze zgłoszeniem i że załączniki nie są publiczne. Rzeczywiste treści, numer, obszar, opinie i właściwa informacja o prywatności przed premierą nadal wymagają potwierdzenia. Niczego nie wpisano za właściciela.
+
+## Uproszczona ścieżka klienta · 17.12.2026
+
+- Kafel realizacji prowadzi w całości do jej własnej strony. Główna akcja z projektu prowadzi prosto do formularza z już dołączonym projektem, bez dialogu i powrotu do galerii. Karty kategorii na głównej kierują do jednej galerii z aktywnym filtrem; stare adresy podstron kategorii zachowano.
+- Filtry w galerii działają na miejscu, projekty są oddzielone od oznaczonych inspiracji, wyszukiwanie się włącza na żądanie, pusta kolekcja nie zajmuje miejsca. Podgląd ma prostą nawigację, a dodatkowe narzędzia pozostają dostępne. Własna strona projektu pokazuje też dostępne porównanie i uzupełnione pola, bez wymyślonych danych.
+- Kontakt zaczyna się od wiadomości, imienia i jednego sposobu kontaktu; wymiary, termin i zdjęcia są opcjonalne. Inspiracje można odpiąć, notatki pozostają prywatne bez osobnej zgody.
