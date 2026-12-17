@@ -17,27 +17,50 @@ const compare=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta 
 <div>${variants.map(([title,text],i)=>`<a href="${link(i)}"><img alt="" src="/design/offer-view-${i+1}.webp"><small>Wariant ${number(i)} ${arrow}</small><h2>${title}</h2><p>${text}</p></a>`).join('')}</div>
 <a href="/#offer">Zobacz obecną ofertę ${arrow}</a></main></body></html>`
 
-function section(n,items){
+function escapeHtml(text){
+ return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+}
+
+async function configuredItems(db,items){
+ const settings=await db.prepare(`SELECT
+  (SELECT json_extract(config,'$.offer') FROM site_settings WHERE id=1) AS offer,
+  json_group_object(c.slot,f.filename) AS covers
+  FROM page_covers c JOIN public_photos f ON f.id=c.photo
+  WHERE f.project IS NOT NULL AND f.category=c.slot`).first()
+ const covers=JSON.parse(settings?.covers||'{}')
+ const defaults=items.map((item,i)=>({...item,index:i,key:item.url.split('=')[1],visible:true}))
+ const config=settings?.offer?JSON.parse(settings.offer):defaults
+ return config.filter(x=>x.visible).map(x=>{
+  const original=defaults.find(item=>item.key===x.key)
+  const cover=covers[x.key]
+  return {...original,name:escapeHtml(x.name||original.name),text:escapeHtml(x.text||original.text),
+   src:cover?'/images/'+encodeURIComponent(cover):null}
+ })
+}
+
+function section(n,items,live=false){
  const map=fn=>items.map(fn).join('')
- const photo=i=>`<img alt="" class="of-photo" src="/design/offer-${i+1}.webp" srcset="/design/offer-${i+1}-sm.webp 540w, /design/offer-${i+1}.webp 1280w" sizes="(max-width:760px) ${n===3?"max(100vw, 110svh)":"100vw"}, ${n===3?'100vw':n===1&&i?'25vw':'50vw'}" decoding="async">`
+ const photo=i=>items[i].src?'<img alt="" class="of-photo" decoding="async" src="'+items[i].src+'">':sample(items[i].index??i)
+ const sample=i=>`<img alt="" class="of-photo" src="/design/offer-${i+1}.webp" srcset="/design/offer-${i+1}-sm.webp 540w, /design/offer-${i+1}.webp 1280w" sizes="(max-width:760px) ${n===3?"max(100vw, 110svh)":"100vw"}, ${n===3?'100vw':n===1&&i?'25vw':'50vw'}" decoding="async">`
  const pictures=map((_,i)=>`<div class="of-layer" data-on="${!i}">${photo(i)}</div>`)
  const picker=({name,text},i)=>`<button type="button" data-caption="${text}" data-select="${i}" aria-pressed="${!i}"><span>${number(i)}</span>${name}</button>`
  const heading='<small>Oferta pracowni</small><h2>Meble <i>na wymiar</i></h2>'
  const content=n===1?`${heading}<div class="of-grid">${map(({url,name},i)=>`<a href="${url}">${photo(i)}<span>${number(i)}</span><strong>${name}</strong>${arrow}</a>`)}</div>`
  :n===2?`<div class="of-index"><div class="of-frame">${pictures}<p aria-live="polite">${items[0].text}</p></div>
  <div>${heading}${map((item,i)=>`<div class="of-row">${picker(item,i)}<a href="${item.url}" aria-label="${item.name} — otwórz galerię">${arrow}</a></div>`)}</div></div>`
- :`<div class="of-tour">${pictures}<div class="of-lead" aria-live="polite">${map(({name,url,text},i)=>`<div data-slide="${i}" ${i?'hidden':''}><small>Oferta pracowni &nbsp; / &nbsp; ${number(i)} — 05</small><h2>${name}</h2><p>${text}</p><a href="${url}">Zobacz w galerii ${arrow}</a></div>`)}</div>
- <div class="of-controls"><button type="button" aria-label="Poprzednia kategoria" data-move="-1">${arrow}</button><button type="button" aria-label="Następna kategoria" data-move="1">${arrow}</button></div>
- <div class="of-tabs">${map(picker)}</div></div>`
+ :`<div class="of-tour">${pictures}<div class="of-lead" aria-live="polite">${map(({name,url,text},i)=>`<div data-slide="${i}" ${i?'hidden':''}><small>Oferta pracowni &nbsp; / &nbsp; ${number(i)} — ${number(items.length-1)}</small><h2>${name}</h2><p>${text}</p><a class="of-gallery" href="${url}">Zobacz w galerii ${arrow}</a></div>`)}</div>
+ ${items.length===1?'':`<div class="of-controls"><button type="button" aria-label="Poprzednia kategoria" data-move="-1">${arrow}</button><button type="button" aria-label="Następna kategoria" data-move="1">${arrow}</button></div>
+ <div class="of-tabs">${map(picker)}</div>`}</div>`
  return `<section id="offer" class="of-demo of-${n}" aria-label="Oferta">${content}
- <div class="of-foot"><a href="/galeria.html">Cała galeria ${arrow}</a><span>Przykładowe aranżacje</span></div>
- <nav aria-label="Porównanie wariantów"><a href="/design/oferta">Porównaj warianty</a>${variants.map(([name],i)=>`<a href="${link(i)}" aria-label="${name}" ${i+1===n?'aria-current="page"':''}>${number(i)}</a>`).join('')}</nav></section>`
+ <div class="of-foot"><a href="/galeria.html">Cała galeria ${arrow}</a><span data-credit>${items[0].src?'':'Przykładowe aranżacje'}</span></div>
+ ${live?'':`<nav aria-label="Porównanie wariantów"><a href="/design/oferta">Porównaj warianty</a>${variants.map(([name],i)=>`<a href="${link(i)}" aria-label="${name}" ${i+1===n?'aria-current="page"':''}>${number(i)}</a>`).join('')}</nav>`}</section>`
 }
 
 export async function offerPage(env,req,path){
  let html=compare
  if(path!=='/design/oferta'){
-  const n=Number(path.at(-1))
+  const live=path==='/'
+  const n=live?3:Number(path.at(-1))
   const state=await readHero(env.DB)
   const home=await designPage(env,new Request(req.url),'/design/hero-03',state.version||state.cover?state:undefined)
   if(!home.ok)return home
@@ -46,7 +69,8 @@ export async function offerPage(env,req,path){
   const items=Array.from((original||'').matchAll(/<a class="offer-link" href="([^"]+)">[\s\S]*?<h3>([^<]+)<\/h3><p>([^<]+)<\/p>/g),
    ([,url,name,text])=>({url,name,text}))
   if(items.length!==5)return new Response('Podgląd oferty niedostępny',{status:503})
-  html=source.replace(original,()=>section(n,items)).replace('<title>',`<title>${variants[n-1][0]} · `)
+  const rows=live?await configuredItems(env.DB,items):items
+  html=source.replace(original,()=>section(n,rows,live)).replace('<title>',live?'<title>':`<title>${variants[n-1][0]} · `)
    .replace('</head>',style+'<script defer src="/design/offer.js"></script></head>')
  }
  return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}})

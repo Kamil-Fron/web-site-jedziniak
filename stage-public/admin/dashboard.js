@@ -377,7 +377,45 @@ const settingKeys=['reviewUrl','availability','availabilityNote','untilMonth','c
 const settingsStatus=q('#settings-status'), facebookStatus=q('#facebook-status');
 const settingMessage=(n,t,error=false)=>{n.dataset.kind=error?'error':'ok';n.textContent=t};
 let settingsRev=0, settingsReady=false;
+function renderOffer(items){
+ const box=q('#offer-items');
+ box.replaceChildren();
+ function update(){
+  const nodes=[...box.children];
+  nodes.forEach((row,i)=>{
+   row.querySelector('[data-up]').disabled=!i;
+   row.querySelector('[data-down]').disabled=i===nodes.length-1;
+  });
+ }
+ for(const item of items||Object.keys(cats).map(key=>({key,visible:true}))){
+  const row=el('div'),label=el('label',null,'check'),visible=el('input');
+  row.dataset.key=item.key;
+  visible.type='checkbox';visible.checked=item.visible;
+  label.append(visible,document.createTextNode('Pokaż · '+cats[item.key]));
+  row.append(label);
+  for(const [field,title,max] of [['name','Nazwa',32],['text','Opis',150]]){
+   const l=el('label',title),input=el(field==='name'?'input':'textarea');
+   input.maxLength=max;input.value=item[field]||'';
+   input.placeholder=field==='name'?cats[item.key]:'Domyślny opis kategorii';
+   l.append(input);row.append(l);
+  }
+  const actions=el('div',null,'actions');
+  for(const [key,title] of [['up','Wyżej'],['down','Niżej']]){
+   const b=button(title,'secondary');b.dataset[key]='';
+   b.setAttribute('aria-label',title+' · '+cats[item.key]);
+   b.onclick=()=>{
+    if(key==='up')box.insertBefore(row,row.previousElementSibling);
+    else box.insertBefore(row.nextElementSibling,row);
+    update();row.querySelector('input').focus();
+   };
+   actions.append(b);
+  }
+  row.append(actions);box.append(row);
+ }
+ update();
+}
 function applySettings(data,fillCaption=false){
+ renderOffer(data.settings.offer);
  settingsRev=data.revision;
  for(const k of settingKeys)settingsForm.elements[k].value=data.settings[k]||'';
  if(fillCaption&&!facebookForm.elements.message.value.trim())facebookForm.elements.message.value=data.settings.facebookPostPrefix||'';
@@ -401,6 +439,10 @@ settingsForm.onsubmit=async e=>{
  settingMessage(settingsStatus,'Zapisuję…');
  try{
   const payload=Object.fromEntries(settingKeys.map(k=>[k,settingsForm.elements[k].value]));
+  payload.offer=[...q('#offer-items').children].map(row=>({
+   key:row.dataset.key,visible:row.querySelector('input').checked,
+   name:row.querySelector('input:not([type=checkbox])').value,text:row.querySelector('textarea').value
+  }));
   applySettings(await send('/api/admin/settings','PUT',{revision:settingsRev,settings:payload}),true);await loadFacebookTarget();
   settingMessage(settingsStatus,'Ustawienia zapisane. Odśwież stronę podglądu, aby zobaczyć zmiany.');
  }catch(e){if(!e.session)settingMessage(settingsStatus,e.message,true)}finally{button.disabled=false}

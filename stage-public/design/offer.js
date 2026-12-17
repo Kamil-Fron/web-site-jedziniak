@@ -14,6 +14,7 @@
    layers[j].dataset.on=on
    if(slides[j])slides[j].hidden=!on
   })
+  if(slides.length)root.querySelector('[data-credit]').textContent=layers[current].querySelector('img').getAttribute('src').startsWith('/images/')?'':'Przykładowe aranżacje'
   if(caption)caption.textContent=buttons[current].dataset.caption
  }
  buttons.forEach((b,i)=>{

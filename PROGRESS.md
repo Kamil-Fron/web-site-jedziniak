@@ -150,3 +150,9 @@ Zdjęcia służą wyłącznie jako przykłady aranżacji. Źródła Unsplash w k
 - https://unsplash.com/photos/a-living-room-filled-with-furniture-and-a-flat-screen-tv-Tq3ZJxgiugs
 - https://unsplash.com/photos/modern-bathroom-with-wooden-vanity-and-arched-mirror-sZJ43n7lJ1o
 - https://unsplash.com/photos/spacious-living-room-and-kitchen-with-wooden-built-in-shelves-p_9w69xML7o
+
+## Oferta · zatwierdzony wariant 03 „Spacer po domu”
+
+TEST V2 na / i /index.html korzysta z wariantu 03 bez przełącznika demonstracji. /design/oferta zachowuje trzy wzorce. Panel → Ustawienia → Oferta → Zapisz ustawienia. Można zmienić nazwy i opisy na stronie głównej, kolejność i widoczność pięciu kategorii. Zostaw przynajmniej jedną. Realizacje → zdjęcie opublikowanej realizacji → Okładki → okładka kategorii. Domyślna okładka przywraca oznaczoną ilustrację. Identyfikatory filtrów pozostają stałe.
+
+Bez migracji. Ustawienia z kontrolą rewizji, odczyt wyłącznie publicznych zdjęć danej kategorii. Lokalny check-local oraz próby w Chrome (320, 390 i 1366 px), klawiatura, zmiana okładki, zapis i ukrycie kategorii, walidacja, konflikt zapisu, pojedynczy slajd i zachowanie demonstracji. Po korekcie klasy mobilnego linku powtórzono próby widoku. Bez fizycznego telefonu. Powrót przez poprzednią wersję Workera z zasobami.

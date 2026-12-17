@@ -43,6 +43,14 @@ function parse(data){
    v.facebookUrl='https://www.facebook.com'+u.pathname+(id?'?id='+id:'');
   }catch{return {error:'Podaj pełny adres firmowej strony Facebook zaczynający się od https://.'}}
  }
+ if(data.offer!==undefined){
+  const keys=new Set(['kuchnia','sypialnia','salon','lazienka','inne']);
+  if(!Array.isArray(data.offer)||data.offer.length!==keys.size||
+     !data.offer.every(x=>x&&keys.delete(x.key)&&typeof x.visible==='boolean'&&
+       typeof x.name==='string'&&x.name.length<=32&&typeof x.text==='string'&&x.text.length<=150)||
+     !data.offer.some(x=>x.visible))return {error:'Sprawdź kategorie oferty. Zostaw przynajmniej jedną widoczną.'};
+  v.offer=data.offer.map(({key,name,text,visible})=>({key,name:name.trim(),text:text.trim(),visible}));
+ }
  return {settings:v};
 }
 export function publicSettings(v){

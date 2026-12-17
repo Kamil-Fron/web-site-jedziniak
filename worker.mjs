@@ -99,8 +99,7 @@ async function handle(req,env){
   if(m==='GET'||m==='HEAD'){
    if(p.startsWith('/hero-image/'))return heroImage(db,p.slice(12),u.searchParams.get('small')==='1'?'.small':u.searchParams.get('mobile')==='1'?'.mobile':'',m==='HEAD');
    if(p==='/'||p==='/index.html'){
-    const state=await readHero(db);
-    return designPage(env,req,'/design/hero-03',state.version||state.cover?state:undefined);
+    return offerPage(env,req,'/');
    }
    if(/^\/(galeria|kuchnia|sypialnia|salon|lazienka|inne|wizytowka)\.html$/.test(p)){
     return withNavigation(await env.ASSETS.fetch(new Request(new URL(p,u),{method:m})));
