@@ -19,6 +19,28 @@ test('Migracje można powtórzyć na bazie z wcześniejszym zdjęciem i zapytani
 test('Brak sekretów blokuje Worker poza trybem lokalnym',async()=>{
  for(const STAGE_MODE of ['production','test'])assert.equal((await worker.fetch(new Request('https://example.invalid/'),{STAGE_MODE})).status,503)
 })
+test('Jawny przełącznik TEST udostępnia stronę, ale nie panel, załączniki ani API',async()=>{
+ const env={STAGE_MODE:'test',PREVIEW_PASSWORD:'synthetic',ADMIN_PASSWORD:'synthetic-local-1234',RATE_SECRET:'fake',ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)}}
+ const call=(path,patch={},opts={})=>worker.fetch(new Request('https://example.invalid'+path,opts),{...env,...patch})
+ assert.equal((await call('/')).status,401)
+ assert.equal((await call('/',{STAGE_MODE:'unknown',VIKI_PUBLIC_PREVIEW:'true'})).status,401)
+ const publicTest={VIKI_PUBLIC_PREVIEW:'true',PREVIEW_PASSWORD:undefined}
+ const home=await call('/',publicTest)
+ assert.equal(home.status,200)
+ assert.equal(await home.text(),'/index.html')
+ assert.match(home.headers.get('x-robots-tag'),/noindex/)
+ assert.doesNotMatch(home.headers.get('www-authenticate')||'',/Basic/)
+ assert.equal((await call('/',{...publicTest,ADMIN_PASSWORD:undefined})).status,503)
+ for(const path of ['/admin','/admin/dashboard.html','/admin/dashboard.js','/admin/panel-sw.js']){
+  const denied=await call(path,publicTest)
+  assert.equal(denied.status,303,path)
+  assert.equal(denied.headers.get('location'),'/login')
+ }
+ assert.equal((await call('/login',publicTest)).status,200)
+ for(const path of ['/api/session/keep-alive','/api/admin/library','/api/admin/inquiries-v2','/api/admin/inquiries-v2/file/synthetic/synthetic','/api/admin/studio','/api/admin/assistant']){
+  assert.equal((await call(path,publicTest)).status,401,path)
+ }
+})
 test('Telefon zamiast e-maila wymaga wskazania metody',async()=>{
  const form=new FormData()
  for(const [k,v] of Object.entries({name:'Test',message:'Test formularza',phone:'+48000000000'}))form.set(k,v)

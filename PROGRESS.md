@@ -98,3 +98,15 @@ VERIFIED_LOCAL · przejście przez siedem zakładek, pominięcie, ponowne otwarc
 ## Audyt ergonomii · 17.12.2026
 
 VERIFIED_LOCAL — Domyślny szkic zdjęć, potwierdzenie zdjęć pojedynczych, skróty spraw, data kontaktu przy dodaniu, wspólny szablon po montażu, ochrona odpowiedzi, podpisy, wejścia do galerii i zapytań z kategorii. Bez zmiany schematu. Następnie kontrola telefonu w poziomie, WebKit i Firefox oraz odbiór materiałów przez właściciela. Raport wizualny przechowywany lokalnie.
+
+## Pulpit mobilny i dostęp do TEST V2 · 17.12.2026
+
+VERIFIED_LOCAL — całe wiersze zadań i pomiarów otwierają sprawę, kolorowe liczniki nadal filtrują widok, a skrót „Zmień dostępność” prowadzi do konkretnego pola. Przewodnik uruchamiany na żądanie pokazuje rzeczywiste funkcje siedmiu kart; użytkownik może wrócić do wskazówki. Opcje podpowiedzi opisują wyłącznie ich widoczność w tej przeglądarce. Nie zmieniano pozostałych kart poza punktami wejścia przewodnika.
+
+Przełącznik VIKI_PUBLIC_PREVIEW pozwala udostępnić wyłącznie część publiczną środowiska TEST bez Basic. Panel i prywatne trasy nadal wymagają osobnej sesji administratora. Domyślna konfiguracja i zabezpieczenia CI pozostają bez zmian. Status faktycznego włączenia sprawdzaj w Cloudflare i przez żądania bez logowania.
+
+## Plan dnia i pozostałe karty panelu · 17.12.2026
+
+- Pulpit pokazuje wszystkie zaplanowane pomiary na dziś bez otwierania kalendarza; na wierszu widać godzinę, czas trwania oraz zapisane miejsce i notatkę. Kalendarz pozostaje narzędziem do sprawdzania innych dat. Szczegóły pomiaru pobiera wyłącznie uwierzytelniony panel.
+- Usunięto ustawienia podpowiedzi i ignorujemy ich dawne wyciszenia. „Do zrobienia” opiera się na faktycznych zapytaniach i przypomnieniach, a nie możliwościach ukrywania kategorii.
+- Skróty w Realizacjach, Publikacjach, Opiniach i Ustawieniach prowadzą do właściwych miejsc bez szukania na przewijanej stronie. W Zapytaniach wiersz streszcza sprawę, a Statystyki zaczynają się od dwóch liczb z poprzednim okresem. Funkcje zapisu i uprawnienia pozostają bez zmian.

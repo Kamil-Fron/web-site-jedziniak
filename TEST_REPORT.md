@@ -69,3 +69,11 @@ Przed zmianami npm ci --ignore-scripts i node check-local.mjs przeszły z 10 tes
 ## Audyt ergonomii · 17.12.2026
 
 Pełny check-local.mjs po npm ci --ignore-scripts zakończony kodem 0. Dodano regresję daty i kategorii rozmowy oraz przejścia przez eksport. Oddzielny audyt lokalny Chrome na danych syntetycznych obejmuje 7 ścieżek klienta, 12 panelu, 14 rozmiarów i 19 skanów axe. Bez ustawionego telefonu ścieżka bezpośredniego połączenia pozostaje zależna od konfiguracji. Dwa ostrzeżenia target-size po otwarciu długiej sprawy wymagają kontroli w orientacji poziomej. Brak odbioru na urządzeniach fizycznych. Bez rzeczywistych wysyłek.
+
+## Pulpit mobilny i publiczny tryb podglądu · 17.12.2026
+
+Lokalne `node check-local.mjs`: 13 testów Node, 8/8 aplikacji, 4/4 ustawień, oba zestawy atrap integracji i scenariusze przeglądarkowe zakończone poprawnie. Chrome na 360 px: dotknięcie obszaru wiersza prowadzi do sprawy, skrót dostępności ustawia fokus w polu, przewodnik wyróżnia właściwy element we wszystkich siedmiu kartach, bez przewijania poziomego. Tryb bez Basic sprawdzono w testach Workera z syntetycznym środowiskiem. Domyślnie strona pozostaje za Basic. Z jawnym przełącznikiem strona i logowanie są dostępne, `noindex` zachowany, pliki panelu żądają logowania, a API panelu w tym prywatne załączniki odmawia dostępu gościowi. Bez testu na fizycznym telefonie i bez faktycznych wysyłek.
+
+## Bezpośredni plan pomiarów i skróty kart · 17.12.2026
+
+Scenariusz Chrome podaje sześć syntetycznych pomiarów dla tego samego dnia: wszystkie istnieją od razu, wraz z godziną, czasem trwania i dostępnymi danymi miejsca i notatki. Stare wyciszenie w przeglądarce nie wpływa na widok. Osobno sprawdzono kalendarz tygodniowy i kliknięcie wiersza prowadzące do sprawy, skróty w Realizacjach, podsumowania Statystyk i działanie przewodnika. Wysyłki i płatne integracje pozostały atrapami. Nie wykonano testu na fizycznym telefonie.

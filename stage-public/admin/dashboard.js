@@ -17,14 +17,16 @@ async function api(url,options={}){
 }
 const send=(url,method,body)=>api(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const safeArray=x=>Array.isArray(x)?x:[];
+const shortLine=(value,n=90)=>{const s=String(value||'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s};
 const checkDelete=(what)=>window.confirm('Usunąć '+what+'? Tej czynności nie można cofnąć.');
 const tabNames=['pulpit','publikacje','statystyki','galeria','opinie','zgloszenia','ustawienia'];
+let panelReady;
 const loaders={pulpit:overview,publikacje:publications,statystyki:report,galeria:async()=>{await Promise.all([loadGallery(),loadFacebookTarget()])},opinie:loadReviews,zgloszenia:loadInbox,ustawienia:loadSettings};
 function openPanel(){
  const hash=location.hash.slice(1), id=tabNames.includes(hash)?hash:'pulpit';
  tabNames.forEach(k=>{q('#'+k).hidden=k!==id;const a=q('.switch a[href="#'+k+'"]');if(k===id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
  updateGuide(id);
- flash('');loaders[id]().catch(e=>{if(!e.session)flash(e.message,true)});
+ flash('');panelReady=loaders[id]().catch(e=>{if(!e.session)flash(e.message,true)});
 }
 window.addEventListener('hashchange',openPanel);
 q('#logout').onclick=e=>busy(e.currentTarget,async()=>{await api('/api/logout',{method:'POST'});try{sessionStorage.removeItem('viki.upload');sessionStorage.removeItem('viki.form')}catch{}location.replace('/login')});
@@ -270,7 +272,11 @@ async function loadReviews(){
  const data=safeArray(await api('/api/admin/testimonials')), box=q('#reviews');
  box.replaceChildren();
  if(!data.length){box.append(el('p','Nie ma jeszcze żadnej opinii.','empty'));return}
- for(const item of data){const wrap=el('details','','entry'), s=el('summary',item.author+' · '+item.rating+'/5');s.append(el('span',item.published?'Widoczna':'Szkic','badge'));const f=el('form');reviewForm(f,item);wrap.append(s,f);box.append(wrap)}
+ for(const item of data){
+  const wrap=el('details','','entry'), summary=el('summary','','admin-list-summary'),f=el('form');
+  summary.append(el('strong',item.author),el('span',item.rating+'/5 · '+(item.published?'Na stronie':'Szkic'),'badge'),el('span',shortLine(item.quote),'admin-row-detail'));
+  reviewForm(f,item);wrap.append(summary,f);box.append(wrap);
+ }
 }
 q('#refresh-inbox').onclick=e=>busy(e.currentTarget,async()=>{await loadInbox();flash('Zgłoszenia odświeżone.')});
 async function loadInbox(){
@@ -289,13 +295,13 @@ async function loadInbox(){
  for(const item of rows){
   if(known.has(item.id))continue;
   known.add(item.id);
-  const card=el('details','','entry'), title=el('summary',item.name);
-  const date=new Date(item.created_at); if(!Number.isNaN(date.getTime()))title.append(el('span',new Intl.DateTimeFormat('pl-PL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Warsaw'}).format(date),'badge'));
-  title.append(el('span',item.kind==='project'||item.category||item.town||item.files.length?'Projekt / wycena':'Zwykłe pytanie','badge'));
+  const card=el('details','','entry'), title=el('summary','','admin-list-summary');
+  const date=new Date(item.created_at),created=Number.isNaN(date.getTime())?'':new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeZone:'Europe/Warsaw'}).format(date);
+  const subject=cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':item.kind==='project'?'Zapytanie o projekt':'Zwykłe pytanie');
+  title.append(el('strong',item.name||'Bez imienia'),el('span',item.status||'Nowe','badge'),el('span',[subject,item.town,created,item.files.length&&'Zdjęcia: '+item.files.length].filter(Boolean).join(' · '),'admin-row-detail'));
   card.append(title,el('p',[item.email,item.town,cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':'')].filter(Boolean).join(' · ')),el('p',item.message,'message'));
   card.dataset.lead=item.id;
   tools.register(card,item);
-  title.append(el('span',[item.status||'Nowe',item.town,'Zdjęcia: '+item.files.length].filter(Boolean).join(' · '),'badge'));
   card.append(el('p',[item.preference==='phone'&&item.phone?'Prosi o telefon':item.email?'Kontakt e-mail':item.phone?'Kontakt telefoniczny':'Brak danych do kontaktu',item.requested&&'Termin: '+item.requested].filter(Boolean).join(' · ')));
   if(item.phone){const tel=el('a',item.phone,'secondary');tel.href='tel:'+item.phone.replace(/[^+0-9]/g,'');card.append(tel)}
   for(const x of item.inspirations){
@@ -530,35 +536,62 @@ function saveUploadDraft(){
 q('#upload-category').onchange=refreshDestinations;
 q('#destination').onchange=syncDestination;
 const guideSteps=[
- ['pulpit','Zacznij od planu dnia','Pod samouczkiem znajdziesz „Dzisiaj w pracowni”. Wybierz licznik, by zobaczyć listę. Przycisk „Otwórz sprawę” prowadzi do zapytania. W pomiarach znajdziesz kalendarz. Dalej pokaże Ci kolejne zakładki.'],
- ['zgloszenia','Zapisz ustalenia po rozmowie','Rozwiń sprawę, wybierz status i wpisz notatkę. Przy pomiarze podaj datę i godzinę. Na koniec wybierz „Zapisz obsługę”. Nową rozmowę dodasz nad listą.'],
- ['galeria','Dodaj zdjęcia do realizacji','Wybierz kategorię i nową realizację, a potem zdjęcia. Pierwsze będzie okładką. Otwórz zapisany szkic przez „Edytuj” i zaznacz widoczność dopiero po sprawdzeniu opisu.'],
- ['publikacje','Przygotuj post bez wysyłania','Wybierz zdjęcia i wpisz tekst lub skorzystaj z lokalnych szablonów. Sprawdź podgląd i wybierz „Zapisz nowy szkic”. Publikowanie wymaga osobnego połączenia z Facebookiem.'],
- ['opinie','Sprawdź opinię przed pokazaniem','Wpisz autora, treść i ocenę. Pozostaw opinię ukrytą, dopóki nie sprawdzisz jej treści i zgody na publikację.'],
- ['statystyki','Porównaj dwa okresy','Wybierz 7, 30 lub 90 dni albo ustaw własne daty. W nawiasach zobaczysz poprzedni okres. Wartość zamówień to kwoty wpisane w sprawach.'],
- ['ustawienia','Sprawdź kontakt i terminy','Tutaj zmienisz dane pracowni i dostępność. Po zapisaniu użyj „Zobacz stronę”, aby sprawdzić efekt. Do tych wskazówek zawsze wrócisz przyciskiem „Samouczek”.']
+ ['pulpit','Sprawdź, co jest do zrobienia','Kolorowe kafelki zawężają plan dnia. Dotknij całej pozycji, żeby otworzyć sprawę.','Pokaż nowe zapytania','.desk-count[data-filter="new"]'],
+ ['zgloszenia','Dodaj sprawę po rozmowie','Po rozmowie możesz zapisać temat i termin oddzwonienia. Przewodnik niczego nie zapisuje.','Pokaż formularz rozmowy','#manual-case summary'],
+ ['galeria','Rozpocznij nową realizację','Wybierz kategorię, a potem zdjęcia. Nowa realizacja zaczyna jako szkic.','Pokaż pole kategorii','#upload-category'],
+ ['publikacje','Przygotuj szkic posta','W podglądzie sprawdzisz post i zapiszesz szkic. Ten krok niczego nie publikuje.','Pokaż zapis szkicu','#save-draft'],
+ ['opinie','Dodaj opinię klienta','Zacznij od autora i treści. Opinię pokaż dopiero po jej sprawdzeniu i uzyskaniu zgody.','Pokaż formularz opinii','#review-form input'],
+ ['statystyki','Sprawdź wybrany okres','Wybierz, ile dni chcesz porównać. W nawiasach zobaczysz wcześniejszy okres.','Pokaż wybór okresu','#period'],
+ ['ustawienia','Zmień dostępność pracowni','Tu ustawisz informację o przyjmowaniu zamówień, którą klienci zobaczą przy formularzu.','Pokaż ustawienie dostępności','#settings-form [name=availability]']
 ];
-const guide=q('#guide'),guideOpen=q('#guide-open'),guideKey='viki.guide.done.1';
-let guiding=!location.hash||location.hash==='#pulpit',step=0,focusGuide=false;
-try{if(localStorage.getItem(guideKey))guiding=false}catch{}
+const guide=q('#guide'),guideOpen=q('#guide-open'),guideResume=q('#guide-resume');
+let guiding=false,step=0,focusGuide=false,guideTarget;
+function clearGuideTarget(){
+ if(guideTarget){guideTarget.classList.remove('guide-target');guideTarget=null}
+ guideResume.hidden=true;
+}
 function updateGuide(id){
+ clearGuideTarget();
  step=Math.max(0,guideSteps.findIndex(s=>s[0]===id));
  guide.hidden=!guiding;guideOpen.setAttribute('aria-expanded',String(guiding));
  if(!guiding)return;
- q('#guide-step').textContent='Samouczek · '+(step+1)+' z '+guideSteps.length;
+ q('#guide-step').textContent='Przewodnik · '+(step+1)+' z '+guideSteps.length;
  q('#guide-progress').style.setProperty('--done',100*(step+1)/guideSteps.length+'%');
  q('#guide-title').textContent=guideSteps[step][1];q('#guide-text').textContent=guideSteps[step][2];
+ q('#guide-show').textContent=guideSteps[step][3];
  q('#guide-prev').hidden=step===0;
  q('#guide-next').textContent=step===guideSteps.length-1?'Zakończ':'Dalej · '+q('.switch a[href="#'+guideSteps[step+1][0]+'"]').textContent;
  if(focusGuide){q('#guide-title').focus({preventScroll:true});guide.scrollIntoView({block:'nearest'});focusGuide=false}
 }
 function endGuide(){
  guiding=false;updateGuide(guideSteps[step][0]);guideOpen.focus({preventScroll:true});
- try{localStorage.setItem(guideKey,'1')}catch{}
 }
+function revealControl(target){
+ const disclosure=target.closest('details');if(disclosure)disclosure.open=true;
+ target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
+}
+document.querySelectorAll('[data-jump]').forEach(control=>{
+ control.onclick=()=>busy(control,async()=>{
+  await panelReady;
+  const target=q(control.dataset.jump);
+  if(target?.closest('.panel[hidden]'))return;
+  if(!target||target.disabled)throw Error('To pole jest teraz niedostępne.');
+  revealControl(target);
+ });
+});
 guideOpen.onclick=()=>{if(guiding)return endGuide();guiding=true;focusGuide=true;updateGuide(guideSteps[step][0])};
+guideResume.onclick=()=>{focusGuide=true;updateGuide(guideSteps[step][0])};
+q('#guide-show').onclick=e=>busy(e.currentTarget,async()=>{
+ const current=guideSteps[step];
+ await panelReady;
+ if(!guiding||current!==guideSteps[step])return;
+ const target=q(current[4]);
+ if(!target||target.disabled)throw Error('Nie udało się otworzyć tego miejsca. Spróbuj odświeżyć kartę.');
+ clearGuideTarget();guideTarget=target;target.classList.add('guide-target');guideResume.hidden=false;
+ revealControl(target);
+});
 q('#guide-close').onclick=endGuide;
-guide.onkeydown=e=>{if(e.key==='Escape')endGuide()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(guide.contains(document.activeElement)||document.activeElement===guideTarget||document.activeElement===guideResume))endGuide()});
 function advance(delta){
  if(!guideSteps[step+delta])return endGuide();
  focusGuide=true;location.hash=guideSteps[step+delta][0];
@@ -690,6 +723,7 @@ function editor(item){
 
 function manualCase(){
  const box=el('details'),f=el('form'),source=el('select'),save=el('button','Zapisz sprawę'),msg=el('p');
+ box.id='manual-case';
  source.name='source';source.setAttribute('aria-label','Źródło kontaktu');
  for(const label of ['Polecenie','Telefon','Formularz','Facebook','Google','Instagram','Inne'])source.add(new Option(label,label));
  box.append(el('summary','Dodaj sprawę po rozmowie'),f);
@@ -920,6 +954,11 @@ async function report(custom=false){
  const params=custom?new URLSearchParams({from:q('#period-from').value,to:q('#period-to').value}):new URLSearchParams({days:q('#period').value});
  const d=await api('/api/admin/studio?'+params),c=d.current,p=d.prior;
  const rows=[['Zapisane zapytania',c.inquiries,p.inquiries]];
+ const summary=el('div','','admin-stat-strip');
+ for(const [label,current,previous] of [['Zapytania',c.inquiries,p.inquiries],['Wpisane zamówienia',c.orders,p.orders]]){
+  const item=el('div');item.append(el('strong',String(current??0)),el('span',label),el('small','Poprzedni okres: '+(previous??0)));summary.append(item);
+ }
+ box.append(summary);
  for(const k of ['sources','transitions']){
   for(const label of new Set([...Object.keys(c[k]),...Object.keys(p[k])]))rows.push([(k==='sources'?'Źródło · ':'Status · ')+label,c[k][label]||0,p[k][label]||0]);
  }
@@ -987,7 +1026,9 @@ async function postHistory(){
  const list=q('#drafts'),receipts=q('#receipts');
  list.textContent=drafts.length?'':'Brak szkiców.';receipts.textContent=history.length?'':'Brak zapisanych publikacji.';
  for(const draft of drafts){
-  const b=button('Wczytaj szkic','secondary');
+  const b=button('','desk-row draft-row'),copy=el('span');
+  copy.append(el('strong',shortLine(draft.message)||'Szkic bez opisu'),el('small','Wczytaj do edycji'));
+  const arrow=el('span','›','desk-chevron');arrow.setAttribute('aria-hidden','true');b.append(copy,arrow);
   b.onclick=async()=>{
    if(facebookForm.elements.message.value&&!confirm('Zastąpić bieżącą treść i wybór zdjęć?'))return;
    facebookForm.elements.message.value=draft.message;
@@ -1002,7 +1043,7 @@ async function postHistory(){
    settingMessage(facebookStatus,chosen().length===ids.length?'Wczytano szkic.':'Brakuje zdjęć. Sprawdź wybór.',chosen().length!==ids.length);
    facebookForm.elements.message.focus();
   };
-  list.append(el('p',draft.message,'message'),b);
+  list.append(b);
  }
  for(const x of history){
   const ok=x.phase==='published';
@@ -1066,8 +1107,13 @@ q('#desk-add').addEventListener('click',event=>{
   category.scrollIntoView({block:'center'});
  },{once:true});
 });
+q('#desk-availability').onclick=async()=>{
+ if(location.hash!=='#ustawienia')await new Promise(resolve=>window.addEventListener('hashchange',resolve,{once:true}));
+ await panelReady;
+ const target=q('#settings-form [name=availability]');if(!target.disabled)revealControl(target);
+};
 function todayPanel(box,data){
- const {today,tasks,portfolioStatus,drafts,history}=data;
+ const {today,tasks}=data;
  const fresh=tasks.filter(x=>x.status==='Nowe');
  const due=tasks.filter(x=>x.reminder&&x.reminder<=today).sort((a,b)=>a.reminder.localeCompare(b.reminder));
  const late=due.filter(x=>x.reminder<today);
@@ -1076,39 +1122,15 @@ function todayPanel(box,data){
  const dateLabel=d=>d===today?'Dziś':new Intl.DateTimeFormat('pl-PL',{day:'numeric',month:'short',year:d.slice(0,4)!==today.slice(0,4)?'numeric':undefined,timeZone:'UTC'}).format(new Date(d));
  const counters=el('div','','desk-counts'),columns=el('div','','desk-columns');
  const queue=el('article','','card'),schedule=el('article','','card');
- const heading=el('h3','Do zrobienia'),meetings=el('h3','Nadchodzące pomiary');
+ const heading=el('h3','Do zrobienia'),meetings=el('h3','Pomiary dziś'),scheduleSoon=el('article','','card desk-upcoming');
  const rows=el('div'),dates=el('div'),calendar=el('details'),day=el('input'),range=el('select'),list=el('div');
  const clear=button('Pokaż cały plan','secondary');
- queue.append(heading,rows);schedule.append(meetings,dates,calendar);
- columns.append(queue,schedule);box.append(counters,clear,columns);
- const key='viki.advice';
- let prefs={},filter='';
- try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
- function store(){
-  try{localStorage.setItem(key,JSON.stringify(prefs))}catch{flash('Nie zapisano preferencji urządzenia.',true)}
- }
+ queue.append(heading,rows);schedule.append(meetings,dates);
+ columns.append(schedule,queue);box.append(counters,clear,columns,scheduleSoon);
+ const upcomingHeading=el('h3','Najbliższe terminy'),upcomingRows=el('div');
+ scheduleSoon.append(upcomingHeading,upcomingRows,calendar);
+ let filter='';
  function go(task){historyFocus=task.id;location.hash='zgloszenia'}
- function visible(kind,n){
-  return !['off',today,today+'-'+n].includes(prefs[kind]);
- }
- const controls=el('details','','desk-prefs');
- controls.append(el('summary','Preferencje sugestii'));
- function preference(kind,label,n){
-  if(!n)return;
-  const line=el('div','','actions');
-  line.append(el('span',label+' · '+n));
-  for(const [text,mode] of [['Wykonane',today+'-'+n],['Jutro',today],['Wycisz rodzaj','off']]){
-   const b=button(text,'secondary');
-   b.setAttribute('aria-label',text+' · '+label);
-   b.onclick=()=>{prefs[kind]=mode;store();render();controls.firstChild.focus()};
-   line.append(b);
-  }
-  line.hidden=!visible(kind,n);
-  controls.append(line);
- }
- const reset=button('Przywróć sugestie na urządzeniu','secondary');
- reset.onclick=()=>{prefs={};store();render();controls.firstChild.focus()};
- box.append(controls);
  const filters=[['new','Nowe zapytania',fresh],['today','Pomiary dziś',visits],['late','Zaległe przypomnienia',late]];
  function select(value){
   filter=value;render();
@@ -1125,64 +1147,66 @@ function todayPanel(box,data){
   b.onclick=()=>select(filter===id?'':id);
   counters.append(b);
  }
- function entry(parent,task,label,when){
-  const row=el('div','','desk-row'),copy=el('div'),open=button('Otwórz sprawę','secondary');
-  copy.append(el('strong',task.name||'Bez imienia'),el('span',label),el('small',when));
-  open.setAttribute('aria-label','Otwórz sprawę · '+(task.name||'Bez imienia')+' · '+label+' · '+when);
-  open.onclick=()=>go(task);
-  row.append(copy,open);parent.append(row);
+ function entry(parent,task,label,when,date){
+  const row=button('','desk-row'),copy=el('span'),chevron=el('span','›','desk-chevron');
+  const stamp=el(date?'time':'small',when);
+  if(date)stamp.dateTime=task.time?date+'T'+task.time:date;
+  if(date)copy.append(stamp,el('strong',task.name||'Bez imienia'));
+  else copy.append(el('strong',task.name||'Bez imienia'),stamp);
+  if(label)copy.append(el('span',label));
+  if(date&&task.meeting_description)copy.append(el('span',task.meeting_description,'desk-meeting-note'));
+  chevron.setAttribute('aria-hidden','true');
+  row.onclick=()=>go(task);
+  row.append(copy,chevron);parent.append(row);
  }
  function render(){
   clear.hidden=!filter;
   for(const b of counters.children)b.setAttribute('aria-pressed',String(filter===b.dataset.filter));
-  controls.replaceChildren(controls.firstChild);
   rows.replaceChildren();dates.replaceChildren();
+  scheduleSoon.hidden=!!filter;
   queue.hidden=filter==='today';schedule.hidden=!!filter&&filter!=='today';
   columns.classList.toggle('filtered',!!filter);
   heading.textContent=filter==='new'?'Nowe zapytania':filter==='late'?'Zaległe przypomnienia':'Do zrobienia';
-  meetings.textContent=filter==='today'?'Pomiary dziś':'Nadchodzące pomiary';
+
   const actions=new Map();
   function add(task,label){
    if(!actions.has(task))actions.set(task,[]);
    actions.get(task).push(label);
   }
-  function suggest(kind,label,items,dest){
-   if(!items.length)return;
-   preference(kind,label,items.length);
-   if(filter||!visible(kind,items.length))return;
+  function followUp(label,items,dest){
+   if(!items.length||filter)return;
    if(!dest){for(const x of items)add(x,label);return}
    const link=el('a',label+' · '+items.length,'desk-link');
    link.href='#'+dest;rows.append(link);
   }
   if(filter==='new')fresh.forEach(x=>add(x,'Nowe zapytanie'));
   if(filter==='late')late.forEach(x=>add(x,'Przypomnienie'));
-  suggest('due','Przypomnienie',due);
-  suggest('call','Odpowiedz na zapytanie',fresh.filter(x=>!x.calls));
-  suggest('contact','Skontaktuj się',tasks.filter(x=>x.status==='Do kontaktu'&&!x.reminder));
-  suggest('email','Sprawdź błąd powiadomienia',tasks.filter(x=>x.notify_status==='failed'));
-  suggest('quote','Sprawdź wysłaną wycenę',tasks.filter(x=>x.status==='Wysłana wycena'));
-  suggest('review','Poproś o opinię',tasks.filter(x=>x.status==='Zakończone'&&!x.review));
+  followUp('Przypomnienie',due);
+  followUp('Odpowiedz na zapytanie',fresh);
+  followUp('Skontaktuj się',tasks.filter(x=>x.status==='Do kontaktu'&&!x.reminder));
   for(const [task,labels] of actions){
    const when=task.reminder?(task.reminder<today?'Zaległe · ':'')+dateLabel(task.reminder):'Bez terminu';
    entry(rows,task,labels.join(' · '),when);
   }
   if(!filter){
-   suggest('expiry','Zaktualizuj termin',data.expired?[1]:[],'ustawienia');
-   suggest('draft','Szkice postów',drafts,'publikacje');
-   suggest('post','Publikacje do sprawdzenia',history.filter(x=>x.phase!=='published'),'publikacje');
-   suggest('hidden','Nieopublikowane realizacje',{length:portfolioStatus.hidden},'galeria');
-   suggest('seo','Realizacje bez kompletu pól SEO',{length:portfolioStatus.incomplete},'galeria');
+   followUp('Zaktualizuj termin',data.expired?[1]:[],'ustawienia');
   }
   if(!rows.childElementCount)rows.append(el('p',filter?'Brak spraw w tym widoku.':'Brak aktywnych zadań.'));
-  preference('visit','Dzisiejsze pomiary',visits.length);
-  const upcoming=filter==='today'?visits:planned.filter(x=>x.day>today||x.day===today&&visible('visit',visits.length));
-  for(const task of upcoming.slice(0,filter?upcoming.length:5)){
-   entry(dates,task,task.town||'Pomiar',dateLabel(task.day)+' · '+task.time);
-  }
-  if(!filter&&upcoming.length>5)dates.append(el('p','Pierwsze 5 z '+upcoming.length+'. Pozostałe terminy znajdziesz w kalendarzu.'));
-  if(!dates.childElementCount)dates.append(el('p',filter?'Brak pomiarów na dziś.':'Brak pomiarów do wyświetlenia.'));
-  controls.append(reset);
+  for(const task of visits)showMeeting(dates,task);
+  if(!dates.childElementCount)dates.append(el('p','Na dziś nie ma zaplanowanych pomiarów.'));
  }
+ function showMeeting(parent,task){
+  const at=x=>Date.parse(x.day+'T'+x.time+'Z')/60000;
+  const from=x=>at(x)-(x.buffer||0),to=x=>at(x)+(x.duration||60);
+  const overlap=planned.some(x=>x!==task&&from(x)<to(task)&&from(task)<to(x));
+  const place=[task.meeting_address,task.town].filter(Boolean).join(', ')||'Bez adresu';
+  const timing=[task.time,task.duration&&task.duration+' min'].filter(Boolean).join(' · ');
+  entry(parent,task,[place,overlap&&'Możliwa kolizja terminów'].filter(Boolean).join(' · '),[dateLabel(task.day),timing].filter(Boolean).join(' · '),task.day);
+ }
+ const upcoming=planned.filter(x=>x.day>today);
+ for(const task of upcoming.slice(0,5))showMeeting(upcomingRows,task);
+ if(!upcoming.length)upcomingRows.append(el('p','Brak dalszych zaplanowanych pomiarów.'));
+ if(upcoming.length>5)upcomingRows.append(el('p','Widoczne 5 z '+upcoming.length+' nadchodzących pomiarów.'));
  render();
  day.type='date';day.value=today;day.setAttribute('aria-label','Data kalendarza');
  range.setAttribute('aria-label','Okres kalendarza');
@@ -1191,14 +1215,9 @@ function todayPanel(box,data){
  function draw(){
   list.replaceChildren();if(!day.value)return;
   const date=new Date(day.value),start=Date.parse(day.value)-(date.getUTCDay()+6)%7*86400000;
-  const at=x=>Date.parse(x.day+'T'+x.time+'Z')/60000;
-  const from=x=>at(x)-(x.buffer||0),to=x=>at(x)+(x.duration||60);
   for(const task of planned){
    if(!(range.selectedIndex===0?task.day===day.value:range.selectedIndex===1?Date.parse(task.day)>=start&&Date.parse(task.day)<start+604800000:task.day.slice(0,7)===day.value.slice(0,7)))continue;
-   const overlap=planned.some(x=>x!==task&&from(x)<to(task)&&from(task)<to(x));
-   const nearby=task.town&&planned.some(x=>x!==task&&x.day===task.day&&x.town?.trim().toLowerCase()===task.town.trim().toLowerCase());
-   const b=button([task.day,task.time,task.town,task.duration+' min',overlap&&'Kolizja z dojazdem lub pomiarem',nearby&&'Drugi pomiar w tej miejscowości'].filter(Boolean).join(' · '),'secondary');
-   b.onclick=()=>go(task);list.append(b);
+   showMeeting(list,task);
   }
   if(!list.children.length)list.append(el('p','Brak pomiarów w tym okresie.'));
  }
