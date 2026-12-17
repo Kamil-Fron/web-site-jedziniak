@@ -51,14 +51,14 @@ export function publicSettings(v){
  return {availability,companyName,contactName,location,phone,email,serviceArea,about,facebookUrl,googleMapsUrl};
 }
 export async function readSettings(db){
- const row=await db.prepare('SELECT revision,config FROM site_settings WHERE id=1').first();
+ const row=await db.prepare("SELECT revision,json_remove(config,'$.hero') AS config FROM site_settings WHERE id=1").first();
  return row?{revision:row.revision,settings:{...defaults,...JSON.parse(row.config)}}:{revision:0,settings:{...defaults}};
 }
 export async function writeSettings(db,b){
  const checked=parse(b?.settings);
  if(!Number.isSafeInteger(b?.revision)||b.revision<0)return {error:'Odśwież ustawienia i spróbuj ponownie.',status:400};
  if(checked.error)return {...checked,status:400};
- const r=await db.prepare('INSERT INTO site_settings (id,revision,config) SELECT 1,1,? WHERE ?=0 OR EXISTS (SELECT 1 FROM site_settings WHERE id=1) ON CONFLICT(id) DO UPDATE SET revision=site_settings.revision+1,config=excluded.config WHERE site_settings.revision=? RETURNING revision')
+ const r=await db.prepare('INSERT INTO site_settings (id,revision,config) SELECT 1,1,? WHERE ?=0 OR EXISTS (SELECT 1 FROM site_settings WHERE id=1) ON CONFLICT(id) DO UPDATE SET revision=site_settings.revision+1,config=json_patch(site_settings.config,excluded.config) WHERE site_settings.revision=? RETURNING revision')
   .bind(JSON.stringify(checked.settings),b.revision,b.revision).first();
  if(!r)return {error:'Ustawienia zmieniono w innym oknie. Odśwież kartę, zanim zapiszesz ponownie.',status:409};
  return {revision:r.revision,settings:checked.settings};

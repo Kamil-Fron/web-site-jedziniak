@@ -136,21 +136,21 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  // Osoba z polecenia: trzy aktywacje od głównej, bez powrotu do galerii.
  await client.goto('/')
  assert.equal(await client.locator('#offer .offer-link').first().getAttribute('href'),'/galeria.html?kategoria=kuchnia')
- await client.locator('.hero-buttons a[href="/galeria.html"]').click()
+ await client.locator('.vm-links a[href="/galeria.html"]').click()
  await client.locator('.gallery-project-link').first().click()
  assert.equal(new URL(client.url()).pathname,path)
  const desktopNav=client.getByRole('navigation',{name:'Menu główne',exact:true})
- const mobileMenu=client.locator('.studio-header .small-nav summary')
+ const mobileMenu=client.locator('.vm-nav .vm-menu')
  const footer=client.locator('footer.viki-footer')
  const previousViewport=client.viewportSize()
  for(const width of [320,390,430,768,1366]){
   await client.setViewportSize({width,height:844})
-  const brand=client.locator('header a.brand')
+  const brand=client.locator('header a.vm-brand')
   assert.equal(await brand.getAttribute('href'),'/index.html')
   assert(await brand.isVisible())
   assert(await footer.isVisible())
   assert.equal(await footer.getByRole('link',{name:/Napisz do pracowni/}).getAttribute('href'),'/index.html#contact')
-  if(width<=760){
+  if(width<=1050){
    assert(await mobileMenu.isVisible())
    await mobileMenu.click()
    const mobileNav=client.getByRole('navigation',{name:'Menu mobilne',exact:true})
@@ -330,10 +330,10 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  assert.equal((await api.put('/api/admin/cover',{headers,data:{slot:'salon',id:selectedPhoto.id}})).status(),409)
  assert((await api.put('/api/admin/cover',{headers,data:{slot:'home',id:selectedPhoto.id}})).ok())
  await client.goto('/')
- await client.waitForSelector('.hero-photo img[src="'+selectedPhoto.src+'"]')
+ await client.waitForSelector('.vm-art img[src="'+selectedPhoto.src+'"]')
  assert.equal(await client.locator('#home-project-grid a').count(),1)
  assert.equal(await client.locator('#home-project-grid a').getAttribute('href'),path)
- assert.equal(await client.locator('.hero-photo figcaption a').getAttribute('href'),path)
+ assert.equal(await client.locator('.vm-origin').getAttribute('href'),path)
  assert(await client.isHidden('#testimonials'))
  const reviews='/api/admin/testimonials'
  const review={author:'QA',quote:'Test lokalny bez publikacji zewnętrznej',rating:5,source:'Test',day:'2026-01-02',featured:true,original:'https://example.invalid/',projectSlug:selectedPhoto.project.slug,published:true}

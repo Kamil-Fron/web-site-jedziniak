@@ -1,3 +1,11 @@
+## Pierwszy ekran strony · Immersive Premium
+
+W panelu otwórz **Ustawienia → Pierwszy ekran strony · zdjęcia i tekst**. Domyślne trzy ujęcia to wizualizacje AI. Jeśli lista jest pełna, wybierz „Usuń z pokazu”, potem zdjęcie z publicznej galerii albo plik z telefonu. Plik dodany tutaj pojawi się tylko na pierwszym ekranie. Podaj opis zdjęcia. Nie dodawaj prywatnych materiałów klientów.
+
+Ustaw kolejność i wskaż kadr początkowy. Rozwiń „Kadrowanie”, dopasuj powiększenie i położenie dla telefonu i komputera. Sprawdź oba podglądy. Na telefonie krótki nagłówek zastępuje dłuższy opis. Pokaz domyślnie działa ręcznie. Dla kilku zdjęć możesz ustawić 5–60 sekund. Ustawienie ograniczenia ruchu na urządzeniu wyłącza automatyczny start.
+
+„Zapisz pierwszy ekran” zatwierdza tekst i zdjęcia razem. „Wczytaj zapisane” odrzuca poprawki. „Przywróć wzór 03” wczytuje domyślne kadry i tekst do edytora. Żeby je opublikować na TEST, zapisz. Skrót okładki w Realizacjach nadal działa. Po zatwierdzeniu pokazu jego kolejność zastępuje ten skrót.
+
 # VikiMeble · instrukcja dla Piotra
 
 To lokalna wersja testowa. Wpisuj dane próbne. Nie publikuj postów i nie rozdawaj jeszcze kodów QR. Wersja internetowa nie została zmieniona.

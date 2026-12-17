@@ -1,3 +1,9 @@
+## Zatwierdzony kierunek wizualny · 17.12.2026
+
+Właściciel wybrał **03 — Immersive Premium**. Wzorzec to /design/hero-03. Na TEST V2 strona główna korzysta z tego samego szablonu, typografii, stylów i sterowania. Zachowuj układ, proporcje, wersję mobilną oraz wszystkie trzy demonstracje do końca przebudowy. Kolejne sekcje wymagają odrębnego projektu. Nie publikuj wizualizacji AI jako prac wykonanych przez pracownię.
+
+TEST V2 · Edytor i odczyt publiczny korzystają z site_settings.config.hero, public_photos, page_covers i photo_bytes. Bez migracji. Zapis prezentacji ma oddzielną wersję i transakcję. Kopie tylko do pokazu są dostępne wyłącznie w aktualnej konfiguracji. Wycofane bajty pozostają w bazie do decyzji o retencji. Zwykła edycja danych firmy zachowuje prezentację. Przy powrocie do starszego Workera zachowaj prywatny eksport D1 i wstrzymaj zapisy ustawień starszym kodem. Następny krok to kontrola na fizycznym iPhonie.
+
 > TEST V2 · 17.12.2026 · [Odbiór, testy, integracje i następne kroki](ODBIOR_V2.md). Publiczny podgląd bez Basic, noindex, panel i prywatne załączniki za logowaniem. Poniższe wpisy o wymaganym Basic i wcześniejszych wersjach mają charakter historyczny. Pozostałe ograniczenia bezpieczeństwa obowiązują.
 
 # Postęp i miejsce wznowienia

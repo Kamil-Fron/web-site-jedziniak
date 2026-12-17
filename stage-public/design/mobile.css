@@ -31,6 +31,7 @@
  .vm-1 .vm-art img{object-position:55% center}
  .vm-art:after{background:linear-gradient(#110b07d6,transparent 26%,#110b0700 43%,#211b14e0 78%,#211b14)}
  .vm-3 .vm-art img{object-position:42% center}
+ .vm-3 .vm-art picture[style] img{object-position:var(--mx,42%) var(--my,50%);transform-origin:var(--mx,42%) var(--my,50%);transform:scale(var(--mz,1))}
  .vm .vm-foot>a{display:none}
  .vm-foot>span{font-size:9px;letter-spacing:.08em}
  .vm-counter{margin:0;gap:8px;font-size:12px}
@@ -61,3 +62,5 @@
 @media(prefers-reduced-motion:reduce){
  .vm :is(.vm-nav,.vm-hero,#vm-dialog),.vm :is(.vm-nav,.vm-hero,#vm-dialog) *,.vm :is(.vm-nav,.vm-hero) *:after{animation:none!important;transition:none!important}
 }
+
+@media(max-width:370px){.vm-3 .vm-control:has([data-play]) img{width:50px}}

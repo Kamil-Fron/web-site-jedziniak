@@ -111,3 +111,12 @@ html:has(#vm-dialog[open]){overflow:hidden}
 .vm-book p{margin:.5em 0 2em}
 .vm-book strong{gap:18px;margin-top:auto}
 .vm-book main>p{margin-top:5vh;font-size:13px}
+
+.vm-inner .vm-nav{background:var(--cream);color:var(--pine);border-color:#19372d38}
+body.vm-inner{padding-top:calc(var(--bar) + env(safe-area-inset-top))}
+.vm-inner .stage-note{position:static}
+.vm-3 .vm-art picture[style] img{object-position:var(--x,70%) var(--y,50%);transform-origin:var(--x,70%) var(--y,50%);transform:scale(var(--z,1))}
+.vm .vm-copy{min-width:0;overflow-wrap:anywhere}
+.vm .vm-hero .vm-origin:not([hidden]){display:block;text-decoration:underline}
+.vm-3 .vm-control [data-play]{width:44px}
+@media print{.vm-inner .vm-nav{display:none}body.vm-inner{padding:0}}

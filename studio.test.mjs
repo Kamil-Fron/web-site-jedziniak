@@ -24,10 +24,10 @@ test('Jawny przełącznik TEST udostępnia stronę, ale nie panel, załączniki 
  const call=(path,patch={},opts={})=>worker.fetch(new Request('https://example.invalid'+path,opts),{...env,...patch})
  assert.equal((await call('/')).status,401)
  assert.equal((await call('/',{STAGE_MODE:'unknown',VIKI_PUBLIC_PREVIEW:'true'})).status,401)
- const publicTest={VIKI_PUBLIC_PREVIEW:'true',PREVIEW_PASSWORD:undefined}
+ const publicTest={VIKI_PUBLIC_PREVIEW:'true',PREVIEW_PASSWORD:undefined,DB:{prepare:()=>({first:async()=>null})},ASSETS:{fetch:async r=>new Response(readFileSync('stage-public'+new URL(r.url).pathname))}}
  const home=await call('/',publicTest)
  assert.equal(home.status,200)
- assert.equal(await home.text(),'/index.html')
+ assert.match(await home.text(),/vm-hero/)
  assert.match(home.headers.get('x-robots-tag'),/noindex/)
  assert.doesNotMatch(home.headers.get('www-authenticate')||'',/Basic/)
  assert.equal((await call('/',{...publicTest,ADMIN_PASSWORD:undefined})).status,503)
@@ -37,7 +37,7 @@ test('Jawny przełącznik TEST udostępnia stronę, ale nie panel, załączniki 
   assert.equal(denied.headers.get('location'),'/login')
  }
  assert.equal((await call('/login',publicTest)).status,200)
- for(const path of ['/api/session/keep-alive','/api/admin/library','/api/admin/inquiries-v2','/api/admin/inquiries-v2/file/synthetic/synthetic','/api/admin/studio','/api/admin/assistant']){
+ for(const path of ['/api/session/keep-alive','/api/admin/hero','/api/admin/library','/api/admin/inquiries-v2','/api/admin/inquiries-v2/file/synthetic/synthetic','/api/admin/studio','/api/admin/assistant']){
   assert.equal((await call(path,publicTest)).status,401,path)
  }
 })

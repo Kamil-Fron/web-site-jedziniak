@@ -17,31 +17,37 @@
   if(details)details.open=true
  })
 
- const hero=document.querySelector('.vm-hero'),art=hero.querySelector('.vm-art')
+ if(location.hash==='#zaplanuj'){
+  const details=document.querySelector('#inquiry-details')
+  if(details){details.open=true;document.querySelector('#contact').scrollIntoView()}
+ }
+ const hero=document.querySelector('.vm-hero'),art=hero?.querySelector('.vm-art')
+ if(!hero)return
  const slides=[art.querySelector('picture'),...art.querySelector('template').content.children]
  const play=hero.querySelector('[data-play]'),thumbs=hero.querySelectorAll('[data-index]')
  const message=hero.querySelector('.vm-msg'),motion=matchMedia('(prefers-reduced-motion: reduce)')
- let index=0,loading=false,timer,visible=true,paused=motion.matches,hover=false
+ let index=Number(hero.dataset.start||0),loading=false,timer,visible=true,paused=motion.matches,hover=false
+ if(index)slides.splice(index,0,slides.shift())
  function schedule(){
   clearTimeout(timer)
   if(!play)return
   hero.classList.toggle('paused',paused)
   play.setAttribute('aria-label',paused?'Włącz pokaz':'Zatrzymaj pokaz')
-  if(!paused&&visible&&!document.hidden&&!hover&&!dialog.open&&!loading)timer=setTimeout(()=>move(index+1,false),8000)
+  if(!paused&&visible&&!document.hidden&&!hover&&!dialog.open&&!loading)timer=setTimeout(()=>move(index+1,false),Number(hero.dataset.delay||8)*1000)
  }
  function failed(){
   message.textContent='Nie udało się wczytać kadru. Wybierz inny.'
   paused=true
   schedule()
  }
- const first=slides[0].querySelector('img')
+ const first=slides[index].querySelector('img')
  first.onerror=()=>{first.hidden=true;failed()}
  if(first.complete&&!first.naturalWidth)first.onerror()
  async function move(to,manual=true){
   if(manual)paused=true
   schedule()
   const next=(to+slides.length)%slides.length
-  if(loading||next===index)return
+  if(slides.length===1||loading||next===index)return
   loading=true
   clearTimeout(timer)
   const target=slides[next].cloneNode(true)
@@ -50,6 +56,7 @@
   target.style.visibility='hidden'
   art.append(target)
   const img=target.querySelector('img')
+  img.hidden=false
   try{
    await img.decode()
    const old=art.querySelector('picture')
@@ -58,6 +65,8 @@
    old.setAttribute('aria-hidden','true')
    message.textContent=''
    index=next
+   const link=hero.querySelector('.vm-origin')
+   if(link){link.hidden=!target.dataset.slug;if(!link.hidden)link.href='/realizacje/'+target.dataset.slug}
    const counter=hero.querySelector('.vm-counter b')
    if(counter)counter.textContent='0'+(index+1)
    hero.style.setProperty('--step',(index+1)*100/3+'%')

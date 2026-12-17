@@ -15,18 +15,34 @@ const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${link
 <nav>${links}<a href="#process">Jak pracujemy</a>${plan}</nav></dialog>`
 const css='<link rel="preload" href="/design/cg3.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design/type.css"><link rel="stylesheet" href="/design/hero.css"><link rel="stylesheet" href="/design/mobile.css">'
 const pic=(i)=>`<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
-function hero(n){
- return `<section class="vm-hero" aria-label="Inspiracje kuchenne" aria-roledescription="karuzela">
- <div class="vm-art">${pic(1)}<template>${pic(2)}${pic(3)}</template></div>
+const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function frame(slide,first){
+ if(!slide)return ''
+ const [x,y,z,mx,my,mz]=slide.crop
+ const style='--x:'+x+'%;--y:'+y+'%;--z:'+z/100+';--mx:'+mx+'%;--my:'+my+'%;--mz:'+mz/100
+ if(slide.demo)return pic(slide.demo).replace('<picture>',slide.crop.join(',')==='70,50,100,42,50,100'?'<picture>':'<picture style="'+style+'">')
+   .replace('fetchpriority="high"','').replace('<img ',first?'<img fetchpriority="high" ':'<img ')
+ const mobile=slide.mobile?'<source media="(max-width:760px) and (orientation:portrait)" srcset="'+escape(slide.mobile)+'">':''
+ return '<picture data-slug="'+escape(slide.slug||'')+'" style="'+style+'">'+mobile+'<img src="'+escape(slide.src)+'" alt="'+escape(slide.alt)+'" '+(first?'fetchpriority="high"':'')+'></picture>'
+}
+export function hero(n,state){
+ const items=state?.slides
+ const first=items?.[state.start]
+ const start=state?.start||0
+ const art=items?frame(first,true)+'<template>'+items.filter((_,i)=>i!==start).map(s=>frame(s,false)).join('')+'</template>':pic(1)+'<template>'+pic(2)+pic(3)+'</template>'
+ const badge=items?.some(s=>s.demo)?'TEST · Inspiracje AI':'Wersja testowa'
+ const playing=n===1||(state?.auto&&items.length>1)
+ return `<section data-start="${start}" data-delay="${state?.seconds||8}" class="vm-hero" aria-label="Inspiracje kuchenne" aria-roledescription="karuzela">
+ <div class="vm-art">${art}</div>
  <div class="vm-copy"><div class="vm-over">Pracownia stolarska · Głobikowa</div>
- <h1>Meble, z którymi <em>dobrze się mieszka.</em></h1>
- <p>Projektujemy i wykonujemy meble na wymiar, dopasowane do Twojego wnętrza i codziennych potrzeb.</p>
+ <h1>${escape(state?.title??"Meble, z którymi")} <em>${escape(state?.accent??"dobrze się mieszka.")}</em></h1>
+ <p>${escape(state?.description??"Projektujemy i wykonujemy meble na wymiar, dopasowane do Twojego wnętrza i codziennych potrzeb.")}</p>
  <div class="vm-links"><a href="/galeria.html">Zobacz realizacje ${arrow}</a><a href="#contact">Porozmawiajmy</a></div></div>
- <div class="vm-foot"><span>TEST · Inspiracje AI</span>
+ <div class="vm-foot"><span aria-label="Wersja testowa VikiMeble">${items?badge:"TEST · Inspiracje AI"}${items?.some(s=>s.slug)?'<a class="vm-origin" '+(state.coverSlug?'href="/realizacje/'+escape(state.coverSlug)+'"':'hidden')+'>Zobacz projekt</a>':''}</span>
  <div class="vm-control" role="group" aria-label="Wybór kadru">
- ${n===3?[1,2,3].map(i=>`<button data-index="${i}" aria-label="Kadr ${i}" aria-pressed="${i===1}"><img width="88" height="54" src="/design/${i}-160.webp" alt=""></button>`).join(''):`<div class="vm-counter"><b>01</b><i></i>03</div>
+ ${n===3?(items?.length===1?[]:[1,2,3].slice(0,items?.length??3)).map(i=>`<button data-index="${i}" aria-label="Kadr ${i}" aria-pressed="${i===start+1}"><img width="88" height="54" src="${escape(items?.[i-1]?.thumb||"/design/"+(items?.[i-1]?.demo||i)+"-160.webp")}" alt=""></button>`).join(''):`<div class="vm-counter"><b>01</b><i></i>03</div>
  <button data-prev aria-label="Poprzedni kadr">${arrow}</button><button data-next aria-label="Następny kadr">${arrow}</button>`}
- ${n===1?`<button data-play aria-label="Zatrzymaj pokaz">${svg('M8 5v14M16 5v14')}${svg('M6 4v16l13-8Z')}</button>`:''}</div>
+ ${playing?`<button data-play aria-label="Zatrzymaj pokaz">${svg('M8 5v14M16 5v14')}${svg('M6 4v16l13-8Z')}</button>`:''}</div>
  <a href="#offer" aria-label="Przejdź do oferty">${svg('M12 2v20M5 15l7 7 7-7')}</a></div>
  <span class="vm-msg" role="status"></span></section>`
 }
@@ -34,7 +50,7 @@ const compare=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta 
 <body class="vm-book">${brand}<main><h1>Jedna pracownia, <em>trzy spojrzenia.</em></h1>
 <div>${editions.map(([name,desc],i)=>`<a href="/design/hero-0${i+1}"><img src="/design/preview-${i+1}.webp" width="800" height="500" alt=""><small>0${i+1}</small><h2>${name}</h2><p>${desc}</p><strong>Otwórz wariant ${arrow}</strong></a>`).join('')}</div>
 <p>TEST V2 · Wizualizacje AI przedstawiają inspiracje. Nie są realizacjami pracowni.</p></main></body></html>`
-export async function designPage(env,req,path){
+export async function designPage(env,req,path,state){
  let html=compare
  if(path!=='/design'){
   const n=Number(path.at(-1))
@@ -47,7 +63,26 @@ export async function designPage(env,req,path){
     .replace('<title>',`<title>${editions[n-1][0]} · `)
     .replace('</head>',`${css}<script src="/design/hero.js" defer></script></head>`)
     .replace('studio home-page',`studio home-page vm vm-${n}`)
-  html=head+'<a class="skip-main" href="#main">Przejdź do treści</a>'+nav+'<main id="main">'+hero(n)+source.slice(end)
+  html=head+'<a class="skip-main" href="#main">Przejdź do treści</a>'+nav+'<main id="main">'+hero(n,state)+source.slice(end)
  }
  return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'}})
+}
+
+const innerNav=nav.replaceAll(plan,plan.replace('#contact','/index.html#zaplanuj'))
+ .replaceAll('href="#','href="/index.html#').replace('<nav>','<nav aria-label="Menu mobilne">')
+ .replace('class="vm-brand" href="/"','class="vm-brand" href="/index.html"')
+const assets=css+'<script src="/design/hero.js" defer></script>'
+export function preview(state){
+ return '<!doctype html><html lang="pl"><head><meta charset="utf-8"><link rel="stylesheet" href="/css/studio.css">'+assets+'</head><body class="studio home-page vm vm-3">'+nav+'<main>'+hero(3,state)+'</main></body></html>'
+}
+export async function withNavigation(response){
+ if(!response.ok||!response.body)return response
+ let page=await response.text()
+ const header=/<header class="studio-header">[\s\S]*?<\/header>/
+ page=page.replace(/(?:<\/head>\s*)?<body class="studio/,assets+'</head><body class="studio vm vm-inner')
+ if(header.test(page))page=page.replace(header,innerNav)
+ else page=page.replace('<main ',innerNav+'<main ')
+ const headers=new Headers(response.headers)
+ for(const key of ['content-length','content-encoding','etag','last-modified'])headers.delete(key)
+ return new Response(page,{headers})
 }

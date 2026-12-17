@@ -1,6 +1,6 @@
 (async()=>{
  const q=s=>document.querySelector(s),url=location.origin+'/wizytowka.html';
- const add=(text,href,parent=q('nav'))=>{
+ const add=(text,href,parent=q('.v-card nav'))=>{
   const a=document.createElement('a');a.textContent=text;a.href=href;parent.append(a);return a;
  };
  try{

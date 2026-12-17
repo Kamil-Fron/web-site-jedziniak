@@ -1,4 +1,5 @@
-import {designPage} from './design.mjs';
+import {readHero,editHero,heroImage} from './hero-settings.mjs';
+import {designPage,withNavigation} from './design.mjs';
 import {retryDelivery,saveWork,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
 import {warsawDay,readSettings,writeSettings,publicSettings} from './site-settings.mjs';
@@ -83,7 +84,28 @@ async function handle(req,env){
  const isAdmin=async()=>!!sessionId&&!!await db.prepare('SELECT id FROM sessions WHERE id=? AND expires>?').bind(sessionId,now()).first();
  const deny=()=>fail('Zaloguj się do panelu.',401);
 
- if(['GET','HEAD'].includes(m)&&(p.startsWith('/realizacje/')||p==='/sitemap.xml'||p==='/robots.txt'))return portfolio(env,u,m==='HEAD');
+ if(['GET','HEAD'].includes(m)&&(p.startsWith('/realizacje/')||p==='/sitemap.xml'||p==='/robots.txt')){
+  const result=await portfolio(env,u,m==='HEAD');
+  return env.STAGE_MODE==='test'&&p.startsWith('/realizacje/')?withNavigation(result):result;
+ }
+ if(env.STAGE_MODE==='test'){
+  if(p==='/api/admin/hero'){
+   if(!await isAdmin())return deny();
+   if(!['GET','POST','PUT'].includes(m))return fail('Niedozwolona metoda.',405);
+   if(m!=='GET'&&!await cap(env,req,'hero',60,900))return fail('Odczekaj chwilę przed kolejną zmianą.',429);
+   return editHero(req,db,imageType);
+  }
+  if(m==='GET'||m==='HEAD'){
+   if(p.startsWith('/hero-image/'))return heroImage(db,p.slice(12),u.searchParams.get('small')==='1'?'.small':u.searchParams.get('mobile')==='1'?'.mobile':'',m==='HEAD');
+   if(p==='/'||p==='/index.html'){
+    const state=await readHero(db);
+    return designPage(env,req,'/design/hero-03',state.version||state.cover?state:undefined);
+   }
+   if(/^\/(galeria|kuchnia|sypialnia|salon|lazienka|inne|wizytowka)\.html$/.test(p)){
+    return withNavigation(await env.ASSETS.fetch(new Request(new URL(p,u),{method:m})));
+   }
+  }
+ }
  if(p==='/api/login' && m==='POST'){
    if(!await cap(env,req,'login',8,900))return fail('Spróbuj później.',429);
    let b;try{b=await body(req,3000)}catch{return fail('Nieprawidłowe dane.',400)}

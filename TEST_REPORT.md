@@ -1,3 +1,9 @@
+## Immersive Premium · 17.12.2026
+
+Porównanie Chrome bez ruchu, te same kadry i szerokości od 320 do 2560 px. 9 z 10 par zrzutów identycznych. Przy 2560 × 1440 różniło się 225 pikseli z 3 686 400, maksymalnie o 2 na kanał. Wzorzec i strona główna bez nadpisanych ustawień korzystają z tej samej funkcji. Sprawdzono nawigację na pięciu kategoriach, w galerii, wizytówce i dokumencie projektu przy 320, 393 i 1366 px, w tym Escape i powrót fokusu. Naprawiono brak stylów w dokumencie projektu i fałszywy błąd po wskazaniu drugiego kadru jako początkowego.
+
+qa-hero.mjs w check-local.mjs używa lokalnej bazy i syntetycznych zdjęć. Weryfikuje brak uprawnień, oba podglądy, zmianę kolejności, kadry, edycję, zapis, kolizję wersji, niezależność ustawień, dostęp do plików po przywróceniu wzoru i obsługę rotacji. Przeglądarka na komputerze nie zastępuje testu Safari na iPhonie.
+
 > TEST V2 · 17.12.2026 · [Odbiór, testy, integracje i następne kroki](ODBIOR_V2.md). Publiczny podgląd bez Basic, noindex, panel i prywatne załączniki za logowaniem. Poniższe wpisy o wymaganym Basic i wcześniejszych wersjach mają charakter historyczny. Pozostałe ograniczenia bezpieczeństwa obowiązują.
 
 # Rejestr prób
