@@ -115,3 +115,10 @@
  .home-project-card img{height:100%;max-height:154px}
  .home-project-card>div{padding:.65rem .75rem}
 }
+
+/* Nagłówek strony głównej ma dłuższy przycisk: tablet używa menu bez ściskania linków. */
+@media (min-width:761px) and (max-width:920px){
+ .home-page .studio-nav{grid-template-columns:minmax(0,1fr) auto auto;gap:12px}
+ .home-page .studio-nav .full-nav{display:none}
+ .home-page .studio-nav .small-nav{display:block}
+}
