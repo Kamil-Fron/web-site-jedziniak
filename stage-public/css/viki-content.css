@@ -79,3 +79,39 @@
 .studio .brand-home{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .studio.portfolio .inside-gallery{min-height:80vh}
 .studio.portfolio #gallery-all h2{font-size:clamp(1.45rem,2.4vw,2rem);margin:.8rem 0}
+
+/* Lekka lista kategorii oraz jednokrokowy wybór kontaktu na małym ekranie. */
+.studio .viki-form .viki-callback{display:flex;align-items:center;gap:.65rem;min-height:44px;font-weight:600;cursor:pointer}
+.studio .viki-form .viki-callback input[type=checkbox]{width:21px;height:21px;min-height:21px;flex:none;margin:0;padding:0;accent-color:#214634}
+.studio .viki-call:not([hidden]){display:inline-flex;align-items:center;min-height:44px;margin-top:.85rem}
+@media(max-width:620px){
+ .home-page #offer .section-top{margin-bottom:18px;gap:8px}
+ .home-page #offer .studio-grid{grid-template-columns:1fr;gap:9px}
+ .home-page #offer .offer-link{display:grid;grid-template-columns:clamp(82px,26vw,115px) minmax(0,1fr);align-items:stretch;position:relative}
+ .home-page #offer .offer-link::after{content:'›' / '';position:absolute;inset-inline-end:.8rem;top:50%;transform:translateY(-50%);font-size:1.55rem;color:var(--green)}
+ .home-page #offer .category-card__media{aspect-ratio:auto;height:92px;grid-template-columns:minmax(0,1fr)}
+ .home-page #offer .category-card__media img:not(:first-child){display:none}
+ .home-page #offer .offer-copy{display:grid;align-content:center;padding:.65rem 2rem .65rem .75rem;min-width:0}
+ .home-page #offer .offer-copy h3{line-height:1.15;font-size:clamp(1.05rem,4.2vw,1.3rem)}
+ .home-page #offer .offer-copy :is(p,.count,.text-link){display:none}
+ .home-page #offer .portfolio-card{padding:.45rem .7rem}
+ .home-page #offer .portfolio-card :is(h3,p){display:none}
+ .home-page #offer .portfolio-card a{min-height:44px;display:inline-flex;align-items:center;background:transparent}
+}
+
+.home-projects .section-top{align-items:center}
+.home-project-grid,.home-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+.home-project-card{display:block;color:inherit;text-decoration:none;background:var(--white);border:1px solid var(--line);min-width:0}
+.home-project-card img{display:block;aspect-ratio:8/5;width:100%;height:auto;object-fit:cover}
+.home-project-card>div{padding:14px 16px}
+.home-project-card p{color:var(--sub);margin:.3rem 0 0}
+.home-project-card:hover .text-link{text-decoration:underline}
+.home-review-grid .testimonial-card{width:auto;min-width:0;max-width:none;overflow-wrap:anywhere}
+.home-review-more summary{cursor:pointer;min-height:44px;padding:.65rem 0;margin-top:.5rem;color:var(--green)}
+.studio .hero-area,.studio .viki-next-step{color:var(--sub);font-size:.92rem;margin-top:.75rem}
+@media(min-width:761px){.home-project-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .home-project-card{display:grid;grid-template-columns:clamp(90px,31vw,125px) minmax(0,1fr)}
+ .home-project-card img{height:100%;max-height:154px}
+ .home-project-card>div{padding:.65rem .75rem}
+}

@@ -635,6 +635,9 @@ function editor(item){
  advanced.append(el('summary','Opis i szczegóły'));
  const featured=el('input'),pick=el('label','Wyróżnij na wizytówce','check');
  featured.type='checkbox';featured.checked=!!p.featured;pick.prepend(featured);advanced.append(pick);
+ const featuredHome=el('input'),homePick=el('label','Pokaż na stronie głównej','check');
+ featuredHome.type='checkbox';featuredHome.checked=!!p.featuredHome;homePick.prepend(featuredHome);
+ advanced.append(homePick,el('p','Na głównej widać do trzech zaznaczonych realizacji, tylko opublikowanych.','hint'));
  for(const [key,label,max] of [['summary','Krótki opis',240],['description','Pełny opis',2000],['town','Miejscowość',80],['year','Rok',4],['colors','Kolory',160],['style','Styl',120],['layout','Układ',160],['materials','Materiały',300],['accessories','Akcesoria',300],['fronts','Fronty',160],['top','Blat',160],['tags','Tagi',200],['seoTitle','Tytuł SEO',80],['seoDescription','Opis SEO',180]]){
   const l=field(key,label,max>200?'textarea':'text',p[key]||'',max);
   l.lastChild.required=false;advanced.append(l);
@@ -715,7 +718,7 @@ function editor(item){
  f.onsubmit=async e=>{
   e.preventDefault();save.disabled=true;
   try{
-   await send('/api/admin/projects','POST',{...Object.fromEntries(new FormData(f)),category:item.category,id:p.id,revision:p.revision,remove,points:points.filter(x=>selected.some(a=>a.id===x.photo)),compare:compare.selectedIndex?{label:compare.value,left:Number(left.value),right:Number(right.value)}:null,featured:featured.checked,published:published.checked,ids:selected.map(x=>x.id)});
+   await send('/api/admin/projects','POST',{...Object.fromEntries(new FormData(f)),category:item.category,id:p.id,revision:p.revision,remove,points:points.filter(x=>selected.some(a=>a.id===x.photo)),compare:compare.selectedIndex?{label:compare.value,left:Number(left.value),right:Number(right.value)}:null,featured:featured.checked,featuredHome:featuredHome.checked,published:published.checked,ids:selected.map(x=>x.id)});
    dlg.close();await loadGallery();flash('Zapisano realizację.');
   }catch(err){if(dlg.open)note.textContent=err.message;else flash('Zapisano. Odśwież panel.',true)}
   finally{save.disabled=false}

@@ -176,80 +176,12 @@ if (contactForm) {
       const r=await fetch('/api/v2/inquiry',{method:'POST',body:payload});
       const out=await r.json();
       if(!r.ok||!out.ok){status.textContent=out.error||'Nie udało się zapisać zgłoszenia.';return}
-      status.textContent='Dziękujemy. Zgłoszenie zostało zapisane.';
+      status.textContent='Dziękujemy. Zapytanie zostało zapisane. Wybrany kontakt: '+(payload.get('preference')==='phone'?'telefon.':'e-mail.');
       contactForm.reset();prepare(null);syncMode();
     }catch{status.textContent='Brak potwierdzenia zapisu. Dane zostały w formularzu. Spróbuj wysłać ponownie.'}
     finally{btn.disabled=false}
   });
 }
-const testimonialsState = {
-  items: [],
-  currentIndex: 0,
-  perView: 1,
-  cardWidth: 0,
-  gap: 0
-};
-
-const testimonialsTrack = document.querySelector('.testimonials-track');
-const testimonialsViewport = document.querySelector('.testimonials-viewport');
-const prevButton = document.querySelector('.testimonials-control--prev');
-const nextButton = document.querySelector('.testimonials-control--next');
-const testimonialsEmpty = document.querySelector('.testimonials-empty');
-let resizeTimer = null;
-
-function determinePerView() {
-  const width = window.innerWidth;
-  if (width >= 1024) return 3;
-  if (width >= 768) return 2;
-  return 1;
-}
-
-function syncPerView() {
-  const next = determinePerView();
-  if (next !== testimonialsState.perView) {
-    testimonialsState.perView = next;
-    const maxIndex = Math.max(0, testimonialsState.items.length - next);
-    testimonialsState.currentIndex = Math.min(testimonialsState.currentIndex, maxIndex);
-  }
-}
-
-function syncTrackDimensions() {
-  if (!testimonialsTrack || !testimonialsViewport) return;
-  const styles = getComputedStyle(testimonialsTrack);
-  const gapValue = parseFloat(styles.columnGap || styles.gap || '0');
-  const targetColumns = Math.max(1, testimonialsState.perView);
-  const visibleColumns = testimonialsState.items.length
-    ? Math.min(targetColumns, testimonialsState.items.length)
-    : targetColumns;
-  const viewportWidth = testimonialsViewport.clientWidth;
-  const baseColumns = Math.max(1, visibleColumns);
-  const cardWidth = Math.max(0, (viewportWidth - gapValue * (baseColumns - 1)) / baseColumns);
-  testimonialsState.cardWidth = cardWidth;
-  testimonialsState.gap = gapValue;
-  testimonialsTrack.querySelectorAll('.testimonial-card').forEach(card => {
-    card.style.width = `${cardWidth}px`;
-    card.style.maxWidth = `${cardWidth}px`;
-    card.style.minWidth = `${cardWidth}px`;
-  });
-}
-
-function updateCarouselControls() {
-  const maxIndex = Math.max(0, testimonialsState.items.length - testimonialsState.perView);
-  if (prevButton) {
-    prevButton.disabled = testimonialsState.currentIndex <= 0;prevButton.hidden=maxIndex===0;
-  }
-  if (nextButton) {
-    nextButton.disabled = testimonialsState.currentIndex >= maxIndex;nextButton.hidden=maxIndex===0;
-  }
-}
-
-function updateCarouselPosition() {
-  if (!testimonialsTrack) return;
-  const offset = testimonialsState.currentIndex * (testimonialsState.cardWidth + testimonialsState.gap);
-  testimonialsTrack.style.transform = `translateX(-${offset}px)`;
-  updateCarouselControls();
-}
-
 function createTestimonialCard(testimonial) {
   const card = document.createElement('article');
   card.className = 'testimonial-card';
@@ -288,118 +220,21 @@ function createTestimonialCard(testimonial) {
   return card;
 }
 
-function renderTestimonials(items) {
-  if (!testimonialsTrack) return;
-  testimonialsTrack.innerHTML = '';
 
-  const validItems = Array.isArray(items) ? items : [];
-  testimonialsState.items = validItems;
-  testimonialsState.currentIndex = 0;
-
-  if (document.body.classList.contains("studio")) document.getElementById("testimonials").hidden = !validItems.length;
-  if (validItems.length === 0) {
-    if (testimonialsEmpty) testimonialsEmpty.hidden = false;
-    updateCarouselControls();
-    return;
-  }
-
-  if (testimonialsEmpty) testimonialsEmpty.hidden = true;
-
-  const fragment = document.createDocumentFragment();
-  validItems.forEach(item => fragment.appendChild(createTestimonialCard(item)));
-  testimonialsTrack.appendChild(fragment);
-
-  syncPerView();
-  syncTrackDimensions();
-  updateCarouselPosition();
+async function loadTestimonials(){
+ const section=document.getElementById('testimonials'),top=document.getElementById('home-reviews'),more=document.getElementById('home-reviews-more');
+ if(!section||!top||!more)return;
+ try{
+  const res=await fetch('/api/testimonials');
+  if(!res.ok)return;
+  const items=await res.json();
+  if(!Array.isArray(items)||!items.length)return;
+  top.replaceChildren(...items.slice(0,2).map(createTestimonialCard));
+  more.querySelector('.home-review-grid').replaceChildren(...items.slice(2).map(createTestimonialCard));
+  more.hidden=items.length<=2;
+  section.hidden=false;
+ }catch{/* Nie pokazuj pustego bloku ani zastępczych opinii. */}
 }
-
-function handleResize() {
-  syncPerView();
-  syncTrackDimensions();
-  updateCarouselPosition();
-}
-
-if (prevButton) {
-  prevButton.addEventListener('click', () => {
-    testimonialsState.currentIndex = Math.max(0, testimonialsState.currentIndex - testimonialsState.perView);
-    updateCarouselPosition();
-  });
-}
-
-if (nextButton) {
-  nextButton.addEventListener('click', () => {
-    const maxIndex = Math.max(0, testimonialsState.items.length - testimonialsState.perView);
-    testimonialsState.currentIndex = Math.min(maxIndex, testimonialsState.currentIndex + testimonialsState.perView);
-    updateCarouselPosition();
-  });
-}
-
-window.addEventListener('resize', () => {
-  if (resizeTimer) window.clearTimeout(resizeTimer);
-  resizeTimer = window.setTimeout(handleResize, 150);
-});
-
-function injectReviewSchema(testimonials) {
-  const existing = document.getElementById('reviews-schema');
-  if (existing) existing.remove();
-  if (!Array.isArray(testimonials) || testimonials.length === 0) return;
-
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    itemReviewed: {
-      '@type': 'Organization',
-      name: 'Vikimeble'
-    },
-    itemListElement: testimonials.map((testimonial, index) => {
-      const review = {
-        '@type': 'Review',
-        author: {
-          '@type': 'Person',
-          name: testimonial.author || 'Klient Vikimeble'
-        },
-        reviewBody: testimonial.quote || ''
-      };
-      if (testimonial.rating) {
-        review.reviewRating = {
-          '@type': 'Rating',
-          ratingValue: Number(testimonial.rating),
-          bestRating: 5,
-          worstRating: 1
-        };
-      }
-      return {
-        '@type': 'ListItem',
-        position: index + 1,
-        item: review
-      };
-    })
-  };
-
-  const script = document.createElement('script');
-  script.type = 'application/ld+json';
-  script.id = 'reviews-schema';
-  script.textContent = JSON.stringify(schema);
-  document.head.appendChild(script);
-}
-
-async function loadTestimonials() {
-  if (!testimonialsTrack) return;
-  try {
-    const res = await fetch('/api/testimonials', { cache: 'no-store' });
-    if (!res.ok) throw new Error(`Status ${res.status}`);
-    const testimonials = await res.json();
-    const section = document.getElementById("testimonials");
-    if (section && section.classList.contains("studio-reviews")) section.hidden = !Array.isArray(testimonials) || !testimonials.length;
-    renderTestimonials(testimonials);
-    if (!document.body.classList.contains("studio")) injectReviewSchema(testimonials);
-  } catch (error) {
-    console.error('Nie udało się pobrać opinii', error);
-    renderTestimonials([]);
-  }
-}
-
 loadTestimonials();
 
 const yearPlaceholder = document.getElementById('year');
@@ -411,15 +246,18 @@ if (yearPlaceholder) {
 
 function setupContact(form,fields,sync){
  const {phone,email,preference,photos,kind,category}=form.elements;
+ const callback=form.querySelector('#contact-callback');
  let requestId=crypto.randomUUID();
  function contact(){
-  phone.required=preference.value==='phone';
-  email.required=!phone.required;
-  phone.parentElement.firstChild.textContent=phone.required?'Telefon (wymagany)':'Telefon (opcjonalnie)';
-  email.parentElement.firstChild.textContent=email.required?'Adres e-mail (wymagany)':'Adres e-mail (opcjonalnie)';
+  const byPhone=callback.checked;
+  preference.value=byPhone?'phone':'email';
+  phone.required=byPhone;
+  phone.parentElement.hidden=phone.disabled=!byPhone;
+  email.required=!byPhone;
+  email.parentElement.hidden=email.disabled=byPhone;
  }
- phone.addEventListener('invalid',()=>{phone.closest('details').open=true});
- preference.onchange=contact;
+ callback.addEventListener('change',contact);
+ contact();
  form.addEventListener('input',()=>requestId=crypto.randomUUID());
  const previews=form.querySelector('.v-attachments');
  let urls=[];

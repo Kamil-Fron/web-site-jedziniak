@@ -59,3 +59,9 @@ Nowa partia zdjęć trafia domyślnie do szkicu. Aby pokazać ją w galerii, otw
 Na pulpicie rozwiń Kalendarz pomiarów. Wybierz datę i sprawę bez ustalonego pomiaru. Naciśnij „Przygotuj pomiar”. Sprawdź imię i datę, podaj godzinę, a następnie wybierz „Zapisz obsługę”. Samo przygotowanie nie rezerwuje terminu. Istniejący pomiar zmienisz w jego sprawie.
 
 W większej galerii wybierz „Pokaż więcej”, aby zobaczyć kolejną grupę. Wyszukiwarka obejmuje również pozycje, których jeszcze nie rozwinięto.
+
+## Strona główna: uzupełnianie prawdziwych treści
+
+- W **Realizacje → Edytuj → Opis i szczegóły** zaznacz **Pokaż na stronie głównej** dla wybranych, potwierdzonych realizacji i wpisz krótki opis. Na głównej wyświetlą się maksymalnie trzy, o ile są opublikowane. Oznaczenie na wizytówce jest niezależne. Zdjęcie otwierające stronę ustawiaj dotychczasowym wyborem okładki głównej w edytorze opublikowanej realizacji, nie z inspiracji.
+- **Ustawienia**: wpisz dopiero zatwierdzony telefon publiczny i obszar dojazdu. Przycisk „Zadzwoń” pojawi się przy kontakcie po ustawieniu numeru. Zdjęcie z karty „O pracowni” ma osobny zapis i nie trafia do galerii.
+- **Opinie**: publikuj tylko potwierdzone cytaty, z odpowiednią zgodą i źródłem. Dwie pierwsze według dotychczasowego wyróżnienia i kolejności są widoczne od razu; reszta pod „Pokaż pozostałe opinie”. Bez zaakceptowanych treści blok jest ukryty.

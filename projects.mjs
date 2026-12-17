@@ -34,7 +34,7 @@ export async function saveProject(db,b,cats){
  if(!b||!cats.includes(b.category)||typeof b.title!=='string'||!b.title.trim()||b.title.length>100||
  typeof b.published!=='boolean'||!Array.isArray(b.ids)||!b.ids.length||b.ids.length>60||
  b.ids.some(id=>!Number.isSafeInteger(id)||id<1)||new Set(b.ids).size!==b.ids.length)return invalid;
- const details={featured:b.featured===true};
+ const details={featured:b.featured===true,featuredHome:b.featuredHome===true};
  for(const [key,max] of Object.entries({summary:240,description:2000,town:80,year:4,colors:160,style:120,layout:160,materials:300,accessories:300,fronts:160,top:160,tags:200,seoTitle:80,seoDescription:180})){
   const value=b[key]??'';
   if(typeof value!=='string'||value.length>max||key==='year'&&value&&!/^\d{4}$/.test(value))return {error:'Sprawdź szczegóły realizacji.',status:400};

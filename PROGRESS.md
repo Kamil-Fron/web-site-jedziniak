@@ -114,3 +114,11 @@ Przełącznik VIKI_PUBLIC_PREVIEW pozwala udostępnić wyłącznie część publ
 ## Galeria i kalendarz · 17.12.2026
 
 VERIFIED_LOCAL — Galeria pokazuje kolejne grupy po 12 pozycji. Wyszukiwanie obejmuje całą pobraną listę i zdjęcia bez realizacji. Pasek miniatur zachowuje fokus przy zmianie ujęcia. Przygotowanie pomiaru z kalendarza przenosi datę do sprawy bez zapisu. Kryteria sprawdzono w Chrome. Następny krok to pomiar transferu metadanych i obsługi długich list na urządzeniu fizycznym.
+
+## Strona główna: pierwsza iteracja UX · 17.12.2026
+
+Ujednolicono wejścia do kontaktu i nazwę przycisku galerii. Na telefonie pięć kategorii tworzy krótką listę z miniaturami, na komputerze zachowano siatkę. W formularzu jeden przełącznik zamienia e-mail na telefon bez dokładania obowiązkowego pola; opcje projektu i prywatne załączniki pozostają. Bezpośrednie „Zadzwoń” w kontakcie wymaga potwierdzonego i wpisanego w ustawieniach publicznego numeru. Nie zmieniano danych firmy ani nie przypisywano zdjęć inspiracyjnych do realizacji. Przed premierą potrzebne są zatwierdzone zdjęcia, kontakt, informacja o przetwarzaniu danych i weryfikacja odbioru zapytań.
+
+## Domknięcie poprawek UX strony głównej · 17.12.2026
+
+Dodano niezależny wybór do trzech opublikowanych realizacji na stronę główną bez automatycznego wystawiania szkiców i inspiracji. Zatwierdzona okładka prowadzi do realizacji. Opinie nie przewijają się karuzelą: dwie pierwsze widać od razu, resztę można rozwinąć. Zatwierdzony obszar dojazdu może pojawić się na pierwszym ekranie. Formularz informuje, co dzieje się ze zgłoszeniem i że załączniki nie są publiczne. Rzeczywiste treści, numer, obszar, opinie i właściwa informacja o prywatności przed premierą nadal wymagają potwierdzenia. Niczego nie wpisano za właściciela.

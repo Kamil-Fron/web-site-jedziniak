@@ -83,3 +83,9 @@ Scenariusz Chrome podaje sześć syntetycznych pomiarów dla tego samego dnia: w
 Po npm ci --ignore-scripts pełny node check-local.mjs zwrócił 0. Zestawy 13, 8 i 4 prób oraz testy przeglądarkowe, atrapy integracji, CSV i przewodnik przeszły. Nowa regresja obejmuje rozwijanie listy, fokus miniatur, zdjęcie bez projektu i przygotowanie pomiaru bez zapisu.
 
 Lokalny eksperyment w Chrome na 250 syntetycznych projektach w jednej kategorii. Mediana czasu pięciu kolejnych zmian wyszukiwania z wymuszeniem obliczenia układu spadła ze 140 do 24 ms w pięciu próbach na wersję. Początkowa liczba kafelków spadła z 250 do 12. Sprawdzono dotarcie do ostatniego projektu przez kolejne partie i link. Klient nadal pobiera pełne metadane. Test nie mierzy ruchu sieciowego ani terenowego INP. Kalendarz sprawdzono na szerokościach 320, 390 i 1366 px, w tym brak poziomego przewijania i brak wywołań zapisu.
+
+## UX strony głównej · 17.12.2026
+
+W Chrome 320, 390, 430 i 1366 px potwierdzono brak poziomego przewijania i dostępność pięciu kategorii. Przy 390 px karty mają po około 94 px wysokości. Sprawdzono klienta telefonu i obsługę klawiaturą: e-mail jest domyślny, przełącznik oddzwonienia zastępuje e-mail telefonem i wysyła wyłącznie aktywne pole. Po udanym przyjęciu formularz wraca do domyślnego trybu. Przycisk połączenia testowano z atrapą konfiguracji i bez numeru. W lokalnym E2E zachowano przejście z inspiracji, zdjęcia oraz zapis do izolowanej bazy. Nie wykonano testu na fizycznym iPhonie i nie wysyłano prawdziwych wiadomości ani zgłoszeń.
+
+Drugi przebieg node check-local.mjs zakończył się pomyślnie: 13 testów Node, 8/8 aplikacji, 4/4 ustawień, oba zestawy atrap integracji i pełne E2E Chrome. E2E potwierdza pojawienie się zaznaczonej realizacji na głównej po publikacji, brak dostępu do szkicu, przejście okładki i kafla do realizacji oraz wyświetlenie zatwierdzonej i ukrycie nieopublikowanej opinii. Odbiór TEST V2 w Chrome 390 px nie zapisywał zgłoszeń.
