@@ -77,3 +77,9 @@ Lokalne `node check-local.mjs`: 13 testów Node, 8/8 aplikacji, 4/4 ustawień, o
 ## Bezpośredni plan pomiarów i skróty kart · 17.12.2026
 
 Scenariusz Chrome podaje sześć syntetycznych pomiarów dla tego samego dnia: wszystkie istnieją od razu, wraz z godziną, czasem trwania i dostępnymi danymi miejsca i notatki. Stare wyciszenie w przeglądarce nie wpływa na widok. Osobno sprawdzono kalendarz tygodniowy i kliknięcie wiersza prowadzące do sprawy, skróty w Realizacjach, podsumowania Statystyk i działanie przewodnika. Wysyłki i płatne integracje pozostały atrapami. Nie wykonano testu na fizycznym telefonie.
+
+## Galeria i kalendarz · 17.12.2026
+
+Po npm ci --ignore-scripts pełny node check-local.mjs zwrócił 0. Zestawy 13, 8 i 4 prób oraz testy przeglądarkowe, atrapy integracji, CSV i przewodnik przeszły. Nowa regresja obejmuje rozwijanie listy, fokus miniatur, zdjęcie bez projektu i przygotowanie pomiaru bez zapisu.
+
+Lokalny eksperyment w Chrome na 250 syntetycznych projektach w jednej kategorii. Mediana czasu pięciu kolejnych zmian wyszukiwania z wymuszeniem obliczenia układu spadła ze 140 do 24 ms w pięciu próbach na wersję. Początkowa liczba kafelków spadła z 250 do 12. Sprawdzono dotarcie do ostatniego projektu przez kolejne partie i link. Klient nadal pobiera pełne metadane. Test nie mierzy ruchu sieciowego ani terenowego INP. Kalendarz sprawdzono na szerokościach 320, 390 i 1366 px, w tym brak poziomego przewijania i brak wywołań zapisu.

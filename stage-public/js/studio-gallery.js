@@ -14,13 +14,15 @@
   return [...new Set(words.filter(w=>w.length>1&&!['na','do','pod','we','ze'].includes(w)).map(w=>stems.find(t=>w.startsWith(t))||w))];
  }
  const keywords=a=>terms([names[a.category],a.alt,a.project?.title,a.project?.summary,a.project?.description,...Object.keys(labels).map(k=>a.project?.[k])].join(' '));
+ const index=new WeakMap();
  function score(a,query){
-  const keys=keywords(a);
+  if(!index.has(a))index.set(a,keywords(a));
+  const keys=index.get(a);
   return query.reduce((n,t)=>n+(keys.includes(t)?3:keys.some(k=>k.startsWith(t))?1:0),0);
  }
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
  const action=(title,fn)=>{const b=make('button',title);b.type='button';b.onclick=fn;return b};
- const image=a=>{const im=make('img');im.alt=a.alt;im.loading='lazy';im.src=a.src;return im};
+ const image=(a,small=false)=>{const im=make('img');im.alt=a.alt;im.loading='lazy';im.decoding='async';im.src=small?a.src+'?size=small':a.src;return im};
  const key='viki.inspirations.1';
  let saved={},rows=[],items=[],pos=0,from,scroll,selected=new Set();
  if(!meeting)try{const data=JSON.parse(localStorage.getItem(key));if(data&&typeof data==='object'&&!Array.isArray(data))saved=data}catch{}
@@ -81,7 +83,7 @@
    const a=find(id),card=make('article');
    if(a){
     const link=make('a',id.startsWith('p')?'Całość · '+a.project.title:a.alt+' #'+a.id);
-    link.prepend(image(a));link.href=url(a);card.append(link);
+    link.prepend(image(a,true));link.href=url(a);card.append(link);
     if(shared)card.append(heart(id,'Zapisz'));
     else{
      const check=make('input'),l=make('label',' Dołącz do zapytania');
@@ -110,6 +112,7 @@
   q('.v-like').replaceChildren(...(saved[id]?[notes(id)]:[]));
  }
  function zoom(on){frame.classList.toggle('zoom',on);q('[data-zoom]').textContent=on?'Pomniejsz':'Powiększ'}
+ let stripItems;
  function show(){
   const a=items[pos],p=a.project;
   if(!meeting)window.vikiEvent('Zdjęcie',a.id);zoom(false);state.textContent='Ładowanie zdjęcia…';
@@ -118,10 +121,17 @@
   im.alt=a.alt;im.src=a.src;
   q('.v-caption').textContent=(p?.title||a.alt)+' · '+(pos+1)+' z '+items.length;
   q('[data-prev]').disabled=q('[data-next]').disabled=items.length<2;
-  const strip=q('.v-strip');strip.replaceChildren();
-  if(items.length>1)items.forEach((photo,i)=>{
-   const b=action('',()=>go(i));const thumb=image(photo);thumb.src=photo.src+'?size=small';b.append(thumb);b.setAttribute('aria-label','Zdjęcie '+(i+1));b.setAttribute('aria-current',String(i===pos));strip.append(b);
-  });
+  const strip=q('.v-strip');
+  if(stripItems!==items){
+   stripItems=items;
+   strip.replaceChildren();
+   if(items.length>1)items.forEach((photo,i)=>{
+    const b=action('',()=>go(i));
+    b.append(image(photo,true));b.setAttribute('aria-label','Zdjęcie '+(i+1));strip.append(b);
+   });
+  }
+  strip.querySelector('[aria-current=true]')?.removeAttribute('aria-current');
+  strip.children[pos]?.setAttribute('aria-current','true');
   const actions=q('.v-actions'),more=q('.v-more'),contact=make('a','Zapytaj o podobną realizację');
   contact.href=ask([idOf(a)]);actions.replaceChildren(heart(idOf(a),'Zdjęcie'));
   if(p)actions.append(heart(projectOf(a),'Całość'));
@@ -218,20 +228,41 @@
   const t=e.changedTouches[0],dx=t.clientX-start.clientX;
   if(Math.abs(dx)>Math.max(48,Math.abs(t.clientY-start.clientY)*1.5))go(pos+(dx<0?1:-1));
  };
- function group(where,list){
-  const wrap=make('div',null,'studio-photos');where.append(wrap);
-  for(const a of list){
-   if(a.project&&a.project.position!==0)continue;
-   const fig=make('figure'),b=action('',()=>open(a,b,true)),pic=image(a);
-   b.setAttribute('aria-label','Powiększ: '+(a.project?.title||a.alt));pic.width=640;pic.height=450;pic.srcset=a.src+'?size=small 1x, '+a.src+' 2x';
-   b.append(pic);fig.append(b,heart(idOf(a),''));
-   if(a.project){
-    const caption=make('figcaption'),link=make('a',a.project.title);
-    link.href='/realizacje/'+a.project.slug;caption.append(link);fig.append(caption);
-   }
-   else if(/^zdjęcie przykładowe:/i.test(a.alt))fig.append(make('figcaption','Inspiracja aranżacyjna'));
-   wrap.append(fig);
+ function tile(a){
+  const fig=make('figure'),b=action('',()=>open(a,b,true)),pic=image(a);
+  b.setAttribute('aria-label','Powiększ: '+(a.project?.title||a.alt));pic.width=640;pic.height=450;pic.srcset=a.src+'?size=small 1x, '+a.src+' 2x';
+  b.append(pic);fig.append(b,heart(idOf(a),''));
+  if(a.project){
+   const caption=make('figcaption'),link=make('a',a.project.title);
+   link.href='/realizacje/'+a.project.slug;caption.append(link);fig.append(caption);
   }
+  else if(/^zdjęcie przykładowe:/i.test(a.alt))fig.append(make('figcaption','Inspiracja aranżacyjna'));
+  return fig;
+ }
+ function group(where,list){
+  const covers=list.filter(a=>!a.project||a.project.position===0);
+  if(!covers.length)return;
+  const wrap=make('div',null,'studio-photos'),more=action('',()=>append(true));
+  const controls=make('div',null,'v-actions'),progress=make('span');
+  progress.setAttribute('role','status');
+  const batch=12;
+  let shown=0;
+  function append(focus){
+   const next=covers.slice(shown,shown+batch).map(tile);
+   wrap.append(...next);
+   shown+=next.length;
+   progress.textContent='Wyświetlono '+shown+' z '+covers.length;
+   if(shown===covers.length)more.remove();
+   more.textContent='Pokaż więcej';
+   if(focus)next[0]?.querySelector('button').focus();
+  }
+  where.append(wrap);
+  if(covers.length>batch){
+   const heading=where.querySelector('h2')?.textContent||names[category]||'Wyniki wyszukiwania';
+   more.setAttribute('aria-label','Pokaż więcej · '+heading);
+   controls.append(more,progress);where.append(controls);
+  }
+  append(false);
  }
  (async()=>{
   count();
@@ -268,15 +299,18 @@
    }
    }
    original();
-   if(filtered.some(x=>x.project)){
+   if(filtered.length>12||filtered.some(x=>x.project)){
     const search=make('input'),label=make('label','Szukaj realizacji'),note=make('p');
     search.type='search';search.maxLength=100;search.placeholder='np. jasna kuchnia z drewnem';
     search.style.cssText='display:block;width:min(100%,32rem);margin:.6rem 0 1rem;padding:.8rem;background:transparent;color:inherit;font:inherit;border:1px solid currentColor';
     note.setAttribute('role','status');label.append(search);grid.before(label,note);
-    const covers=filtered.filter(x=>x.project?.position===0);
+    const covers=filtered.filter(x=>!x.project||x.project.position===0);
+    let previous;
     search.oninput=()=>{
+     const query=terms(search.value),signature=query.join(' ');
+     if(signature===previous)return;
+     previous=signature;
      grid.replaceChildren();note.textContent='';
-     const query=terms(search.value);
      if(!query.length)return original();
      const ranked=covers.map(a=>[a,score(a,query)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
      note.textContent=ranked.length?'Dopasowania, również częściowe · '+ranked.length:'Brak wyników. Spróbuj podać kategorię lub sam kolor.';

@@ -25,6 +25,7 @@ const loaders={pulpit:overview,publikacje:publications,statystyki:report,galeria
 function openPanel(){
  const hash=location.hash.slice(1), id=tabNames.includes(hash)?hash:'pulpit';
  tabNames.forEach(k=>{q('#'+k).hidden=k!==id;const a=q('.switch a[href="#'+k+'"]');if(k===id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+ if(id!=='zgloszenia')calendarDraft=null;
  updateGuide(id);
  flash('');panelReady=loaders[id]().catch(e=>{if(!e.session)flash(e.message,true)});
 }
@@ -527,7 +528,7 @@ function changePhotos(b,action,ids,alt){
 Object.entries(cats).forEach(([k,v])=>q('#move-category').add(new Option(v,k)));
 q('#trash').onchange=renderGallery;
 for(const btn of [q('#archive'),q('#move')])btn.onclick=()=>changePhotos(btn,btn.id==='move'?'move':q('#trash').checked?'restore':'archive',[...document.querySelectorAll('#gallery-list input:checked')].map(x=>Number(x.value)));
-let meetingPicks=[],meetingBus,historyFocus;
+let meetingPicks=[],meetingBus,historyFocus,calendarDraft;
 form.addEventListener('change',saveUploadDraft);
 form.elements.projectTitle.addEventListener('input',saveUploadDraft);
 function saveUploadDraft(){
@@ -809,8 +810,23 @@ function inboxTools(items,box){
   update();
   if(historyFocus){
    const found=list.find(x=>x.item.id===historyFocus);
-   historyFocus=null;
-   if(found){if(found.item.archived){status.value='archive';update()}found.card.open=true;found.card.scrollIntoView({block:'start'});found.card.querySelector('summary').focus({preventScroll:true})}
+   const draft=calendarDraft;
+   historyFocus=null;calendarDraft=null;
+   if(found){
+    const {item,card}=found;
+    if(item.archived){status.value='archive';update()}
+    card.open=true;
+    const target=card.querySelector('.work-form [name=day]');
+    if(draft?.id===item.id&&target&&!target.value&&!item.archived&&!['Zakończone','Zamknięte'].includes(item.status)){
+     const section=target.closest('details'),time=section.querySelector('[name=time]');
+     target.value=draft.day;section.open=true;
+     section.querySelector('summary').after(el('p','Pomiar dla '+(item.name||'wybranej sprawy')+' · Data z kalendarza. Uzupełnij godzinę i zapisz obsługę.', 'hint'));
+     time.focus({preventScroll:true});target.scrollIntoView({block:'center'});
+    }else{
+     if(draft)flash('Sprawdź aktualny stan sprawy. Nie wpisano nowej daty.',true);
+     card.scrollIntoView({block:'start'});card.querySelector('summary').focus({preventScroll:true});
+    }
+   }
    else flash('Zgłoszenie jest już niedostępne.',true);
   }
  }
@@ -1212,6 +1228,31 @@ function todayPanel(box,data){
  range.setAttribute('aria-label','Okres kalendarza');
  for(const s of ['Dzień','Tydzień','Miesiąc'])range.add(new Option(s,s));
  calendar.append(el('summary','Kalendarz pomiarów'),day,range,list);
+ const available=tasks.filter(x=>!x.day&&!['Zakończone','Zamknięte'].includes(x.status));
+ if(available.length){
+  const picker=el('label','Nowy pomiar na wybrany dzień'),choice=el('select');
+  choice.add(new Option('Wybierz sprawę bez pomiaru',''));
+  const labels=available.map(x=>[x.name||'Bez imienia',x.status].join(' · '));
+  const seen=new Set(),duplicates=new Set();
+  for(const label of labels){
+   if(seen.has(label))duplicates.add(label);
+   seen.add(label);
+  }
+  available.forEach((x,i)=>{
+   const label=labels[i];
+   choice.add(new Option(duplicates.has(label)?label+' · sprawa '+String(x.id).slice(-6):label,x.id));
+  });
+  const prepare=button('Przygotuj pomiar','secondary');
+  const sync=()=>{prepare.disabled=!choice.value||!day.value||!day.validity.valid};
+  prepare.onclick=()=>{
+   const selected=available[choice.selectedIndex-1];
+   if(!selected||!day.value||!day.validity.valid)return;
+   calendarDraft={id:selected.id,day:day.value};
+   go(selected);
+  };
+  choice.onchange=sync;day.oninput=sync;sync();
+  picker.append(choice);calendar.append(picker,prepare);
+ }
  function draw(){
   list.replaceChildren();if(!day.value)return;
   const date=new Date(day.value),start=Date.parse(day.value)-(date.getUTCDay()+6)%7*86400000;

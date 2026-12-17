@@ -110,3 +110,7 @@ Przełącznik VIKI_PUBLIC_PREVIEW pozwala udostępnić wyłącznie część publ
 - Pulpit pokazuje wszystkie zaplanowane pomiary na dziś bez otwierania kalendarza; na wierszu widać godzinę, czas trwania oraz zapisane miejsce i notatkę. Kalendarz pozostaje narzędziem do sprawdzania innych dat. Szczegóły pomiaru pobiera wyłącznie uwierzytelniony panel.
 - Usunięto ustawienia podpowiedzi i ignorujemy ich dawne wyciszenia. „Do zrobienia” opiera się na faktycznych zapytaniach i przypomnieniach, a nie możliwościach ukrywania kategorii.
 - Skróty w Realizacjach, Publikacjach, Opiniach i Ustawieniach prowadzą do właściwych miejsc bez szukania na przewijanej stronie. W Zapytaniach wiersz streszcza sprawę, a Statystyki zaczynają się od dwóch liczb z poprzednim okresem. Funkcje zapisu i uprawnienia pozostają bez zmian.
+
+## Galeria i kalendarz · 17.12.2026
+
+VERIFIED_LOCAL — Galeria pokazuje kolejne grupy po 12 pozycji. Wyszukiwanie obejmuje całą pobraną listę i zdjęcia bez realizacji. Pasek miniatur zachowuje fokus przy zmianie ujęcia. Przygotowanie pomiaru z kalendarza przenosi datę do sprawy bez zapisu. Kryteria sprawdzono w Chrome. Następny krok to pomiar transferu metadanych i obsługi długich list na urządzeniu fizycznym.

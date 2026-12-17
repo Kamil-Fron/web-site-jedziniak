@@ -53,3 +53,9 @@ W podglądzie pozycje DEMO są fikcyjne. Zdjęcia aranżacyjne służą wyłącz
 ## Audyt ergonomii · 17.12.2026
 
 Nowa partia zdjęć trafia domyślnie do szkicu. Aby pokazać ją w galerii, otwórz Edytuj i zatwierdź publikację. Zdjęcia pojedyncze wymagają potwierdzenia. W Zapytaniach wybierz Dodaj sprawę po rozmowie, wpisz temat i ustaw datę oddzwonienia. Eksport danych znajdziesz pod filtrami. Po zakończeniu sprawy z adresem e-mail otwórz Przygotuj odpowiedź. Przeczytaj i popraw podziękowanie przed otwarciem poczty.
+
+## Pomiar z kalendarza i przeglądanie galerii
+
+Na pulpicie rozwiń Kalendarz pomiarów. Wybierz datę i sprawę bez ustalonego pomiaru. Naciśnij „Przygotuj pomiar”. Sprawdź imię i datę, podaj godzinę, a następnie wybierz „Zapisz obsługę”. Samo przygotowanie nie rezerwuje terminu. Istniejący pomiar zmienisz w jego sprawie.
+
+W większej galerii wybierz „Pokaż więcej”, aby zobaczyć kolejną grupę. Wyszukiwarka obejmuje również pozycje, których jeszcze nie rozwinięto.
