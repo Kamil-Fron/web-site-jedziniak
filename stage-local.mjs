@@ -52,7 +52,7 @@ const prep=(sql,vals=[])=>({
   first:async()=>db.prepare(sql).get(...vals)
 });
 const kvPath=k=>path.join(media,k);
-const types={'.webmanifest':'application/manifest+json','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.txt':'text/plain; charset=utf-8'};
+const types={'.woff2':'font/woff2','.webp':'image/webp','.webmanifest':'application/manifest+json','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.txt':'text/plain; charset=utf-8'};
 const assets=async(req)=>{
   const raw=new URL(req.url).pathname;
   const name=raw==='/'?'/index.html':decodeURIComponent(raw);

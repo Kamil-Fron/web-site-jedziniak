@@ -1,3 +1,4 @@
+import {designPage} from './design.mjs';
 import {retryDelivery,saveWork,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
 import {warsawDay,readSettings,writeSettings,publicSettings} from './site-settings.mjs';
@@ -470,6 +471,10 @@ async function handle(req,env){
  }
  if(p.startsWith('/api/'))return fail('Nie znaleziono.',404);
  if(!['GET','HEAD'].includes(m))return fail('Niedozwolona metoda.',405);
+ if(p==='/design'||p.startsWith('/design/')){
+   if(env.STAGE_MODE!=='test')return fail('Nie znaleziono.',404);
+   if(/^\/design(?:\/hero-0[123])?\/?$/.test(p))return designPage(env,req,p.replace(/\/$/,''));
+ }
  if(p==='/'){
    const home=new URL('/index.html',req.url);
    return env.ASSETS.fetch(new Request(home,req));

@@ -349,6 +349,7 @@
    };
    restoreSearch();refreshFilters();render();
    window.addEventListener('popstate',()=>{const key=readCategory();if(key!==active||search.value!==(history.state?.galleryQuery||'')){restoreSearch();active=key;refreshFilters();render()}restore()});restore();
+   if(location.hash==='#moje-inspiracje')showCollection();
    if(location.hash.startsWith('#kolekcja='))showCollection(location.hash.slice(10).split(',').slice(0,30));
   }catch{status.hidden=false;status.textContent='Nie udało się wczytać zdjęć.';const retry=action('Spróbuj ponownie',()=>location.reload());retry.className='secondary';status.after(retry);}
  })();

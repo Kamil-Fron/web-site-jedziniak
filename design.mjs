@@ -1,0 +1,53 @@
+const editions=[
+ ['Cinematic','Światło i drewno. Pełny kadr, spokojne zbliżenie i płynna zmiana co osiem sekund.'],
+ ['Architectural Editorial','Asymetryczna rozkładówka. Kremowy margines, duża typografia i ręczna zmiana stron.'],
+ ['Immersive Premium','Wnętrze na całym ekranie. Centralny tytuł, gest przesunięcia i wybór kadru z miniatur.']
+]
+const svg=path=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+const arrow=svg('M2 12h19m-7-7 7 7-7 7')
+const brand='<a class="vm-brand" href="/">VIKI MEBLE<small>PRACOWNIA STOLARSKA</small></a>'
+const links='<a href="/galeria.html">Realizacje</a><a href="#offer">Oferta</a><a href="#about">Pracownia</a><a href="#contact">Kontakt</a>'
+const plan='<a class="vm-plan" href="#contact">Zaplanuj meble '+svg('M5 19 19 5M6 5h13v13')+'</a>'
+const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${links}</nav><div>
+<a class="vm-heart" aria-label="Moje inspiracje" href="/galeria.html#moje-inspiracje">${svg('M12 21 3 12C-3 5 7-1 12 6 17-1 27 5 21 12Z')}</a>${plan}
+<button class="vm-menu" aria-label="Otwórz menu" aria-controls="vm-dialog" aria-expanded="false">${svg('M2 8h20M2 16h20')}</button></div></header>
+<dialog id="vm-dialog" aria-label="Menu główne"><button autofocus aria-label="Zamknij menu">${svg('M4 4l16 16M20 4 4 20')}</button>
+<nav>${links}<a href="#process">Jak pracujemy</a>${plan}</nav></dialog>`
+const css='<link rel="preload" href="/design/cg3.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design/type.css"><link rel="stylesheet" href="/design/hero.css"><link rel="stylesheet" href="/design/mobile.css">'
+const pic=(i)=>`<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
+function hero(n){
+ return `<section class="vm-hero" aria-label="Inspiracje kuchenne" aria-roledescription="karuzela">
+ <div class="vm-art">${pic(1)}<template>${pic(2)}${pic(3)}</template></div>
+ <div class="vm-copy"><div class="vm-over">Pracownia stolarska · Głobikowa</div>
+ <h1>Meble, z którymi <em>dobrze się mieszka.</em></h1>
+ <p>Projektujemy i wykonujemy meble na wymiar, dopasowane do Twojego wnętrza i codziennych potrzeb.</p>
+ <div class="vm-links"><a href="/galeria.html">Zobacz realizacje ${arrow}</a><a href="#contact">Porozmawiajmy</a></div></div>
+ <div class="vm-foot"><span>TEST · Inspiracje AI</span>
+ <div class="vm-control" role="group" aria-label="Wybór kadru">
+ ${n===3?[1,2,3].map(i=>`<button data-index="${i}" aria-label="Kadr ${i}" aria-pressed="${i===1}"><img width="88" height="54" src="/design/${i}-160.webp" alt=""></button>`).join(''):`<div class="vm-counter"><b>01</b><i></i>03</div>
+ <button data-prev aria-label="Poprzedni kadr">${arrow}</button><button data-next aria-label="Następny kadr">${arrow}</button>`}
+ ${n===1?`<button data-play aria-label="Zatrzymaj pokaz">${svg('M8 5v14M16 5v14')}${svg('M6 4v16l13-8Z')}</button>`:''}</div>
+ <a href="#offer" aria-label="Przejdź do oferty">${svg('M12 2v20M5 15l7 7 7-7')}</a></div>
+ <span class="vm-msg" role="status"></span></section>`
+}
+const compare=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Trzy kierunki | VikiMeble</title>${css}</head>
+<body class="vm-book">${brand}<main><h1>Jedna pracownia, <em>trzy spojrzenia.</em></h1>
+<div>${editions.map(([name,desc],i)=>`<a href="/design/hero-0${i+1}"><img src="/design/preview-${i+1}.webp" width="800" height="500" alt=""><small>0${i+1}</small><h2>${name}</h2><p>${desc}</p><strong>Otwórz wariant ${arrow}</strong></a>`).join('')}</div>
+<p>TEST V2 · Wizualizacje AI przedstawiają inspiracje. Nie są realizacjami pracowni.</p></main></body></html>`
+export async function designPage(env,req,path){
+ let html=compare
+ if(path!=='/design'){
+  const n=Number(path.at(-1))
+  const home=await env.ASSETS.fetch(new Request(new URL('/index.html',req.url)))
+  if(!home.ok)return home
+  const source=await home.text()
+  const start=source.indexOf('<div class="stage-note"'),end=source.indexOf('<div class="wrap studio-strip">')
+  if(start<0||end<=start)return new Response('Podgląd niedostępny',{status:503})
+  const head=source.slice(0,start).replace('initial-scale=1','initial-scale=1, viewport-fit=cover')
+    .replace('<title>',`<title>${editions[n-1][0]} · `)
+    .replace('</head>',`${css}<script src="/design/hero.js" defer></script></head>`)
+    .replace('studio home-page',`studio home-page vm vm-${n}`)
+  html=head+'<a class="skip-main" href="#main">Przejdź do treści</a>'+nav+'<main id="main">'+hero(n)+source.slice(end)
+ }
+ return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'}})
+}
