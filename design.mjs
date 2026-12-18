@@ -78,6 +78,11 @@ export function preview(state){
 export async function withNavigation(response){
  if(!response.ok||!response.body)return response
  let page=await response.text()
+ if(/src="\/js\/(project-view|studio-gallery)\.js/.test(page)){
+  page=page.replace('<head>','<head><script defer src="/design/frame.js"></script>')
+   .replace('<meta charset="utf-8">','<meta charset="utf-8"><link rel="stylesheet" href="/design/frame.css">')
+  if(!page.includes('/design/frame.js'))page=page.replace('<html lang="pl">','<html lang="pl"><head><script defer src="/design/frame.js"></script>')
+ }
  const header=/<header class="studio-header">[\s\S]*?<\/header>/
  page=page.replace(/(?:<\/head>\s*)?<body class="studio/,assets+'</head><body class="studio vm vm-inner')
  if(header.test(page))page=page.replace(header,innerNav)

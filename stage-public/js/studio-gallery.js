@@ -116,6 +116,7 @@
   q('.v-like').replaceChildren(...(saved[id]?[notes(id)]:[]));
  }
  function zoom(on){frame.classList.toggle('zoom',on);q('[data-zoom]').textContent=on?'Pomniejsz':'Powiększ'}
+ const display=!meeting&&window.vikiFrame?.(dlg);
  let stripItems;
  function show(){
   const a=items[pos],p=a.project;
@@ -181,6 +182,7 @@
    q('[data-close]').textContent='Zakończ';
   }
   if(!dlg.open){dlg.showModal();q('[data-close]').focus()}
+  if(display)display(pos,items.length,p?.title||a.alt,names[a.category]);
   strip.scrollLeft=(strip.children[pos]?.offsetLeft||0)-strip.clientWidth/2+30;
   dlg.scrollTop=0;
  }

@@ -192,3 +192,9 @@ Testy Chrome z danymi syntetycznymi. Geometria 320, 390, 760 i 1366 px, filtrowa
 Na TEST V2 /realizacje/{slug} korzysta z wariantu 02 na komputerze i układu Album wnętrza do 760 px. Okładka jest pierwszym zdjęciem przeglądarki. Pozostałe ujęcia są w trzech kolumnach. Zachowano zapis inspiracji, zapytanie, detale, porównanie i opis. Bez migracji. Wycofanie przez poprzednie wdrożenie Workera z zasobami.
 
 Lokalny Chrome z syntetycznym projektem, 320, 390 i 1366 px, przegląd zrzutów, otwarcie okładki i trzeciego ujęcia, licznik oraz Escape. Bez fizycznego telefonu.
+
+## Przeglądarka zdjęć · Pełny kadr 02
+
+TEST V2, zdjęcia publicznej realizacji oraz galerii. Na telefonach całe zdjęcie w dostępnym obszarze, powiększenie na żądanie. Miniatury, strzałki i gesty. Opcje zdjęcia prowadzą do dotychczasowych działań galerii. Tryb spotkania bez zmian. Bez migracji. Wycofanie przez poprzednie wdrożenie Workera z zasobami.
+
+Lokalny Chrome z syntetycznym projektem, 320, 390, 844 poziomo i 1366 px, miniatury, klawiatura, zoom, zamykanie i opcje galerii. Bez prób na urządzeniu fizycznym.
