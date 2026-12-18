@@ -79,7 +79,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
  console.log('OK CSV 205 + 205, filtered')
  await admin.setViewportSize({width:360,height:800})
  await admin.goto('/admin/dashboard.html')
- await admin.waitForSelector('#overview article')
+ await admin.waitForSelector('#overview .command-bar')
  assert(await admin.isHidden('#guide'))
  await admin.click('#guide-open')
  await admin.click('#guide-close')

@@ -82,8 +82,8 @@ main:has(#pulpit:not([hidden])) .intro{padding-top:14px}
 main:has(#pulpit:not([hidden])) .switch{margin-top:8px}
 .desk-heading,.desk-row,.desk-count{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .desk-heading h2{margin:0;font:normal clamp(1.55rem,3vw,2.1rem)/1.15 Georgia,serif;color:var(--brand)}
-#desk-add{background:var(--brand);color:white;flex:none}
-#desk-add::before{content:'+';font-size:1.2em;margin-right:.45em}
+
+
 .desk-counts,.desk-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
 .desk-count{min-width:0;background:#e1ecdf;color:#1c4635;border:1px solid transparent;text-align:left;padding:14px 18px;font-weight:650;overflow-wrap:anywhere}
 .desk-count[data-filter=today]{background:#e2eef5;color:#20465c}
@@ -106,9 +106,6 @@ button.desk-row{display:flex;width:100%;min-height:54px;padding:10px 6px;text-al
 button.desk-row:hover{background:#edf3eb}
 button.desk-row:focus-visible{outline-offset:-3px;border-radius:6px}
 .desk-row .desk-chevron{font-size:1.42rem;color:var(--brand);flex:none;padding-inline:5px}
-.desk-shortcuts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-block:8px 0}
-.desk-shortcuts>a{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:650}
-.desk-shortcuts>.desk-links{width:100%}
 #guide-show{margin-bottom:10px}
 #guide-resume{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;z-index:4;background:var(--card);box-shadow:0 2px 12px #112c2326}
 .guide-target{outline:2px solid var(--focus);outline-offset:3px;scroll-margin-block:115px 65px}
@@ -151,7 +148,6 @@ button.draft-row{font-size:.93rem}
  .desk-columns .card{padding:13px}
  .desk-row{gap:7px}
  .desk-row>span:first-child{min-width:0;flex:1}
- .desk-shortcuts{gap:0 14px}
  #desk-add{font-size:.9rem;padding-inline:9px}
  #overview{margin-top:10px}
 }
@@ -198,7 +194,7 @@ button.command-card:hover{border-color:#193e34;background:#f8fffa}
 }
 
 #overview .desk-count small{display:block;color:#e3ebe3;font-size:.88rem;font-weight:400;margin-top:5px}
-#overview .desk-columns.below-board{margin-top:24px}
+
 @media(max-width:900px){
  #overview .desk-count small{display:none}
  #overview .desk-columns article:not(.empty-day){order:0}
@@ -213,4 +209,26 @@ button.command-card:hover{border-color:#193e34;background:#f8fffa}
 @media(max-width:370px){
  #overview .desk-counts{grid-template-columns:1fr}
  #overview .desk-count{display:flex;padding:5px 10px;justify-content:flex-start;min-height:44px}
+}
+
+#desk-actions{position:relative;flex:none;margin:0;padding:0;border:0}
+#desk-actions summary{cursor:pointer;background:var(--brand);color:white;border-radius:7px;list-style:none;padding:11px 16px;font-weight:600;min-height:44px}
+#desk-actions summary::-webkit-details-marker{display:none}
+#desk-actions summary:after{content:' ▾'}
+#desk-actions>div{position:absolute;right:0;top:calc(100% + 6px);z-index:6;background:white;padding:6px;border:1px solid #cdd5cd;border-radius:9px;box-shadow:0 6px 20px #18352b1a;width:min(235px,84vw);max-height:55dvh;overflow:auto}
+#desk-actions :is(a,button){display:flex;align-items:center;justify-content:flex-start;background:white;color:#193e34;text-decoration:none;padding:10px 12px;width:100%;min-height:44px;border:0;font:600 .94rem system-ui}
+#desk-actions :is(a,button):is(:hover,:focus-visible){background:#e5ebe3}
+#overview .command-bar>:last-child{margin-left:0}
+#overview [hidden],#desk-actions[hidden]{display:none}
+.desk-calendar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px;margin-bottom:24px}
+.desk-calendar>*{min-width:0;max-width:100%}
+.desk-calendar>div,.desk-calendar>p{grid-column:1/-1}
+#ustawienia .desk-links{margin:16px 0}
+@media(max-width:600px){
+ #pulpit .desk-heading{flex-wrap:nowrap}
+ #pulpit .desk-heading h2{min-width:0;font-size:1.28rem}
+ #desk-actions summary{padding:10px}
+ #overview .command-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #overview .command-bar button{padding:8px 2px;font-size:.84rem;white-space:normal}
+ .desk-calendar{grid-template-columns:minmax(0,1fr)}
 }

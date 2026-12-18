@@ -438,8 +438,21 @@ function applySettings(data,fillCaption=false){
   qr.append(link,el('p','Przed wydrukiem zeskanuj kod i sprawdź nazwę pracowni oraz formularz opinii.'));
  }
 }
+async function connectionInfo(){
+ const target=q('#desk-status');
+ target.textContent='Wczytuję stan połączeń…';
+ try{
+  const data=await api('/api/admin/studio');
+  const more=el('div','','desk-more'),fb=el('p',fbState.textContent);
+  more.append(el('p',data.expired?'Poprzedni termin jest już ukryty.':data.availability||'Dostępność ukryta.'),fb,
+   el('p','Bez konfiguracji e-mail · '+data.tasks.filter(x=>x.notify_status==='not_configured').length));
+  q("#desk-status").replaceChildren(more);
+ }catch{target.textContent='Nie udało się odczytać stanu połączeń.'}
+}
 async function loadSettings(){
+ q('#desk-status').textContent='Wczytuję stan połączeń…';
  const results=await Promise.allSettled([settingsReady?Promise.resolve():api('/api/admin/settings').then(d=>applySettings(d,true)),loadFacebookGallery(),loadFacebookTarget(),loadWorkshop()]);
+ await connectionInfo();
  const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
 }
 settingsForm.onsubmit=async e=>{
@@ -591,7 +604,7 @@ function saveUploadDraft(){
 q('#upload-category').onchange=refreshDestinations;
 q('#destination').onchange=syncDestination;
 const guideSteps=[
- ['pulpit','Sprawdź, co jest do zrobienia','Kolorowe kafelki zawężają plan dnia. Dotknij całej pozycji, żeby otworzyć sprawę.','Pokaż nowe zapytania','.desk-count[data-filter="new"]'],
+ ['pulpit','Sprawdź, co jest do zrobienia','Wybierz Tablicę, Plan dnia lub Kalendarz. Liczniki pokazują wybrane sprawy. Nową dodasz przez + Dodaj.','Pokaż nowe zapytania','.desk-count[data-filter="new"]'],
  ['zgloszenia','Dodaj sprawę po rozmowie','Po rozmowie możesz zapisać temat i termin oddzwonienia. Przewodnik niczego nie zapisuje.','Pokaż formularz rozmowy','#manual-case summary'],
  ['galeria','Rozpocznij nową realizację','Wybierz kategorię, a potem zdjęcia. Nowa realizacja zaczyna jako szkic.','Pokaż pole kategorii','#upload-category'],
  ['publikacje','Przygotuj szkic posta','W podglądzie sprawdzisz post i zapiszesz szkic. Ten krok niczego nie publikuje.','Pokaż zapis szkicu','#save-draft'],
@@ -653,7 +666,6 @@ function advance(delta){
 }
 q('#guide-prev').onclick=()=>advance(-1);
 q('#guide-next').onclick=()=>advance(1);
-openPanel();
 function isDraft(id){
  return !!id&&id!=='inspiration'&&(id==='new'||!photos.find(x=>x.project?.id===id)?.project.published);
 }
@@ -1008,8 +1020,7 @@ async function overview(){
  const box=q('#overview'),loading=el('p','Wczytuję plan dnia…');
  loading.setAttribute('role','status');
  box.replaceChildren(loading);
- q('#desk-status').replaceChildren();
- const facebook=loadFacebookTarget();
+ quick.hidden=true;quick.open=false;
  try{
   const data=await api('/api/admin/studio');
   if(!box.contains(loading))return;
@@ -1017,14 +1028,7 @@ async function overview(){
     ||data.tasks.some(t=>!t.id||!t.status||!('reminder' in t)||!('day' in t)||!('state' in t)))throw Error();
   const view=document.createDocumentFragment();
   todayPanel(view,data);
-  const more=el('div','','desk-more'),fb=el('p','Sprawdzam połączenie z Facebookiem…');
-  more.append(el('p',data.expired?'Poprzedni termin jest już ukryty.':data.availability||'Dostępność ukryta.'),fb,
-   el('p','Bez konfiguracji e-mail · '+data.tasks.filter(x=>x.notify_status==='not_configured').length));
-  facebook.then(()=>{fb.textContent=fbState.textContent});
-  const popular=data.events.filter(x=>x.title&&x.event==='Zdjęcie').sort((a,b)=>b.n-a.n).slice(0,4);
-  if(popular.length)more.append(el('h3','Otwierane zdjęcia · 30 dni'),...popular.map(x=>el('p',x.title+' · '+x.n)));
-  q("#desk-status").replaceChildren(more);
-  box.replaceChildren(view);
+  box.replaceChildren(view);quick.hidden=false;
  }catch(e){
   if(e.session||!box.contains(loading))return;
   const message=el('p','Nie udało się pobrać planu dnia. Sprawdź połączenie i spróbuj ponownie.');
@@ -1184,20 +1188,22 @@ function presentationOptions(){
  box.append(start,el('p','Zostaw panel otwarty. Po pokazie przekaż wybór, wróć do Zapytania i zapisz go w notatkach.','hint'));
 }
 
-q('#desk-add').addEventListener('click',event=>{
- if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
- window.addEventListener('hashchange',()=>{
-  if(location.hash!=='#galeria')return;
-  const category=q('#upload-category');
-  category.focus({preventScroll:true});
-  category.scrollIntoView({block:'center'});
+const quick=q('#desk-actions');
+function closeQuick(){
+ quick.open=false;quick.querySelector('summary').focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{if(!quick.contains(e.target))quick.open=false});
+quick.onkeydown=e=>{if(e.key==='Escape')closeQuick()};
+quick.onfocusout=e=>{if(e.relatedTarget&&!quick.contains(e.relatedTarget))quick.open=false};
+quick.querySelectorAll('[data-hash]').forEach(a=>a.onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ closeQuick();
+ window.addEventListener('hashchange',async()=>{
+  await panelReady;
+  if(location.hash===a.dataset.hash)revealControl(q(a.dataset.target));
  },{once:true});
+ location.hash=a.dataset.hash;
 });
-q('#desk-availability').onclick=async()=>{
- if(location.hash!=='#ustawienia')await new Promise(resolve=>window.addEventListener('hashchange',resolve,{once:true}));
- await panelReady;
- const target=q('#settings-form [name=availability]');if(!target.disabled)revealControl(target);
-};
 let deskMode,deskResize;
 const deskWide=matchMedia("(min-width: 901px)");
 function todayPanel(box,data){
@@ -1211,17 +1217,17 @@ function todayPanel(box,data){
  const counters=el('div','','desk-counts'),columns=el('div','','desk-columns');
  const queue=el('article','','card'),schedule=el('article','','card');
  const heading=el('h3','Do zrobienia'),meetings=el('h3','Pomiary dziś'),scheduleSoon=el('article','','card desk-upcoming');
- const rows=el('div'),dates=el('div'),calendar=el('details'),day=el('input'),range=el('select'),list=el('div');
- const clear=button('Pokaż cały plan','secondary');
+ const rows=el('div'),dates=el('div'),calendar=el('div','','desk-calendar'),day=el('input'),range=el('select'),list=el('div');
+ const clear=button('Wróć do widoku','secondary');
  queue.append(heading,rows);schedule.append(meetings,dates);
  columns.append(schedule,queue);box.append(counters,clear,columns,scheduleSoon);
  const upcomingHeading=el('h3','Najbliższe terminy'),upcomingRows=el('div');
- scheduleSoon.append(upcomingHeading,upcomingRows,calendar);
+ scheduleSoon.append(calendar,upcomingHeading,upcomingRows);
  let filter='';
  function go(task){historyFocus=task.id;location.hash='zgloszenia'}
  const wide=deskWide;
  const bar=el('div','','command-bar'),plan=button('Plan dnia','secondary'),board=button('Tablica','secondary');
- const addCase=button('+ Dodaj sprawę'),grid=el('div','','command-grid'),panel=el('section','','command-panel');
+ const addCase=q('#desk-case'),cal=button('Kalendarz','secondary'),grid=el('div','','command-grid'),panel=el('section','','command-panel');
  const search=el('input'),stage=el('select'),tools=el('div','','command-tools');
  search.type='search';search.placeholder='Szukaj sprawy';search.setAttribute('aria-label',search.placeholder);
  stage.setAttribute('aria-label','Etap sprawy');
@@ -1231,7 +1237,7 @@ function todayPanel(box,data){
  const active=tasks.filter(t=>groupOf(t)>=0&&groupOf(t)<5);
  stage.add(new Option('W toku ('+active.length+')',''));
  groups.forEach(([s],i)=>stage.add(new Option(s,i)));
- tools.append(search,stage);panel.append(tools,grid);bar.append(plan,board,addCase);
+ tools.append(search,stage);panel.append(tools,grid);bar.append(board,plan,cal);
  counters.before(bar);columns.before(panel);
  function popup(title){
   const dialog=el('dialog','','command-dialog'),close=button('Zamknij','secondary'),top=el('div','','command-bar');
@@ -1242,6 +1248,7 @@ function todayPanel(box,data){
   dialog.close();if(location.hash==='#pulpit'||!location.hash)overview();
  }
  addCase.onclick=()=>{
+  closeQuick();
   const dialog=popup('Nowa sprawa'),form=manualCase(()=>saved(dialog));
   form.open=true;dialog.append(form);form.querySelector('input').focus();
  };
@@ -1292,16 +1299,21 @@ function todayPanel(box,data){
  search.oninput=stage.onchange=drawBoard;
  function switchMode(value){
   const show=value==='board';
-  panel.hidden=!show;columns.classList.toggle('below-board',show);
-  plan.setAttribute('aria-pressed',String(!show));board.setAttribute('aria-pressed',String(show));
-  q('.desk-heading h2').textContent=show?'Centrum dowodzenia':'Dzisiaj w pracowni';
+  panel.hidden=!show;columns.hidden=value!=='plan';scheduleSoon.hidden=value!=='calendar';
+  counters.hidden=value==='calendar';cal.setAttribute('aria-pressed',String(value==='calendar'));
+  plan.setAttribute('aria-pressed',String(value==='plan'));board.setAttribute('aria-pressed',String(show));
+  q('.desk-heading h2').textContent=show?'Centrum dowodzenia':value==='calendar'?'Kalendarz pomiarów':'Dzisiaj w pracowni';
   if(show)drawBoard();
  }
  function mode(){return deskMode??(wide.matches?'board':'plan')}
  plan.onclick=()=>{deskMode='plan';filter='';render()};
  board.onclick=()=>{deskMode='board';filter='';render()};
+ cal.onclick=()=>{deskMode='calendar';filter='';render()};
+ q('#desk-measure').onclick=()=>{
+  closeQuick();cal.click();range.selectedIndex=0;draw();revealControl(day);
+ };
  if(deskResize)wide.removeEventListener('change',deskResize);
- deskResize=()=>{if(bar.isConnected&&!deskMode)switchMode(mode())};
+ deskResize=()=>{if(bar.isConnected&&!deskMode&&!filter)switchMode(mode())};
  wide.addEventListener('change',deskResize);
  const filters=[['new','Nowe zapytania',fresh],['today','Pomiary dziś',visits],['late','Zaległe przypomnienia',late]];
  function select(value){
@@ -1338,10 +1350,10 @@ function todayPanel(box,data){
  }
  function render(){
   switchMode(filter?'plan':mode());
-  clear.hidden=!filter;
+  clear.hidden=!filter;clear.textContent=mode()==='board'?'Wróć do tablicy':'Pokaż cały plan';
   for(const b of counters.children)b.setAttribute('aria-pressed',String(filter===b.dataset.filter));
   rows.replaceChildren();dates.replaceChildren();
-  scheduleSoon.hidden=!!filter;
+
   queue.hidden=filter==='today';schedule.hidden=!!filter&&filter!=='today';
   columns.classList.toggle('filtered',!!filter);
   heading.textContent=filter==='new'?'Nowe zapytania':filter==='late'?'Zaległe przypomnienia':'Do zrobienia';
@@ -1395,7 +1407,7 @@ function todayPanel(box,data){
  day.type='date';day.value=today;day.setAttribute('aria-label','Data kalendarza');
  range.setAttribute('aria-label','Okres kalendarza');
  for(const s of ['Dzień','Tydzień','Miesiąc'])range.add(new Option(s,s));
- calendar.append(el('summary','Kalendarz pomiarów'),day,range,list);
+ calendar.append(day,range,list);
  const available=tasks.filter(x=>!x.day&&!['Zakończone','Zamknięte'].includes(x.status));
  if(available.length){
   const picker=el('label','Nowy pomiar na wybrany dzień'),choice=el('select');
@@ -1419,7 +1431,9 @@ function todayPanel(box,data){
    go(selected);
   };
   choice.onchange=sync;day.oninput=sync;sync();
-  picker.append(choice);calendar.append(picker,prepare);
+  picker.append(choice);list.before(picker,prepare);
+ }else{
+  list.before(el('p','Brak spraw bez pomiaru. Dodaj nową sprawę lub otwórz istniejący termin.'));
  }
  function draw(){
   list.replaceChildren();if(!day.value)return;
@@ -1452,3 +1466,5 @@ if('serviceWorker' in navigator){
   offer();reg.onupdatefound=()=>reg.installing?.addEventListener('statechange',offer);
  }).catch(()=>{const note=el('small','Tryb instalacji panelu jest niedostępny.','install-note');feed.after(note)});
 }
+
+openPanel();

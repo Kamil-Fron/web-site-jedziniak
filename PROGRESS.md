@@ -244,3 +244,6 @@ Od 901 px domyślnie tablica, poniżej plan dnia. Przełącznik działa w obu ki
 ## TEST V2 · Moje inspiracje z każdej strony
 
 Serce we wspólnym menu otwiera ten sam album na bieżącej stronie: w galerii, kategorii, realizacji, wizytówce i na stronie głównej, także w trakcie wpisywania zapytania. Wspólny komponent zachowuje dotychczasowe dane localStorage, udostępnianie bez notatek oraz powrót fokusu po zamknięciu. Niezapisane pola formularza nie zmieniają się od otwarcia lub zamknięcia albumu. Bez migracji.
+
+## Pulpit · trzy widoki i szybkie działania
+Tablica, Plan dnia i Kalendarz są rozłączne. Najbliższe terminy znajdują się w Kalendarzu, a status połączeń w Ustawieniach. Menu + Dodaj prowadzi do sprawy, realizacji, pomiaru, posta, opinii i dostępności. Bez zmian bazy. npm ci --ignore-scripts i node check-local.mjs OK. Chrome z danymi demo 320/390/1366 px, wszystkie skróty, widoki i powrót z licznika do wyszukiwania. Bez fizycznego telefonu. Po CI sprawdzić widoki i dostęp na TEST V2.
