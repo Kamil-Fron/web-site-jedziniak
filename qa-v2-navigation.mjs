@@ -40,6 +40,14 @@ try{
   const sectionSizes=await Promise.all(sections.map(selector=>size(page.locator(selector))))
   if(width>760)assert.deepEqual(sectionSizes,sections.map(()=>homeSize))
   else assert.deepEqual(sectionSizes,[32,32,Math.max(35,width*.1),Number(Math.max(35,width*.102).toFixed(3)),32])
+  const headingStyles=await page.locator('#main h2, #main h3').evaluateAll(nodes=>nodes.map(el=>{
+   const s=getComputedStyle(el)
+   return {primary:s.fontFamily.split(',')[0].replaceAll('"',''),weight:s.fontWeight}
+  }))
+  if(width>760)assert.ok(headingStyles.every(s=>s.primary==='Cormorant Garamond'&&s.weight==='500'))
+  else assert.match(await about.evaluate(el=>getComputedStyle(el).fontFamily),/^Georgia,/)
+  assert.equal(await page.locator('#materialy-viki h2 i').evaluate(el=>getComputedStyle(el).fontStyle),'italic')
+  assert.equal(await page.locator('#contact h2 i').evaluate(el=>getComputedStyle(el).fontStyle),'italic')
   const hero=page.locator('.vm-hero h1')
   assert.ok(await size(hero)>homeSize)
   assert.equal(await offer.locator('.of-lead h2:visible').first().textContent(),'Kuchnie')

@@ -125,3 +125,5 @@ Scenariusze używają Chrome/Chromium i danych syntetycznych w odrębnych bazach
 ## TEST V2 · Skala nagłówków na komputerze
 
 Chrome: 800, 1280, 1440, 1600 i 1920 px. Sprawdzono równość wartości CSS dla Portfolio, Oferty, Jak pracujemy, O pracowni, Materiałów, Kontaktu i galerii. Kontrole 320 i 390 px: dawne wartości mobilne bez zmian. Zachowana hierarchia HERO, odrębna skala wariantu Kontakt 02 i nawigacja.
+
+Powtórka 320, 390, 800, 1280, 1440, 1600 i 1920 px: wspólny krój i grubość 500 na desktopie, zachowana mobilna Georgia w „O pracowni”, kursywa w Materiałach i Kontakcie.

@@ -225,3 +225,5 @@ Lokalne próby okna 320, 390, 800, 1366 i 1920 px, pojedyncza i wielokrotna kole
 ## TEST V2 · Równa skala nagłówków desktopowych
 
 Główne nagłówki sekcji na żywej stronie głównej i tytuł galerii korzystają z jednej skali desktopowej. Bez zmian w kroju, nagłówku HERO, wielkości na telefonie oraz w wariantach projektowych.
+
+Desktop TEST V2: nagłówki strony głównej przeszły na Cormorant Garamond 500. Zachowano uzgodnioną skalę, kursywę oraz wygląd mobilny.

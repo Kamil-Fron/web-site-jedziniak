@@ -194,9 +194,11 @@ body:has(.v-collection[open]){overflow:hidden}
 }
 @media(max-height:500px){.studio .v-collection[open]{overflow:auto}.v-collection .fav-grid{flex:none;overflow:visible}}
 
-/* Desktop heading level of the published TEST V2 home, not its hero or design variants. */
+/* Shared desktop typography on TEST V2 home; mobile and design variants keep theirs. */
 @media(min-width:761px){
+ .vm-home-live #main h3{font-family:var(--serif);font-weight:500}
  .vm-home-live #main :is(#home-projects-title,#offer.of-live .of-lead h2,#process h2,#about-title,#materialy-viki.mt h2,#contact.ct h2,#testimonials h2){
-  font-size:var(--vm-section-title-size)
+  font-family:var(--serif);font-weight:500;font-size:var(--vm-section-title-size);
+  line-height:1.04;letter-spacing:-.04em
  }
 }
