@@ -166,3 +166,7 @@ Bez migracji. Ustawienia z kontrolą rewizji, odczyt wyłącznie publicznych zdj
 TEST V2 korzysta z wariantu 03 na / i /index.html. Ustawienia → Materiały i detale → Wybierz zdjęcie z publicznej galerii → wybierz numer i dotknij kadru lub użyj suwaków → uzupełnij nazwy i opisy → Zapisz materiały i detale. Przywróć wzór 03 wymaga zapisania. Niedostępne zdjęcie powoduje powrót do przykładu. Zachowano trzy demonstracje.
 
 Bez migracji. Osobna wersja w site_settings, dostęp przez sesję admina. Lokalny Chrome z danymi testowymi, zmiana zdjęcia i opisu, położenie punktu na 320, 390 i 1366 px, klawiatura i konflikt wersji. Bez prób na fizycznym iPhonie. Powrót przez poprzednie wdrożenie Workera z zasobami.
+
+## Kontakt · porównanie TEST V2
+
+/design/kontakt prowadzi do trzech podglądów /design/kontakt-01 do -03. Zaproszenie, Wieczór w kuchni oraz List do pracowni zachowują formularz i jego skrypty. Strona główna pozostaje bez zmian. Formularze zapisują na TEST V2, używaj tylko syntetycznych danych. Lokalnie Chrome 320, 390, 1366 px, przełączanie kanału, rozwijanie szczegółów i trzy lokalne zapisy z wymiarami (201). Bez fizycznego telefonu. Następny krok to wybór wariantu.
