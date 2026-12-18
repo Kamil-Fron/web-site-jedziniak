@@ -32,6 +32,7 @@ export async function contactPage(env,req,path){
   html=source.replace(original,()=>section).replace('<title>',live?'<title>':`<title>${editions[i][0]} · `)
    .replace('</head>','<link rel="stylesheet" href="/design/contact.css"></head>')
   if(live)html=html.replace('class="studio home-page vm vm-3"','class="studio home-page vm vm-3 vm-home-live"')
+   .replace(/<header class="vm-nav">[\s\S]*?<\/dialog>/,menu=>menu.replaceAll('<a href="/galeria.html">Realizacje</a>',''))
  }
  return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}})
 }

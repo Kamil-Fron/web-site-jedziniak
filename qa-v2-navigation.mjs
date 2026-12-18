@@ -19,20 +19,24 @@ try{
  for(const width of [320,390,800,1280,1440,1600,1920]){
   const page=await browser.newPage({baseURL,viewport:{width,height:900},reducedMotion:'reduce'})
   page.setDefaultTimeout(7500)
-  const menu=async()=>{
+  const menu=async(home=false)=>{
    const button=page.locator('.vm-menu')
    const mobile=await button.isVisible()
    if(mobile)await button.click()
    const links=page.locator(mobile?'#vm-dialog nav a':'.vm-nav nav a')
-   assert.deepEqual((await links.allTextContents()).slice(0,4),['Oferta','Realizacje','Pracownia','Kontakt'])
-   assert.equal(await links.nth(1).getAttribute('href'),'/galeria.html')
+   const expected=home?['Oferta','Pracownia','Kontakt']:['Oferta','Realizacje','Pracownia','Kontakt'];
+   assert.deepEqual((await links.allTextContents()).slice(0,expected.length),expected);
+   if(home)assert.equal(await links.filter({hasText:/^Realizacje$/}).count(),0);
+   else assert.equal(await links.nth(1).getAttribute('href'),'/galeria.html');
    if(mobile)await page.locator('#vm-dialog button').click()
   }
   const size=async locator=>await locator.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   const response=await page.goto('/')
   assert.equal(response.status(),200)
-  await menu()
+  await menu(true)
+  assert.ok(await page.locator('#offer').evaluate(offer=>Boolean(offer.compareDocumentPosition(document.querySelector('#home-projects'))&Node.DOCUMENT_POSITION_FOLLOWING)))
+  assert.equal(await page.locator('.vm-hero .vm-links').getByRole('link',{name:/Zobacz realizacje/}).getAttribute('href'),'/galeria.html')
   const about=page.locator('#about h2')
   const homeSize=await size(about)
   const offer=page.locator('#offer')
