@@ -85,14 +85,25 @@
   d.append(make('p','Co Ci się podoba?'),menu,note)
   return d
  }
+ let pressedOutside=false
+ function outside(e){
+  const r=collection.getBoundingClientRect()
+  return e.target===collection&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)
+ }
+ collection.onpointerdown=e=>{pressedOutside=e.button===0&&outside(e)}
+ collection.onclick=e=>{
+  if(pressedOutside&&outside(e))collection.close()
+  pressedOutside=false
+ }
  function showCollection(shared){
   const top=make('div',null,'fav-top'),folio=make('div',null,'fav-grid'),bottom=make('div',null,'fav-bottom')
-  const close=action('×',()=>collection.close()),title=make('h2'),counter=make('span',null,'fav-count')
+  const close=action('Zamknij',()=>collection.close()),title=make('h2'),counter=make('span',null,'fav-count')
   close.setAttribute('aria-label','Zamknij')
   title.append(shared?'Udostępnione ':'Moje ',make('i','inspiracje'))
   collection.replaceChildren(top,folio,bottom)
   const ids=shared||Object.keys(saved);
   top.append(title,make('span',String(ids.length).padStart(2,'0')),close)
+  collection.dataset.columns=Math.min(3,Math.max(1,ids.length))
   const usable=ids.filter(find);
   const inquire=action('',()=>{const chosen=usable.filter(id=>selected.has(id));location.assign(ask(chosen.length?chosen:usable))});
   inquire.className='cta';
