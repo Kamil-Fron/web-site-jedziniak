@@ -6,7 +6,7 @@
 .gr-compare a:is([aria-current],:hover){text-decoration:underline;text-underline-offset:5px}
 #main.gr :is(.breadcrumb,h1,h2,.gallery-project-link,figcaption,.gallery-project-title,.gr-compare a,.gallery-results-status,#gallery-state){color:inherit}
 #main.gr h1{font:500 clamp(54px,6.6vw,126px)/1 var(--serif);letter-spacing:-.05em;margin:20px 0 28px}
-@media(min-width:761px){#main.gr-album h1{font-size:clamp(2rem,4vw,3.8rem)}}
+@media(min-width:761px){#main.gr-album h1{font-size:var(--vm-section-title-size)}}
 #main.gr h2{font:500 clamp(26px,2.4vw,48px)/1.1 var(--serif);margin:18px 0}
 #main.gr .studio-filters{display:flex;flex-wrap:wrap;border-block:1px solid #839286;gap:0 clamp(16px,2.2vw,48px);margin:0 0 12px}
 #main.gr .studio-filters a{border:0;border-bottom:2px solid transparent;color:inherit;background:none;padding:14px 0;text-decoration:none}

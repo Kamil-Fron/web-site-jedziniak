@@ -221,3 +221,7 @@ Lokalny Chrome 320, 390 i 1366 px, 9 zaznaczeń, przeładowanie, usuwanie, kolor
 Wyśrodkowany album przyciemnia całą stronę wraz z menu. Zamknięcie przyciskiem, Escape lub kliknięciem tła. Szerokość dostosowana do liczby pozycji. Na komputerze pojedyncza pozycja ma opis obok zdjęcia. Mniejsze nagłówki w albumie, zachowana hierarchia pozostałych nagłówków z 4b8ee3c.
 
 Lokalne próby okna 320, 390, 800, 1366 i 1920 px, pojedyncza i wielokrotna kolekcja, zapis preferencji, ponowne otwarcie. Test nawigacji i typografii 320, 390, 800, 1280 i 1600 px w Chrome. Bez fizycznego telefonu. Bez migracji.
+
+## TEST V2 · Równa skala nagłówków desktopowych
+
+Główne nagłówki sekcji na żywej stronie głównej i tytuł galerii korzystają z jednej skali desktopowej. Bez zmian w kroju, nagłówku HERO, wielkości na telefonie oraz w wariantach projektowych.

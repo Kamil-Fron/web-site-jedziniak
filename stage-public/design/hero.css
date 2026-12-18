@@ -1,5 +1,6 @@
 body.vm,.vm-book{
  --cream:#f8f5ed;--pine:#19372d;--serif:"Cormorant Garamond",Georgia,serif;
+ --vm-section-title-size:clamp(2rem,4vw,3.8rem);
  --pad:5vw;--bar:clamp(78px,10svh,112px);--edge:max(22px,env(safe-area-inset-bottom));
  margin:0;background:var(--cream);color:var(--pine)
 }
@@ -192,3 +193,10 @@ body:has(.v-collection[open]){overflow:hidden}
  .fav-bottom .cta:after{margin-left:4px}
 }
 @media(max-height:500px){.studio .v-collection[open]{overflow:auto}.v-collection .fav-grid{flex:none;overflow:visible}}
+
+/* Desktop heading level of the published TEST V2 home, not its hero or design variants. */
+@media(min-width:761px){
+ .vm-home-live #main :is(#home-projects-title,#offer.of-live .of-lead h2,#process h2,#about-title,#materialy-viki.mt h2,#contact.ct h2,#testimonials h2){
+  font-size:var(--vm-section-title-size)
+ }
+}

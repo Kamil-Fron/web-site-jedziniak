@@ -121,3 +121,7 @@ Scenariusze używają Chrome/Chromium i danych syntetycznych w odrębnych bazach
 ## TEST V2 · Menu i hierarchia nagłówków · 18.12.2026
 
 `node qa-v2-navigation.mjs` w Chrome: 320, 390, 800, 1280 i 1600 px. Sprawdzono rzeczywiste przejście O pracowni → Realizacje, kolejność wspólnego menu w wersji desktopowej i mobilnej, przełączenie Kuchnie → Salon, odnośnik z aktywnego slajdu, zgodność rozmiarów na desktopie, zachowany mobilny tytuł galerii, brak poziomego przewijania i dostępność wariantu porównawczego. Nie wysyłano formularzy ani nie modyfikowano danych na TEST V2 przez ten test.
+
+## TEST V2 · Skala nagłówków na komputerze
+
+Chrome: 800, 1280, 1440, 1600 i 1920 px. Sprawdzono równość wartości CSS dla Portfolio, Oferty, Jak pracujemy, O pracowni, Materiałów, Kontaktu i galerii. Kontrole 320 i 390 px: dawne wartości mobilne bez zmian. Zachowana hierarchia HERO, odrębna skala wariantu Kontakt 02 i nawigacja.

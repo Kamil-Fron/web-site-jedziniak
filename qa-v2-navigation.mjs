@@ -16,7 +16,7 @@ try{
  const baseURL=suppliedUrl||(await once(server.stdout,'data'))[0].toString().trim().split(' ')[1]
  if(!suppliedUrl)assert.match(baseURL,/^http:\/\/127\.0\.0\.1:\d+$/)
  browser=await chromium.launch({channel:process.env.VIKI_CHROMIUM==='1'?undefined:'chrome'})
- for(const width of [320,390,800,1280,1600]){
+ for(const width of [320,390,800,1280,1440,1600,1920]){
   const page=await browser.newPage({baseURL,viewport:{width,height:900},reducedMotion:'reduce'})
   page.setDefaultTimeout(7500)
   const menu=async()=>{
@@ -36,6 +36,12 @@ try{
   const about=page.locator('#about h2')
   const homeSize=await size(about)
   const offer=page.locator('#offer')
+  const sections=['#home-projects-title','#process h2','#materialy-viki h2','#contact h2','#testimonials h2']
+  const sectionSizes=await Promise.all(sections.map(selector=>size(page.locator(selector))))
+  if(width>760)assert.deepEqual(sectionSizes,sections.map(()=>homeSize))
+  else assert.deepEqual(sectionSizes,[32,32,Math.max(35,width*.1),Number(Math.max(35,width*.102).toFixed(3)),32])
+  const hero=page.locator('.vm-hero h1')
+  assert.ok(await size(hero)>homeSize)
   assert.equal(await offer.locator('.of-lead h2:visible').first().textContent(),'Kuchnie')
   if(width>760)assert.equal(await size(offer.locator('.of-lead h2:visible')),homeSize)
   if(width<=760)assert.ok(await size(offer.locator('.of-lead h2:visible'))<=36)
@@ -58,6 +64,10 @@ try{
   const variant=await page.goto('/design/realizacje-02')
   assert.equal(variant.status(),200)
   assert.equal(await page.locator('.gr-compare').count(),1)
+  if(width===1440){
+   assert.equal((await page.goto('/design/kontakt-02')).status(),200)
+   assert.equal(await size(page.locator('#contact h2')),67.68)
+  }
   await page.close()
   console.log('NAV/TYPE OK · '+width+'px')
  }

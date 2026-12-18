@@ -43,7 +43,7 @@
 .of-tour{margin-inline:calc(-1 * var(--pad));min-height:clamp(490px,73svh,1050px);display:grid;grid-template-columns:1fr auto;align-content:end;align-items:end;gap:6vh;color:white;padding:var(--pad) var(--pad) 18px}
 .of-tour:after{background:linear-gradient(90deg,#08181085,transparent 85%),linear-gradient(transparent,#07190fd9)}
 #offer .of-lead h2{font-size:clamp(56px,6.6vw,124px);margin:16px 0}
-@media(min-width:761px){#offer.of-live .of-lead h2{font-size:clamp(2rem,4vw,3.8rem)}}
+@media(min-width:761px){#offer.of-live .of-lead h2{font-size:var(--vm-section-title-size)}}
 #offer .of-lead a{height:auto;padding:10px 0;border-bottom:1px solid;margin-top:12px}
 .of-lead,.of-tabs button{min-width:0;overflow-wrap:anywhere}
 .of-controls,.of-tabs{display:flex;gap:12px}
