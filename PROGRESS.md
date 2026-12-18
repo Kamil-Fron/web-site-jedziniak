@@ -284,3 +284,8 @@ Każda pozycja w formularzu ma „Edytuj inspirację”. Zmiana dotyczy tylko te
 ## Karta kontekstowa z pulpitu
 Status edytowany na miejscu, jedno zadanie na ekranie, Wstecz z ochroną zmian, treść do skopiowania i szkic w programie pocztowym, wycena i historia. Kalendarz w karcie ostrzega o nakładaniu zapisanych terminów (w tym bufor pomiaru), bez blokady współbieżnego rezerwowania innych spraw. Bez migracji. Cofnij dotyczy pól i statusu ostatniego zapisu, zachowuje historię rozmów i oznaczenie prośby o opinię.
 npm ci --ignore-scripts, node check-local.mjs oraz lokalny Chrome na danych demo 320/390/1366 px OK. Bez fizycznego telefonu i bez wysyłek. Po CI sprawdzić w TEST V2 bez zapisu.
+
+## TEST V2 · Karta klienta: układ i zapis statusu
+Na pulpicie pasek postępu jest nad imieniem, a kliknięcie imienia otwiera dane. Pełne zapytanie jest bez etykiety, bezpośrednio pod kategorią i miejscowością, z małym przyciskiem „Zapytanie i materiały”. Przypomnienie pozostaje w przewijanym nagłówku karty. Napisz i Zadzwoń są dostępne tylko przy odpowiednim kontakcie. Rozmowa pokazuje ostatnią notatkę i pozwala dodać następną. Montaż jest pod Wyceną, historia rozwinięta na dole. Wybór statusu na karcie zapisuje go od razu; po zapisie karta wraca do góry, nadal można cofnąć ostatnią zmianę. Formularze notatki, pomiaru, wyceny i montażu nadal wymagają zapisu własnych pól. Bez zmian bazy i wysyłek.
+
+Test karty objął Chrome na szerokościach 320, 360 i 1366 px, zapisy i cofnięcie, odrzucony zapis statusu oraz osoby tylko z numerem lub tylko z e-mailem. Dane syntetyczne, bez używania skrzynki ani telefonu.
