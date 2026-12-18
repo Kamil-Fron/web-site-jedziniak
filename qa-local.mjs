@@ -97,6 +97,17 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   await act('Przypomnij');await field('reminder').fill('2027-07-14');await save('Do kontaktu');
   await act('Rozmowa');await field('contact').fill('Pomiar w sobotę');await save('W trakcie rozmowy');
   await act('Umów pomiar');await field('day').fill('2027-07-17');await field('time').fill('10:30');await save('Umówiony pomiar');
+  await drawer.locator('.case-tools summary').first().click();
+  await act('Zaplanuj montaż');
+  await field('installDay').fill('2027-07-22');await field('installTime').fill('09:15');
+  await save('Umówiony pomiar');
+  await act('Przypomnij');await field('reminderTime').fill('08:15');await save('Umówiony pomiar');
+  const studio=async()=> (await (await api.get('/api/admin/studio')).json()).tasks.find(x=>x.id===id);
+  const booked=await studio();
+  assert.equal(booked.day,'2027-07-17');
+  assert.equal(booked.installDay,'2027-07-22');
+  assert.equal(booked.installTime,'09:15');
+  assert.equal(booked.reminderTime,'08:15');
   await act('Notatka');await field('notes').fill('Blat');await save('Umówiony pomiar');
   await act('Pomiar wykonany');await save('Przygotowywana wycena');
   for(const [action,status] of [['Potwierdź wysłanie wyceny','Wysłana wycena'],['Potwierdź zamówienie','W realizacji'],['Zakończ montaż','Zakończone']]){
@@ -108,7 +119,15 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   await drawer.locator('.case-badge').click();await field('status').selectOption('Zamknięte');await save('Zamknięte');
   await admin.keyboard.press('Escape');
   await drawer.waitFor({state:'detached'});
-  console.log('OK karta, statusy, cofnięcie i ręczny wybór');
+  await admin.getByRole('button',{name:'Kalendarz',exact:true}).click();
+  await admin.getByLabel('Data kalendarza').fill('2027-07-01');
+  await admin.locator('.cal-day[data-date="2027-07-22"]').click();
+  await admin.locator('.cal-agenda .type-1').filter({hasText:'KartaQA'}).click();
+  await field('installState').selectOption('Odwołany');await save('Zamknięte');
+  assert.equal((await studio()).installState,'Odwołany');
+  await admin.keyboard.press('Escape');
+  await drawer.waitFor({state:'detached'});
+  console.log('OK karta, statusy, cofnięcie, ręczny wybór, kalendarz, montaż i godzina przypomnienia');
  }
  const {DatabaseSync}=await import('node:sqlite')
  const db=new DatabaseSync(dir+'/test.sqlite')

@@ -259,3 +259,8 @@ Lokalne npm ci --ignore-scripts i node check-local.mjs OK, także pełna ścież
 
 ## Karta klienta · tło
 Kliknięcie rozpoczęte i zakończone poza kartą uruchamia tę samą ochronę zmian co Zamknij i Escape. npm ci --ignore-scripts i node check-local.mjs OK, w tym anulowanie i potwierdzenie zamknięcia z notatką. Po CI sprawdzić odczyt na TEST V2. Bez zmian kalendarza.
+
+## Kalendarz pracowni
+Pulpit → Kalendarz. Kliknij dzień i wybierz + Termin, rodzaj i sprawę. Zatwierdź w karcie. Miesiąc i plan dnia są obok siebie na komputerze i jeden pod drugim na telefonie. Zakres dzień/tydzień/miesiąc, filtry i ostrzeżenia o kolizji zapisanych pomiarów i montaży. Na sprawę jeden termin każdego rodzaju. Przypomnienia są w panelu, bez powiadomień zewnętrznych. Montaż i opcjonalna godzina kontaktu w istniejącym JSON lead_work.meeting, bez migracji i masowych zapisów. Starsze klienty zapisujące przez nowy Worker nie kasują montażu. Przed powrotem do starszego Workera zabezpieczyć dane, bo stary zapis pomiaru nie zachowuje nowych pól.
+
+Testy lokalne na syntetycznych danych w Chrome 320/390/1440, przełożenie i odwołanie, kolizja oraz izolowany pełny check-local.mjs OK. Po CI sprawdzić przełączanie miesiąca, dzień, zakres i planowanie na TEST V2 bez zapisu.

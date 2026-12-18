@@ -118,9 +118,18 @@ export async function saveWork(db,b){
  if(!row)return e('Brak zgłoszenia.',404);
  const conflict=e('Zgłoszenie zmieniło się. Odśwież panel.',409);
  if(b.revision!==(row.revision||0))return conflict;
+ const oldMeeting=JSON.parse(row.meeting||'{}');
+ const install=m.install===undefined?oldMeeting.install:m.install;
+ const reminderTime=b.reminder?(m.reminderTime??(b.reminder===row.reminder?oldMeeting.reminderTime:'')??''):'';
+ const clock=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+ if(reminderTime!==''&&!clock(reminderTime))return e('Sprawdź godzinę przypomnienia.');
+ if(install!=null&&(!short(install.date,10)||!validDay(install.date)||!clock(install.time)||
+  !Number.isInteger(install.minutes)||install.minutes<5||install.minutes>1440||
+  !short(install.address,160)||!short(install.note,500)||!['','Odwołany','Wykonany'].includes(install.state)))return e('Sprawdź datę, godzinę i czas montażu.');
+ const fitting=install?{date:install.date,time:install.time,minutes:install.minutes,address:install.address,note:install.note,state:install.state}:null;
  const history=JSON.parse(row.history||'[]');
  if((row.status||statuses[0])!==b.status)history.push({status:b.status,time:Date.now()});
- const args=[b.status,b.notes,b.reminder,JSON.stringify({state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
+ const args=[b.status,b.notes,b.reminder,JSON.stringify({install:fitting,reminderTime,state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
  const stmt=b.revision?await db.prepare('UPDATE lead_work SET revision=revision+1,status=?,notes=?,reminder=?,meeting=?,archived=?,history=? WHERE lead_id=? AND revision=? RETURNING revision').bind(...args,b.revision):
  await db.prepare('INSERT INTO lead_work(status,notes,reminder,meeting,archived,history,lead_id,revision) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT DO NOTHING RETURNING revision').bind(...args);
  if(!b.meta)return await stmt.first()||conflict;
