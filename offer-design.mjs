@@ -1,4 +1,5 @@
 import {designPage} from './design.mjs'
+import {visiblePhoto} from './demo-visibility.mjs';
 import {readHero} from './hero-settings.mjs'
 
 const variants=[
@@ -22,14 +23,14 @@ function escapeHtml(text){
  return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 }
 
-async function configuredItems(db,items){
+async function configuredItems(db,items,hideDemo){
  const settings=await db.prepare(`SELECT
   (SELECT json_extract(config,'$.offer') FROM site_settings WHERE id=1) AS offer,
   (SELECT json_extract(config,'$.offerAutoplay') FROM site_settings WHERE id=1) AS autoplay,
   (SELECT json_extract(config,'$.offerSeconds') FROM site_settings WHERE id=1) AS seconds,
   json_group_object(c.slot,f.filename) AS covers
   FROM page_covers c JOIN public_photos f ON f.id=c.photo
-  WHERE f.project IS NOT NULL AND f.category=c.slot`).first()
+  WHERE f.project IS NOT NULL AND f.category=c.slot${hideDemo?' AND '+visiblePhoto('f.'):''}`).first()
  const covers=JSON.parse(settings?.covers||'{}')
  const defaults=items.map((item,i)=>({...item,index:i,key:item.url.split('=')[1],visible:true}))
  const config=settings?.offer?JSON.parse(settings.offer):defaults
@@ -67,7 +68,7 @@ export async function offerPage(env,req,path){
  if(path!=='/design/oferta'){
   const live=path==='/'
   const n=live?3:Number(path.at(-1))
-  const state=await readHero(env.DB)
+  const state=await readHero(env.DB,!!env.hideDemoProjects)
   const home=await designPage(env,new Request(req.url),'/design/hero-03',state.version||state.cover?state:undefined)
   if(!home.ok)return home
   const source=await home.text()
@@ -75,7 +76,7 @@ export async function offerPage(env,req,path){
   const items=Array.from((original||'').matchAll(/<a class="offer-link" href="([^"]+)">[\s\S]*?<h3>([^<]+)<\/h3><p>([^<]+)<\/p>/g),
    ([,url,name,text])=>({url,name,text}))
   if(items.length!==5)return new Response('Podgląd oferty niedostępny',{status:503})
-  const config=live?await configuredItems(env.DB,items):{rows:items};
+  const config=live?await configuredItems(env.DB,items,!!env.hideDemoProjects):{rows:items};
   const rotation=config.autoplay&&['/','/index.html'].includes(new URL(req.url).pathname)?config.seconds:0;
   html=source.replace(original,()=>section(n,config.rows,live,rotation)).replace('<title>',live?'<title>':`<title>${variants[n-1][0]} · `)
    .replace('</head>',style+'<script defer src="/design/offer.js"></script></head>')

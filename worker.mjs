@@ -72,6 +72,7 @@ async function receipt(db,key,hash){
 }
 import {aiState,generate} from './assistant.mjs';
 import {portfolio} from './portfolio.mjs';
+import {readDemo,writeDemo,visiblePhoto,visibleLead,demoSlugPrefix} from './demo-visibility.mjs';
 async function handle(req,env){
  const u=new URL(req.url),p=u.pathname,m=req.method;
  const local=env.LOCAL_DEV==='true' && ['localhost','127.0.0.1'].includes(u.hostname);
@@ -87,11 +88,25 @@ async function handle(req,env){
  const sessionId=idFrom(req);
  const isAdmin=async()=>!!sessionId&&!!await db.prepare('SELECT id FROM sessions WHERE id=? AND expires>?').bind(sessionId,now()).first();
  const deny=()=>fail('Zaloguj się do panelu.',401);
+ let demoState;
+ const demo=()=>demoState??=(env.STAGE_MODE==='test'?readDemo(db):Promise.resolve({projects:true,inquiries:true}));
+ const photoFilter=async(alias='')=>(await demo()).projects?'':' AND '+visiblePhoto(alias);
+ const leadFilter=async()=>(await demo()).inquiries?'':' AND '+visibleLead();
 
  if(['GET','HEAD'].includes(m)&&(p.startsWith('/realizacje/')||p==='/sitemap.xml'||p==='/robots.txt')){
+  if(p.startsWith('/realizacje/'+demoSlugPrefix)&&!(await demo()).projects)return new Response(m==='HEAD'?null:'Nie znaleziono realizacji.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
   const result=await portfolio(env,u,m==='HEAD');
   return env.STAGE_MODE==='test'&&p.startsWith('/realizacje/')?withNavigation(result):result;
  }
+ if(p==='/api/admin/demo-visibility'){
+   if(!await isAdmin())return deny();
+   if(m==='GET')return json(env.STAGE_MODE==='test'?await demo():{available:false});
+   if(env.STAGE_MODE!=='test')return fail('Niedostępne w tym środowisku.',404);
+   if(m!=='PUT')return fail('Niedozwolona metoda.',405);
+   let data;try{data=await body(req,512)}catch{return fail('Sprawdź ustawienia DEMO.',400)}
+   const saved=await writeDemo(db,data);
+   return saved===null?fail('Sprawdź ustawienia DEMO.',400):saved===false?fail('Widoczność zmieniono w innym oknie. Wczytaj ustawienia ponownie.',409):json(saved);
+  }
  if(env.STAGE_MODE==='test'){
   if(p==='/api/admin/materials'){
    if(!await isAdmin())return deny();
@@ -110,7 +125,7 @@ async function handle(req,env){
   if(m==='GET'||m==='HEAD'){
    if(p.startsWith('/hero-image/'))return heroImage(db,p.slice(12),u.searchParams.get('small')==='1'?'.small':u.searchParams.get('mobile')==='1'?'.mobile':'',m==='HEAD');
    if(p==='/'||p==='/index.html'){
-    return contactPage(env,req,'/');
+    return contactPage({...env,hideDemoProjects:!(await demo()).projects},req,'/');
    }
    if(p==='/galeria.html')return galleryDesign(env,req,p);
    if(/^\/(kuchnia|sypialnia|salon|lazienka|inne|wizytowka)\.html$/.test(p)){
@@ -139,8 +154,8 @@ async function handle(req,env){
  if(p==='/api/session/keep-alive' && m==='GET')return await isAdmin()?json({ok:true,user:'admin'}):deny();
  if(p==='/api/site-settings'&&m==='GET'){
   const [settings,workshopPhoto]=await Promise.all([readSettings(db),db.prepare('SELECT version,alt FROM workshop_photo WHERE id=1').first()]);
-  const covers=await all(db.prepare("SELECT c.slot,f.filename,f.alt,f.title,f.slug FROM page_covers c JOIN public_photos f ON f.id=c.photo WHERE f.project IS NOT NULL"));
-  const homeProjects=u.searchParams.get('view')==='home'?await all(db.prepare("SELECT filename,alt,slug,title,category,json_extract(details,'$.summary') AS summary FROM public_photos WHERE project IS NOT NULL AND position=0 AND json_extract(details,'$.featuredHome')=1 AND lower(alt) NOT LIKE 'zdjęcie przykładowe:%' ORDER BY id DESC LIMIT 3")):[];
+  const covers=await all(db.prepare("SELECT c.slot,f.filename,f.alt,f.title,f.slug FROM page_covers c JOIN public_photos f ON f.id=c.photo WHERE f.project IS NOT NULL"+await photoFilter('f.')));
+  const homeProjects=u.searchParams.get('view')==='home'?await all(db.prepare("SELECT filename,alt,slug,title,category,json_extract(details,'$.summary') AS summary FROM public_photos WHERE project IS NOT NULL AND position=0 AND json_extract(details,'$.featuredHome')=1 AND lower(alt) NOT LIKE 'zdjęcie przykładowe:%'"+await photoFilter()+" ORDER BY id DESC LIMIT 3")):[];
   return json({...publicSettings(settings.settings),workshopPhoto:workshopPhoto||null,covers:Object.fromEntries(covers.map(r=>[r.slot,{src:'/images/'+r.filename,alt:r.alt,title:r.title,slug:r.slug}])),homeProjects:homeProjects.map(({filename,...p})=>({...p,src:'/images/'+filename+'?size=small'}))});
  }
  if(p==='/api/workshop-photo'&&m==='GET'){
@@ -201,12 +216,13 @@ async function handle(req,env){
   const since=u.searchParams.get('from')??shift(today,1-days),until=u.searchParams.get('to')??today;
   if(!valid(since)||!valid(until)||since<'2000-01-01'||since>until||until>today||Date.parse(until)-Date.parse(since)>365*86400000)return fail('Podaj okres do 366 dni, najpóźniej do dziś.',400);
   const previous=shift(since,-1-(Date.parse(until)-Date.parse(since))/86400000);
+  const [caseFilter,projectFilter]=await Promise.all([leadFilter(),photoFilter('p.')]);
   const [drafts,history,events,leads,tasks,settings]=await Promise.all([
    all(db.prepare('SELECT * FROM post_drafts ORDER BY updated DESC')),
    all(db.prepare('SELECT batch_key,phase,created_at,permalink FROM facebook_posts ORDER BY created_at DESC LIMIT 100')),
-   all(db.prepare('SELECT event,d.category,p.title,d.project,SUM(total) AS n FROM studio_daily d LEFT JOIN projects p ON d.project=p.id WHERE day BETWEEN ? AND ? GROUP BY event,d.category,d.project').bind(since,until)),
-   all(db.prepare("SELECT i.created_at,w.history,coalesce(ci.source,'Formularz') source,json_extract(ci.meta,'$.order') amount,json_extract(ci.meta,'$.calls[0].at') contacted FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id LEFT JOIN case_info ci ON ci.lead_id=i.id WHERE i.created_at>=? OR w.history IS NOT NULL").bind(Date.parse(previous)-86400000)),
-   all(db.prepare("SELECT i.id,i.name,i.category,i.town AS place,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.reminderTime') AS reminderTime,json_extract(w.meeting,'$.install.date') AS installDay,json_extract(w.meeting,'$.install.time') AS installTime,json_extract(w.meeting,'$.install.minutes') AS installMinutes,json_extract(w.meeting,'$.install.address') AS installAddress,json_extract(w.meeting,'$.install.note') AS installNote,json_extract(w.meeting,'$.install.state') AS installState,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.address') AS meeting_address,json_extract(w.meeting,'$.description') AS meeting_description,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0")),
+   all(db.prepare('SELECT event,d.category,p.title,d.project,SUM(total) AS n FROM studio_daily d LEFT JOIN projects p ON d.project=p.id WHERE day BETWEEN ? AND ?'+projectFilter+' GROUP BY event,d.category,d.project').bind(since,until)),
+   all(db.prepare("SELECT i.created_at,w.history,coalesce(ci.source,'Formularz') source,json_extract(ci.meta,'$.order') amount,json_extract(ci.meta,'$.calls[0].at') contacted FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id LEFT JOIN case_info ci ON ci.lead_id=i.id WHERE (i.created_at>=? OR w.history IS NOT NULL)"+caseFilter).bind(Date.parse(previous)-86400000)),
+   all(db.prepare("SELECT i.id,i.name,i.category,i.town AS place,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.reminderTime') AS reminderTime,json_extract(w.meeting,'$.install.date') AS installDay,json_extract(w.meeting,'$.install.time') AS installTime,json_extract(w.meeting,'$.install.minutes') AS installMinutes,json_extract(w.meeting,'$.install.address') AS installAddress,json_extract(w.meeting,'$.install.note') AS installNote,json_extract(w.meeting,'$.install.state') AS installState,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.address') AS meeting_address,json_extract(w.meeting,'$.description') AS meeting_description,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0"+caseFilter)),
    readSettings(db)
   ]);
   const stats=()=>({sources:{},transitions:{},inquiries:0,orders:0,cents:0,contacted:0,minutes:0});
@@ -225,7 +241,7 @@ async function handle(req,env){
    }
   }
   const {transitions,inquiries}=current;
-  const portfolioStatus=await db.prepare("SELECT count(*) FILTER(WHERE published=0) AS hidden,count(*) FILTER(WHERE published=1 AND (json_extract(details,'$.seoTitle') IS NULL OR json_extract(details,'$.seoDescription') IS NULL)) AS incomplete FROM projects").first();
+  const portfolioStatus=await db.prepare("SELECT count(*) FILTER(WHERE published=0) AS hidden,count(*) FILTER(WHERE published=1 AND (json_extract(details,'$.seoTitle') IS NULL OR json_extract(details,'$.seoDescription') IS NULL)) AS incomplete FROM projects WHERE 1=1"+await photoFilter()).first();
   return json({since,until,previous,current,prior,portfolioStatus,drafts,history,events,transitions,inquiries,tasks,today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
  }
  if(p==='/api/admin/drafts'&&m==='POST'){
@@ -261,7 +277,7 @@ async function handle(req,env){
   if(!Number.isFinite(bytes)||bytes<1||bytes>1500000||!req.headers.get('Content-Type')?.startsWith('multipart/form-data;'))return fail('Formularz przekracza dozwolony rozmiar.',413);
   let form;try{form=await req.formData()}catch{return fail('Nieprawidłowy formularz.',400);}
   const settings=(await readSettings(db)).settings;
-  const out=await createInquiry(db,env,form,settings.notificationEmail);
+  const out=await createInquiry(db,env,form,settings.notificationEmail,!(await demo()).projects);
   return out.error?fail(out.error,out.status):json(out,201);
  }
  if(p==='/api/admin/retry-delivery'&&m==='POST'){
@@ -277,9 +293,12 @@ async function handle(req,env){
    let data;try{data=await body(req,24000)}catch{return fail('Nieprawidłowe dane.',400)}
    const out=await saveWork(db,data);return out.error?fail(out.error,out.status):json(out);
   }
-  if(p==='/api/admin/inquiries-v2'&&m==='GET')return json(await listInquiries(db,Object.fromEntries(u.searchParams)));
+  if(p==='/api/admin/inquiries-v2'&&m==='GET')return json(await listInquiries(db,Object.fromEntries(u.searchParams),!(await demo()).inquiries));
   const parts=p.split('/');
-  if(parts.length===6&&m==='GET')return (await inquiryFile(db,parts[4],parts[5]))||fail('Nie znaleziono pliku.',404);
+  if(parts.length===6&&m==='GET'){
+   if(!(await demo()).inquiries&&!await db.prepare('SELECT 1 FROM lead_v2 i WHERE id=? AND '+visibleLead()).bind(parts[4]).first())return fail('Nie znaleziono pliku.',404);
+   return (await inquiryFile(db,parts[4],parts[5]))||fail('Nie znaleziono pliku.',404);
+  }
   if(parts.length===5&&m==='DELETE')return (await deleteInquiry(db,parts[4]))?json({ok:true}):fail('Nie znaleziono zgłoszenia.',404);
   return fail('Nie znaleziono.',404);
  }
@@ -321,7 +340,7 @@ async function handle(req,env){
   const ids=u.searchParams.get('ids'),before=trimId(u.searchParams.get('before'))||Number.MAX_SAFE_INTEGER;
   const term=(u.searchParams.get('q')||'').trim().slice(0,80).toLowerCase();
   if(ids&&!/^\d{1,12}(,\d{1,12}){0,5}$/.test(ids))return fail('Sprawdź zdjęcia.',400);
-  const fields="SELECT id,filename,category,alt,title FROM public_photos WHERE lower(alt) NOT LIKE 'zdjęcie przykładowe:%' AND ";
+  const fields="SELECT id,filename,category,alt,title FROM public_photos WHERE lower(alt) NOT LIKE 'zdjęcie przykładowe:%'"+await photoFilter()+" AND ";
   const query=ids?db.prepare(fields+'id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids.split(',').map(Number))):
    db.prepare(fields+"id<? AND instr(lower(alt||' '||category||' '||coalesce(title,'')||' '||id),?)>0 ORDER BY id DESC LIMIT 25").bind(before,term);
   const photos=await all(query);
@@ -333,12 +352,12 @@ async function handle(req,env){
    if(c&&!cats.includes(c))return fail('Nieznana kategoria.',400);
    const full=u.searchParams.get('mode')==='full';
    const source=full?'gallery_index':'public_photos';
-   const q=db.prepare('SELECT * FROM '+source+(c?' WHERE category=?':'')+' ORDER BY id DESC');
+   const q=db.prepare('SELECT * FROM '+source+' WHERE '+(c?'category=?':'1=1')+await photoFilter()+' ORDER BY id DESC');
    return json((await all(c?q.bind(c):q)).map(r=>galleryPhoto(r,full)));
    
  }
  if((p==='/api/categories'||p==='/api/refresh-categories') && m==='GET'){
-   const data={};for(const r of await all(db.prepare('SELECT id,filename,category,alt FROM public_photos WHERE position IS NULL OR position=0 ORDER BY id DESC'))) {
+   const data={};for(const r of await all(db.prepare('SELECT id,filename,category,alt FROM public_photos WHERE (position IS NULL OR position=0)'+await photoFilter()+' ORDER BY id DESC'))) {
      const out=data[r.category]??=[]; if(out.length<4)out.push(mapPhoto(r));
    }
    return json(data);
@@ -346,8 +365,8 @@ async function handle(req,env){
  if(p.startsWith('/images/')){
    const f=p.slice(8);
    if(/^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(f)){
-    const row=await db.prepare('SELECT mime,published,archived_at FROM gallery_index WHERE filename=?').bind(f).first();
-    if(!row||(row.archived_at||row.published===0)&&!await isAdmin())return fail('Nie znaleziono zdjęcia.',404);
+    const row=await db.prepare('SELECT mime,published,archived_at,slug FROM gallery_index WHERE filename=?').bind(f).first();
+    if(!row||(row.slug?.startsWith(demoSlugPrefix)&&!(await demo()).projects)||(row.archived_at||row.published===0)&&!await isAdmin())return fail('Nie znaleziono zdjęcia.',404);
     if(u.searchParams.get('size')==='small'){
      const small=await db.prepare('SELECT data FROM image_previews WHERE filename=?').bind(f).first();
      if(small)return new Response(m==='HEAD'?null:new Uint8Array(small.data),{headers:{'Content-Type':'image/webp','Cache-Control':'private, no-store'}});

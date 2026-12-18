@@ -449,9 +449,36 @@ async function connectionInfo(){
   q("#desk-status").replaceChildren(more);
  }catch{target.textContent='Nie udało się odczytać stanu połączeń.'}
 }
+const demoCard=q('#demo-visibility-card'),demoForm=q('#demo-visibility-form'),demoFields=q('fieldset',demoForm);
+const demoStatus=q('#demo-visibility-status'),demoRefresh=q('#demo-visibility-refresh'),demoEndpoint='/api/admin/demo-visibility';
+let demoRevision=0;
+function showDemoSettings(data){
+ demoCard.hidden=data.available===false;
+ if(demoCard.hidden)return;
+ demoRevision=data.revision;
+ demoForm.elements.projects.checked=data.projects;
+ demoForm.elements.inquiries.checked=data.inquiries;
+ demoFields.disabled=false;demoRefresh.hidden=true;
+}
+async function loadDemoSettings(){
+ demoFields.disabled=true;demoStatus.textContent='';
+ try{showDemoSettings(await api(demoEndpoint))}
+ catch(e){if(!e.session){demoCard.hidden=false;demoRefresh.hidden=false;demoStatus.textContent=e.message}}
+}
+demoRefresh.onclick=loadDemoSettings;
+demoForm.onsubmit=async e=>{
+ e.preventDefault();
+ const settings={revision:demoRevision,projects:demoForm.elements.projects.checked,inquiries:demoForm.elements.inquiries.checked};
+ demoFields.disabled=true;demoStatus.textContent='Zapisuję…';
+ try{
+  showDemoSettings(await send(demoEndpoint,'PUT',settings));
+  demoStatus.textContent='Zapisano. Odśwież otwartą stronę, aby zobaczyć zmianę.';
+ }catch(e){if(!e.session){demoStatus.textContent=e.message;demoRefresh.hidden=false}}
+ finally{demoFields.disabled=false}
+};
 async function loadSettings(){
  q('#desk-status').textContent='Wczytuję stan połączeń…';
- const results=await Promise.allSettled([settingsReady?Promise.resolve():api('/api/admin/settings').then(d=>applySettings(d,true)),loadFacebookGallery(),loadFacebookTarget(),loadWorkshop()]);
+ const results=await Promise.allSettled([settingsReady?Promise.resolve():api('/api/admin/settings').then(d=>applySettings(d,true)),loadFacebookGallery(),loadFacebookTarget(),loadWorkshop(),loadDemoSettings()]);
  await connectionInfo();
  const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
 }

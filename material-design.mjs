@@ -1,3 +1,4 @@
+import {visiblePhoto} from './demo-visibility.mjs';
 import {offerPage} from './offer-design.mjs'
 
 const versions=[
@@ -23,11 +24,11 @@ const index=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta na
 
 const base={id:null,version:'',points:details.map(([name,text],i)=>({name,text,x:[10,57,62][i],y:[44,52,80][i]}))}
 const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-async function load(db){
+async function load(db,hideDemo=false){
  const row=await db.prepare("SELECT json_extract(config,'$.materials') AS value FROM site_settings WHERE id=1").first()
  const model=row?.value?JSON.parse(row.value):base
  if(model.id===null)return model
- const photo=await db.prepare('SELECT filename,alt FROM public_photos WHERE id=?').bind(model.id).first()
+ const photo=await db.prepare('SELECT filename,alt FROM public_photos WHERE id=?'+(hideDemo?' AND '+visiblePhoto():'')).bind(model.id).first()
  return photo?{...model,src:'/images/'+encodeURIComponent(photo.filename),alt:photo.alt||'Kuchnia'}:{...base,version:model.version,unavailable:true}
 }
 export async function materialEditor(db,data){
@@ -75,7 +76,7 @@ export async function materialPage(env,req,path){
   const source=await home.text()
   const original=source.match(/<section [^>]*id="materialy-viki"[^>]*>[\s\S]*?<\/section>/)?.[0]
   if(!original)return new Response('Podgląd niedostępny',{status:503})
-  const model=live?await load(env.DB):null
+  const model=live?await load(env.DB,!!env.hideDemoProjects):null
   html=source.replace(original,()=>section(n,model)).replace('<title>',live?'<title>':`<title>${versions[n-1][0]} · `)
    .replace('</head>',style+'<script defer src="/design/material.js"></script></head>')
  }

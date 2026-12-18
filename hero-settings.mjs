@@ -1,3 +1,4 @@
+import {visiblePhoto} from './demo-visibility.mjs';
 import {preview} from './design.mjs'
 
 const initial={
@@ -10,9 +11,9 @@ const keyPattern=/^[a-f0-9-]{36}$/
 const active="SELECT json_extract(config,'$.hero') AS value FROM site_settings WHERE id=1"
 const slot="SELECT photo FROM page_covers WHERE slot='home'"
 const invalid=message=>{throw new RangeError(message)}
-async function resolve(db,state){
+async function resolve(db,state,hideDemo=false){
  const ids=state.slides.filter(s=>s.id).map(s=>s.id)
- const photos=ids.length?(await db.prepare("SELECT id,alt,filename,slug FROM public_photos WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(ids)).all()).results:[]
+ const photos=ids.length?(await db.prepare("SELECT id,alt,filename,slug FROM public_photos WHERE id IN (SELECT value FROM json_each(?))"+(hideDemo?' AND '+visiblePhoto():'')).bind(JSON.stringify(ids)).all()).results:[]
  const slides=[]
  for(const s of state.slides){
   if(s.demo)slides.push({...s,src:'/design/'+s.demo+'-1200.webp'})
@@ -32,21 +33,21 @@ async function resolve(db,state){
  }
  const first=state.slides[state.start]
  const start=Math.max(0,slides.findIndex(s=>first.id?s.id===first.id:first.demo?s.demo===first.demo:first.file?s.file===first.file:s.pending===first.pending))
- return {...state,start,slides:slides.length?slides:initial.slides,coverSlug:slides[start]?.slug}
+ return {...state,start,slides:slides.length?slides:initial.slides.map(s=>({...s,src:'/design/'+s.demo+'-1200.webp'})),coverSlug:slides[start]?.slug}
 }
-export async function readHero(db){
+export async function readHero(db,hideDemo=false){
  const [saved,cover]=await Promise.all([db.prepare(active).first(),db.prepare(slot).first()])
  const state=saved?.value?JSON.parse(saved.value):structuredClone(initial)
  const files=state.slides.filter(s=>s.file).map(s=>s.file)
  if(cover){
-  const valid=await db.prepare('SELECT id FROM public_photos WHERE id=? AND project IS NOT NULL').bind(cover.photo).first()
+  const valid=await db.prepare('SELECT id FROM public_photos WHERE id=? AND project IS NOT NULL'+(hideDemo?' AND '+visiblePhoto():'')).bind(cover.photo).first()
   if(valid){
    const existing=state.slides.find(s=>s.id===valid.id)
    state.slides=[existing||{id:valid.id,crop:[50,50,100,50,50,100]},...state.slides.filter(s=>s!==existing)].slice(0,3)
    state.start=0
   }
  }
- return {...await resolve(db,state),files,cover:cover?.photo||0}
+ return {...await resolve(db,state,hideDemo),files,cover:cover?.photo||0}
 }
 export async function heroImage(db,id,ext,head){
  if(!keyPattern.test(id))return new Response(null,{status:404})

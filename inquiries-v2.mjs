@@ -1,3 +1,4 @@
+import {visibleLead,visiblePhoto} from './demo-visibility.mjs';
 const types={
  'image/jpeg':{ext:'jpg',valid:b=>b[0]===255&&b[1]===216&&b[2]===255},
  'image/png':{ext:'png',valid:b=>[137,80,78,71,13,10,26,10].every((v,i)=>v===b[i])},
@@ -48,7 +49,7 @@ export async function notifyInquiry(env,recipient,id,http=(...a)=>globalThis.fet
   return result.ok?'sent':'failed';
  }catch{return 'failed'}
 }
-export async function createInquiry(db,env,form,recipient){
+export async function createInquiry(db,env,form,recipient,hideDemo=false){
  const data=await collect(form);if(data.error)return data;if(data.ignored)return {ok:true};
  const id=form.get('requestId')||crypto.randomUUID();
  if(typeof id!=='string'||!idOK(id))return e('Odśwież formularz.');
@@ -58,7 +59,7 @@ export async function createInquiry(db,env,form,recipient){
  if(!Array.isArray(selection)||selection.length>30||selection.some(x=>!x||!Number.isSafeInteger(x.id)||typeof x.whole!=='boolean'||typeof x.like!=='string'||x.like.length>150||x.requestNote!==undefined&&(typeof x.requestNote!=='string'||x.requestNote.length>300)))return e('Sprawdź inspiracje.');
  const inspirations=[];
  if(selection.length){
-  const available=(await db.prepare('SELECT id,title,alt,project FROM public_photos WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(selection.map(x=>x.id))).all()).results;
+  const available=(await db.prepare('SELECT id,title,alt,project FROM public_photos WHERE id IN (SELECT value FROM json_each(?))'+(hideDemo?' AND '+visiblePhoto():'')).bind(JSON.stringify(selection.map(x=>x.id))).all()).results;
   for(const {id,whole,like,requestNote} of selection){
    const row=available.find(r=>r.id===id);
    if(!row||whole&&!row.project)return e('Jedna z inspiracji jest już niedostępna. Odśwież stronę.');
@@ -79,7 +80,7 @@ export async function createInquiry(db,env,form,recipient){
  await finishDelivery(db,env,recipient,id,1);
  return {ok:true};
 }
-export async function listInquiries(db,{lead,before,cursor,customer}={}){
+export async function listInquiries(db,{lead,before,cursor,customer}={},hideDemo=false){
  let where='',args=[];
  if(lead){if(!idOK(lead))return [];where=' WHERE i.id=?';args=[lead]}
  else if(customer){if(!idOK(customer))return [];where=' WHERE coalesce(ci.customer,i.id)=?';args=[customer]}
@@ -87,6 +88,7 @@ export async function listInquiries(db,{lead,before,cursor,customer}={}){
   if(!idOK(cursor)||!/^\d{1,15}$/.test(before))return [];
   where=' WHERE (i.created_at,i.id)<(?,?)';args=[Number(before),cursor];
  }
+ if(hideDemo)where+=(where?' AND ':' WHERE ')+visibleLead();
  const query=db.prepare("SELECT coalesce(ci.customer,i.id) AS customer,coalesce(ci.source,'Formularz') AS source,ci.meta,(SELECT json_group_array(json_object('attempt',attempt,'started',started,'state',state)) FROM lead_delivery d WHERE d.lead_id=i.id) AS delivery_log,c.phone,c.preference,c.requested,c.inspirations,w.status,w.notes,w.history,w.reminder,w.meeting,w.archived,w.revision,i.id, i.created_at, i.name, i.email, i.town, i.category, i.message, i.notify_status, CASE WHEN d.lead_id IS NULL THEN NULL ELSE 'project' END AS kind, d.dimensions, COALESCE((SELECT group_concat(id) FROM lead_file_v2 f WHERE f.lead_id=i.id),'') AS files FROM lead_v2 i LEFT JOIN case_info ci ON i.id=ci.lead_id LEFT JOIN lead_context c ON c.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id LEFT JOIN inquiry_detail_v3 d ON d.lead_id=i.id "+where+" ORDER BY i.created_at DESC,i.id DESC LIMIT 100");
  const {results}=await (args.length?query.bind(...args):query).all();
  return results.map(r=>({...r,meta:JSON.parse(r.meta||'{}'),delivery_log:JSON.parse(r.delivery_log||'[]'),inspirations:JSON.parse(r.inspirations||'[]'),history:JSON.parse(r.history||'[]'),meeting:JSON.parse(r.meeting||'{}'),files:r.files?r.files.split(','):[]}));

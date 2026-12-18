@@ -1,3 +1,4 @@
+import {visiblePhoto} from './demo-visibility.mjs';
 import {materialPage} from './material-design.mjs'
 
 const editions=[
@@ -16,7 +17,7 @@ export async function contactPage(env,req,path){
  if(path!=='/design/kontakt'){
   const live=path==='/'
   const i=live?1:Number(path.at(-1))-1
-  const cover=live?await env.DB.prepare("SELECT f.filename FROM page_covers c JOIN public_photos f ON f.id=c.photo WHERE c.slot='contact' AND f.project IS NOT NULL").first():null
+  const cover=live?await env.DB.prepare("SELECT f.filename FROM page_covers c JOIN public_photos f ON f.id=c.photo WHERE c.slot='contact' AND f.project IS NOT NULL"+(env.hideDemoProjects?' AND '+visiblePhoto('f.'):'')).first():null
   const background=cover?' style="--contact-photo:url(/images/'+encodeURIComponent(cover.filename).replaceAll('(','%28').replaceAll(')','%29')+')"':''
   const home=await materialPage(env,new Request(req.url),'/')
   if(!home.ok)return home
