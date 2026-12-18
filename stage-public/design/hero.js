@@ -3,10 +3,10 @@
  const updateHeart=()=>{
   const heart=nav.querySelector('.vm-heart')
   if(!heart)return
-  let count=0
-  try{count=Object.keys(JSON.parse(localStorage.getItem('viki.inspirations.1'))||{}).length}catch{}
-  heart.classList.toggle('filled',count>0)
-  const available=window.vikiInspirations?.availableIds().length??count;
+  let ids=[]
+  try{ids=Object.keys(JSON.parse(localStorage.getItem('viki.inspirations.1'))||{})}catch{}
+  heart.classList.toggle('filled',ids.length>0)
+  const available=ids.filter(id=>!window.vikiInspirations?.draft?.has(id)).length;
   heart.setAttribute('aria-label',available?'Moje inspiracje ('+available+')':'Moje inspiracje')
  }
  updateHeart()
