@@ -289,7 +289,7 @@ function setupContact(form,btn){
  const item=key=>{
   const whole=key.startsWith('p');
   const a=rows?.find(x=>whole?x.project?.position===0&&'p'+x.project.slug===key:'f'+x.id===key);
-  return a?{key,id:a.id,category:a.category,whole,title:a.project?.title||a.alt||'Zdjęcie'}:null;
+  return a?{key,id:a.id,category:a.category,whole,title:a.project?.title||a.alt||'Zdjęcie',photo:a.src,photoAlt:a.alt}:null;
  };
  const active=()=>[...draft.keys()].map(item).filter(Boolean).map(c=>({...c,...draft.get(c.key)}));
  const nameFor=c=>c.whole?'Realizacja: '+c.title:c.title;
@@ -339,7 +339,16 @@ function setupContact(form,btn){
     const noteLabel=text('label','Notatka do zapytania');
     const note=document.createElement('textarea');note.rows=2;note.maxLength=300;note.value=c.requestNote||'';
     noteLabel.append(note);
-    const toggle=open=>{editor.hidden=!open;edit.setAttribute('aria-expanded',String(open));if(open)note.focus()};
+    const preview=document.createElement('img');preview.className='inquiry-inspiration-preview';
+    preview.alt=c.photoAlt||c.title;preview.width=144;preview.height=96;preview.decoding='async';preview.hidden=!c.photo;
+    preview.onerror=()=>{preview.hidden=true};
+    const toggle=open=>{
+     editor.hidden=!open;edit.setAttribute('aria-expanded',String(open));
+     if(open){
+      if(c.photo&&!preview.hasAttribute('src'))preview.src=c.photo+'?size=small';
+      note.focus({preventScroll:true});editor.scrollIntoView({block:'nearest'});
+     }
+    };
     edit.onclick=()=>toggle(editor.hidden);
     const save=text('button','Zapisz notatkę');save.type='button';
     save.onclick=()=>{
@@ -348,7 +357,7 @@ function setupContact(form,btn){
     };
     const cancel=text('button','Anuluj');cancel.type='button';
     cancel.onclick=()=>{note.value=c.requestNote||'';toggle(false);edit.focus({preventScroll:true})};
-    editor.append(noteLabel,text('p','Aby usunąć samą notatkę, wyczyść pole i zapisz.'),save,cancel);
+    editor.append(preview,noteLabel,text('p','Aby usunąć samą notatkę, wyczyść pole i zapisz.'),save,cancel);
     row.append(head);
     if(c.requestNote)row.append(text('p','Notatka: '+c.requestNote));
     row.append(editor);list.append(row);
