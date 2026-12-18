@@ -89,6 +89,16 @@ try{
  assert.equal(await preview.getAttribute('src'),fixtures[0].src+'?size=small')
  await page.waitForFunction(()=>document.querySelector('.inquiry-inspiration-editor:not([hidden]) img')?.naturalWidth>0)
  assert(await preview.isVisible());
+ const previewLink=edit.getByRole('link',{name:/Otwórz zdjęcie/});
+ assert.equal(await previewLink.getAttribute('href'),'/galeria.html?foto='+fixtures[0].id);
+ assert.equal(await previewLink.getAttribute('target'),'_blank');
+ assert.equal(await edit.getByRole('button',{name:'Zapisz notatkę'}).innerText(),'');
+ assert.equal(await edit.getByRole('button',{name:'Anuluj edycję'}).innerText(),'');
+ assert.equal(await edit.getByText('Aby usunąć samą notatkę',{exact:false}).count(),0);
+ await edit.getByRole('textbox',{name:'Notatka do zapytania'}).fill('Niezapisany tekst')
+ await edit.getByRole('button',{name:'Anuluj edycję'}).click()
+ await pencil.click();
+ assert.equal(await edit.getByRole('textbox',{name:'Notatka do zapytania'}).inputValue(),'Nowa notatka z albumu')
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
  await edit.getByRole('textbox',{name:'Notatka do zapytania'}).fill('Notatka poprawiona w formularzu')
  await edit.getByRole('button',{name:'Zapisz notatkę'}).click()

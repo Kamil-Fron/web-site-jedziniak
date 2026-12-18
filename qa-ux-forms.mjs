@@ -70,14 +70,14 @@ try{
  const href='/?wybor=p'+p.project.slug+'#contact'
  await page.goto(href)
  const selection=form.locator('#v-selection'),consent=form.locator('#share-notes')
- await selection.getByText('Realizacja: Kuchnia QA',{exact:true}).waitFor()
+ await selection.getByText('Kuchnia QA',{exact:true}).waitFor()
  assert(await consent.isVisible());assert(!await consent.isChecked());assert(await form.locator('[name=photos]').isHidden())
  assert.equal(await form.locator('[name=category]').inputValue(),'kuchnia')
- await selection.getByRole('button',{name:'Usuń: Realizacja: Kuchnia QA'}).click()
+ await selection.getByRole('button',{name:'Usuń: Kuchnia QA'}).click()
  assert(await selection.isHidden());assert(!new URL(page.url()).searchParams.has('wybor'))
  assert.equal(await form.locator('[name=category]').inputValue(),'')
  await page.goto(href)
- await selection.getByText('Realizacja: Kuchnia QA',{exact:true}).waitFor()
+ await selection.getByText('Kuchnia QA',{exact:true}).waitFor()
  await message.fill('Czy można wykorzystać podobny blat?')
  await form.locator('[name=name]').fill('QA bez notatek');await form.locator('[name=email]').fill('bez@example.invalid')
  await submit.click();await form.getByText('Zapytanie zostało zapisane.',{exact:false}).waitFor()
@@ -86,7 +86,7 @@ try{
  assert.equal(privateOptOut.inspirations[0].note,'');assert.equal(privateOptOut.inspirations[0].like,'')
  console.log('PASS projekt dołączony bez dodatkowego kroku, usuwalny jednym kliknięciem; brak zgody nie wysyła notatek')
 
- await page.goto(href);await selection.getByText('Realizacja: Kuchnia QA',{exact:true}).waitFor()
+ await page.goto(href);await selection.getByText('Kuchnia QA',{exact:true}).waitFor()
  const rich='Proszę o wycenę kuchni z dużym blatem roboczym i ukrytym gniazdem. Potrzebuję miejsca na sprzęt w zabudowie i jednej wysokiej szafy. Chcę zachować wolne przejście przy drzwiach. W załączniku są wyłącznie wygenerowane szkice testowe.'
  await message.fill(rich);await form.locator('[name=name]').fill('QA rozbudowane')
  await form.locator('#contact-callback').check();await form.locator('[name=phone]').fill('000000000')

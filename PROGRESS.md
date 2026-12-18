@@ -8,6 +8,8 @@ TEST V2 · Edytor i odczyt publiczny korzystają z site_settings.config.hero, pu
 
 # Postęp i miejsce wznowienia
 
+- 18.12 · Edytor notatki w formularzu: zwarty układ, nazwa bez prefiksu „Realizacja:”, miniatura jako link do projektu (lub zdjęcia w galerii) w nowej karcie, ikony zapisu i anulowania z etykietami dla czytników ekranu. Nie wpływa na szkic w pierwotnej karcie.
+
 - 18.12 · Ołówek przy inspiracji w zapytaniu wyświetla miniaturę dołączonego zdjęcia albo okładki realizacji. Podgląd korzysta z istniejącej publicznej wersji zdjęcia i ładuje się dopiero po otwarciu edycji. Nie zmienia zapisu ani wysyłki formularza.
 
 - 18.12 · „Moje inspiracje”: jedno pole opisowe na pozycję. „Zapytaj o zapisane” dołącza dostępne pozycje i ich notatki bez dodatkowej zgody ani oznaczania każdej karty. W formularzu ołówek edytuje notatkę, a kosz odpina inspirację od zapytania, pozostawiając ją w albumie. Zapis pustego pola usuwa tylko notatkę. Starsze prywatne notatki nie są przenoszone bez świadomego użycia. Bez migracji.
