@@ -251,3 +251,8 @@ Tablica, Plan dnia i Kalendarz są rozłączne. Najbliższe terminy znajdują si
 ## TEST V2 · Inspiracje w zapytaniu to niezależna lista
 
 „Zapytaj o wybrane/zapisane” dopisuje pozycje bez duplikatów i zapisuje osobną kopię notatek oraz preferencji w tej karcie przeglądarki. Album pokazuje tylko pozycje jeszcze niedołączone; usuwanie z albumu nie usuwa pozycji z formularza. Z formularza można usunąć każdą pozycję osobno. Notatki i preferencje są wysyłane wyłącznie po zaznaczeniu dotychczasowej zgody. Po potwierdzonej wysyłce lista zapytania jest czyszczona, album pozostaje.
+
+## Karta klienta z pulpitu
+Tablica, Plan dnia i Kalendarz otwierają wspólną kartę z następnym krokiem, etapem, rozmowami i historią. Zapis przypomnienia dla nowej sprawy, rozmowy lub umówionego i wykonanego pomiaru podpowiada status. Wysłanie wyceny, przyjęcie zamówienia i zakończenie montażu wymagają potwierdzenia oraz zapisu. Ręczna zmiana ma pierwszeństwo. Cofnij przywraca pola ostatniego zapisu w otwartej karcie przy zgodnej rewizji, z zachowaniem historii rozmów i prośby o opinię. Bez migracji i wysyłek.
+
+Lokalne npm ci --ignore-scripts i node check-local.mjs OK, także pełna ścieżka w qa-local. Chrome na danych syntetycznych 320/390/1366 px, konflikt dwóch kart i przeciąganie. Bez fizycznego telefonu. Przy integracji zmian z develop zsynchronizowano licznik po zapisaniu projektu z albumem. Test liczy jedno wspólne pobranie danych od wejścia do kontaktu do otwarcia albumu. Następny krok po CI to kontrola odczytu na TEST V2.

@@ -232,3 +232,44 @@ button.command-card:hover{border-color:#193e34;background:#f8fffa}
  #overview .command-bar button{padding:8px 2px;font-size:.84rem;white-space:normal}
  .desk-calendar{grid-template-columns:minmax(0,1fr)}
 }
+
+body:has(.case-drawer[open]){overflow:hidden}
+dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%);height:100dvh;max-height:100%;max-width:100%;background:#fffefa;color:#193e34;border:0;padding:0;overscroll-behavior:contain;overflow:auto;overflow-wrap:anywhere}
+.case-drawer::backdrop{background:#0b241e70}
+.case-head,.case-links,.case-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.case-head{position:sticky;top:0;background:#fffefa;z-index:2;border-bottom:1px solid #dfe3d9;padding:12px 26px;padding-top:max(12px,env(safe-area-inset-top))}
+.case-head>span,.case-next small{font:650 .75rem system-ui;letter-spacing:1.6px;text-transform:uppercase}
+.case-body{padding:18px 26px max(36px,env(safe-area-inset-bottom))}
+.case-body h2{font:normal 2rem Georgia;margin:0}
+.case-body h3,.case-body p{margin:5px 0}
+.case-body h3{font-size:1.1rem}
+.case-drawer .case-badge{background:#dfecdf;border-radius:22px;border:none;padding:6px 14px;margin-top:6px}
+.case-steps{display:flex;list-style:none;padding:0;margin:16px 0;gap:4px}
+.case-steps li{flex:1;padding-top:5px;text-align:center;border-top:3px solid #dce1d8;font-size:.86rem}
+.case-steps [aria-current]{border-color:#194537;font-weight:700}
+.case-drawer .work-form{display:grid;grid-template-columns:minmax(0,1fr);margin:10px 0;border:none;padding:0;gap:10px}
+.case-drawer :is(input,textarea,select,button,details,label){min-width:0;max-width:100%;scroll-margin-top:94px}
+.case-drawer .case-links>*{flex:1;padding:10px 8px;text-align:center;white-space:normal}
+.case-next{background:#183f34;color:#fffefa;border-radius:9px;padding:18px}
+.case-next h3{color:inherit;font:normal 1.45rem Georgia;margin:4px 0 14px}
+.case-next button.secondary{background:#fffefa;color:#193e34;width:100%}
+.case-next button:hover{background:#e2eee4}
+.case-drawer .case-tools,.case-info,.case-log{border-top:1px solid #d9e0d6;padding:12px 0}
+.case-info a{display:block;margin:10px 0}
+.case-editor label{display:grid;gap:4px;margin-bottom:8px}
+.case-drawer [hidden],.case-preview:empty,.case-drawer p:empty,.case-links:empty,.case-editor:not(:has(>:not([hidden]))){display:none}
+.case-notice,.case-preview:not(:empty){background:#e4ece1;color:#193e34;padding:10px;border-radius:6px}
+.case-log div{position:relative;margin-left:6px;border-left:1px solid #cad6ce;padding:0 0 14px 20px}
+.case-log div:before{content:'';position:absolute;left:-5px;top:7px;background:#56806c;border-radius:50%;width:9px;height:9px}
+.case-log time{font-size:.87rem;color:#526960}
+.case-log p{white-space:pre-wrap}
+@media(max-width:600px){
+ .case-body,.case-head{padding-inline:16px}
+ .case-body h2{font-size:1.7rem}
+ .case-steps li{font-size:.76rem}
+ .case-drawer .case-links>*{font-size:.9rem;flex:1 1 85px}
+ .case-drawer :is(input,textarea,select){font-size:16px}
+}
+
+.case-drawer .case-next p{color:#e6efe7}
+.case-drawer .case-links span{overflow-wrap:anywhere;min-width:0}

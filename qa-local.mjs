@@ -59,6 +59,42 @@ for(const [width,height] of sizes){
  }
 }
 if(!before&&base.startsWith('http://127.0.0.1:')){
+ // Odizolowana sprawa, bez wysyłek i bez dostępu do danych TEST V2.
+ {
+  const id=crypto.randomUUID();
+  const response=await api.post('/api/admin/manual',{headers,data:{id,source:'Telefon',phone:'000000079',name:'KartaQA',message:'Kuchnia QA'}});
+  assert.equal(response.status(),201);
+  await admin.goto('/admin/dashboard.html#pulpit');
+  await admin.reload();
+  await admin.getByRole('button',{name:'Tablica',exact:true}).click();
+  await admin.locator('.command-card').filter({hasText:'KartaQA'}).click();
+  const drawer=admin.locator('.case-drawer');
+  const act=name=>drawer.getByRole('button',{name,exact:true}).click();
+  const field=name=>drawer.locator('[name='+name+']');
+  async function save(expected){
+   const done=admin.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/inquiries-v2'));
+   await act('Zapisz zmiany');
+   assert.equal((await done).status(),200);
+   await drawer.locator('.case-badge').filter({hasText:expected}).waitFor();
+   const [item]=await (await api.get('/api/admin/inquiries-v2?lead='+id)).json();
+   assert.equal(item.status,expected);
+  }
+  await act('Przypomnij');await field('reminder').fill('2027-07-14');await save('Do kontaktu');
+  await act('Rozmowa');await field('contact').fill('Pomiar w sobotę');await save('W trakcie rozmowy');
+  await act('Umów pomiar');await field('day').fill('2027-07-17');await field('time').fill('10:30');await save('Umówiony pomiar');
+  await act('Notatka');await field('notes').fill('Blat');await save('Umówiony pomiar');
+  await act('Pomiar wykonany');await save('Przygotowywana wycena');
+  for(const [action,status] of [['Potwierdź wysłanie wyceny','Wysłana wycena'],['Potwierdź zamówienie','W realizacji'],['Zakończ montaż','Zakończone']]){
+   admin.once('dialog',d=>d.accept());await act(action);await save(status);
+  }
+  admin.once('dialog',d=>d.accept());await act('Cofnij');
+  await drawer.locator('.case-badge').filter({hasText:'W realizacji'}).waitFor();
+  await act('Rozmowa');await field('contact').fill('Nowy wpis');await save('W realizacji');
+  await drawer.locator('.case-badge').click();await field('status').selectOption('Zamknięte');await save('Zamknięte');
+  await admin.keyboard.press('Escape');
+  await drawer.waitFor({state:'detached'});
+  console.log('OK karta, statusy, cofnięcie i ręczny wybór');
+ }
  const {DatabaseSync}=await import('node:sqlite')
  const db=new DatabaseSync(dir+'/test.sqlite')
  db.exec('BEGIN')

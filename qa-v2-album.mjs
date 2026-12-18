@@ -54,9 +54,11 @@ try{
  await album.getByRole('textbox',{name:'Prywatna notatka'}).fill('To jest prywatny komentarz')
  await album.getByRole('button',{name:'Zamknij',exact:true}).click()
  assert.ok(await menu.evaluate(e=>document.activeElement===e))
+ // Formularz i album współdzielą jedno pobranie od wejścia na stronę kontaktu.
+ const initialLoads=loads
  await page.goto('/#contact')
  await page.locator('textarea[name=message]').fill('Mój nieukończony formularz')
- const contactURL=page.url(), initialLoads=loads
+ const contactURL=page.url()
  await menu.click()
  await album.getByRole('textbox',{name:'Prywatna notatka'}).waitFor()
  assert.equal(await album.getByRole('textbox',{name:'Prywatna notatka'}).inputValue(),'To jest prywatny komentarz')
