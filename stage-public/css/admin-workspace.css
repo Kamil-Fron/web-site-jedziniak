@@ -306,6 +306,8 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .cal-event small{font-weight:400;color:#4f625b;font-size:.92rem}
 .cal-event .past{color:#963d19}
 .cal-new{display:grid;gap:10px;margin-top:18px;border-top:1px solid #dfe3d9;padding-top:16px}
+.cal-new-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.cal-new-bar h3{margin:0}
 .cal-new select{width:100%;min-width:0}
 .cal-new label{display:grid;grid-template-columns:minmax(0,1fr)}
 #overview .desk-upcoming h4{margin:16px 0 4px}

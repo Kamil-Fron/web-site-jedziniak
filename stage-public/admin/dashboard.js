@@ -1886,7 +1886,9 @@ function todayPanel(box,data){
   });
  }
  search.oninput=stage.onchange=drawBoard;
+ let hideTermPlanner=()=>{};
  function switchMode(value){
+  if(value!=='calendar')hideTermPlanner();
   const show=value==='board';
   panel.hidden=!show;columns.hidden=value!=='plan';scheduleSoon.hidden=value!=='calendar';
   counters.hidden=value==='calendar';cal.setAttribute('aria-pressed',String(value==='calendar'));
@@ -2039,7 +2041,6 @@ function todayPanel(box,data){
  month.append(barMonth,week,monthGrid,calFilters,controls);
  const period=el('h3','','cal-heading'),jump=button('+ Termin','secondary'),top=el('div','','cal-top');
  period.setAttribute('aria-live','polite');
- jump.onclick=()=>revealControl(kind);
  top.append(period,jump);agenda.append(top,list);
  calendar.append(month,agenda);
  const newEvent=el('div','','cal-new'),kind=el('select'),choice=el('select'),picker=el('label'),prepare=button('Przygotuj pomiar','secondary');
@@ -2064,7 +2065,24 @@ function todayPanel(box,data){
   customerCard(selected,day.value,'',kind.selectedIndex);
  };
  kind.onchange=populate;choice.onchange=sync;
- newEvent.append(el('h3','Zaplanuj termin'),kind,picker,prepare);agenda.append(newEvent);populate();
+ const plannerHeading=el('h3','Zaplanuj termin'),plannerBar=el('div','','cal-new-bar');
+ const dismiss=button('Anuluj','secondary');
+ newEvent.id='calendar-term-planner';newEvent.hidden=true;
+ jump.setAttribute('aria-controls',newEvent.id);jump.setAttribute('aria-expanded','false');
+ hideTermPlanner=(returnFocus=false)=>{
+  newEvent.hidden=true;jump.setAttribute('aria-expanded','false');
+  if(returnFocus)jump.focus();
+ };
+ jump.onclick=()=>{
+  if(!newEvent.hidden){hideTermPlanner(true);return}
+  newEvent.hidden=false;jump.setAttribute('aria-expanded','true');revealControl(kind);
+ };
+ dismiss.onclick=()=>hideTermPlanner(true);
+ newEvent.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hideTermPlanner(true)}
+ };
+ plannerBar.append(plannerHeading,dismiss);newEvent.append(plannerBar,kind,picker,prepare);
+ agenda.append(newEvent);populate();
  let type=-1;
  function setDate(d){
   day.value=d;range.selectedIndex=0;draw();

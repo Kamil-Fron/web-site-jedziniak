@@ -64,7 +64,7 @@ Nowa partia zdjęć trafia domyślnie do szkicu. Aby pokazać ją w galerii, otw
 
 ## Pomiar z kalendarza i przeglądanie galerii
 
-Na pulpicie rozwiń Kalendarz pomiarów. Wybierz datę i sprawę bez ustalonego pomiaru. Naciśnij „Przygotuj pomiar”. Sprawdź imię i datę, podaj godzinę, a następnie wybierz „Zapisz obsługę”. Samo przygotowanie nie rezerwuje terminu. Istniejący pomiar zmienisz w jego sprawie.
+Na pulpicie otwórz Kalendarz i wybierz datę. Kliknij „+ Termin”, wybierz „Pomiar” i sprawę bez ustalonego pomiaru. Przycisk „Anuluj” zamyka formularz bez zapisu. Naciśnij „Przygotuj pomiar”. Sprawdź imię i datę, podaj godzinę, a następnie wybierz „Zapisz obsługę”. Samo przygotowanie nie rezerwuje terminu. Istniejący pomiar zmienisz w jego sprawie.
 
 W większej galerii wybierz „Pokaż więcej”, aby zobaczyć kolejną grupę. Wyszukiwarka obejmuje również pozycje, których jeszcze nie rozwinięto.
 
