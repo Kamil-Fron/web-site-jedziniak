@@ -160,6 +160,14 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
    await act(action);await drawer.getByLabel('Decyzja klienta').selectOption(status);await save(status);
   }
   await act('Zakończ montaż');await save('Zakończone');
+  const toast=drawer.locator('.case-head .case-notice');
+  assert(await toast.isVisible());
+  assert.equal(await drawer.locator('.case-home .case-notice').count(),0);
+  assert.equal(await toast.evaluate(n=>getComputedStyle(n).position),'absolute');
+  await admin.setViewportSize({width:320,height:680});
+  const compact=await toast.boundingBox();
+  assert(compact.x>=0&&compact.x+compact.width<=320&&compact.y<105);
+  await admin.setViewportSize(original);
   admin.once('dialog',d=>d.accept());await act('Cofnij');
   await drawer.getByText('Przywrócono poprzednie pola sprawy.').waitFor();
   assert.equal(await field('status').inputValue(),'W realizacji');
@@ -176,6 +184,10 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   assert.equal(await drawer.locator('[data-save-work]:visible').count(),0);
   assert.equal(await drawer.evaluate(d=>d.scrollTop),0);
   assert(await history.getByText('Status · Zamknięte',{exact:true}).isVisible());
+  const links=drawer.locator('.case-links'),locationWithToast=await links.boundingBox();
+  await toast.waitFor({state:'hidden',timeout:14500});
+  assert.equal((await links.boundingBox()).y,locationWithToast.y);
+  assert.equal(await drawer.getByRole('button',{name:'Cofnij',exact:true}).count(),0);
   await act('Przejdź do historii');
   assert(await drawer.evaluate(d=>d.scrollTop>0));
   assert.equal((await (await api.get('/api/admin/inquiries-v2?lead='+id)).json())[0].status,'Zamknięte');
