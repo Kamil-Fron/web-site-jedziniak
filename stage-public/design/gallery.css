@@ -21,6 +21,7 @@
 #main.gr figure>:first-child:hover img{filter:brightness(.88)}
 #main.gr .studio-photos [data-save]{border-radius:50%;top:12px;right:12px}
 #main.gr :is(.gallery-project-title,figcaption){display:block;font:500 clamp(22px,2vw,38px)/1.12 var(--serif);padding:12px 0;overflow-wrap:anywhere}
+#main.gr-album .gallery-project-title{font-size:clamp(20px,1.75vw,34px)}
 #main.gr-1 figure:nth-child(3n+1){grid-column:1/-1}
 #main.gr-1 figure:nth-child(3n+1) img{aspect-ratio:2.55;max-height:62svh}
 #main.gr-2{background:var(--fir);color:var(--paper)}
