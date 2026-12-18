@@ -237,3 +237,6 @@ Panel → Realizacje → Dodaj zdjęcia → Dodaj jako → Inspiracja aranżacyj
 Domyślnie kategorie zmieniają się co 5 sekund, tylko gdy Oferta jest widoczna. Panel → Ustawienia → Oferta · Spacer po domu: przełącznik i odstęp 3–30 sekund. Strzałki, nazwy kategorii i gesty pozostają ręczne. Wybór ręczny zatrzymuje obrót do wznowienia; fokus, najechanie na opis i ukryta karta również go wstrzymują. Ograniczony ruch startuje bez automatyki. Ustawienia zapisują się w istniejącym JSON bez migracji.
 
 Nagłówek „Inspiracje aranżacyjne” odpowiada krojem, rozmiarem i kursywą tytułowi „Realizacje pracowni”; semantycznie pozostaje nagłówkiem sekcji.
+
+## Pulpit · Centrum dowodzenia i plan dnia
+Od 901 px domyślnie tablica, poniżej plan dnia. Przełącznik działa w obu kierunkach. Karta otwiera sprawę. Przeciąganie proponuje status do zatwierdzenia w dotychczasowym formularzu. Widok aktywny pomija zakończone i zamknięte, dostępne przez filtr. Bez migracji. Lokalnie npm ci --ignore-scripts i node check-local.mjs OK. Chrome z danymi demo 320/390/1366 px, przełączanie, wyszukiwanie, otwarcie sprawy, formularz dodawania i przeniesienie z potwierdzeniem. Bez testu na fizycznym urządzeniu. Następnie kontrola TEST V2 po CI.

@@ -781,7 +781,7 @@ function editor(item){
  };
 }
 
-function manualCase(){
+function manualCase(onSaved){
  const box=el('details'),f=el('form'),source=el('select'),save=el('button','Zapisz sprawę'),msg=el('p');
  box.id='manual-case';
  source.name='source';source.setAttribute('aria-label','Źródło kontaktu');
@@ -806,7 +806,7 @@ function manualCase(){
     data.customer=Number(selected)?result.matches[Number(selected)-1].customer:'new';
     result=await send('/api/admin/manual','POST',data);
    }
-   historyFocus=result.id;await loadInbox();flash('Dodano sprawę bez wysyłania powiadomień.');
+   if(onSaved)onSaved();else{historyFocus=result.id;await loadInbox();}flash('Dodano sprawę bez wysyłania powiadomień.');
   }catch(err){msg.textContent=err.message}finally{save.disabled=false}
  };
  return box;
@@ -917,7 +917,7 @@ function appointment(item,m){
  }
  return links;
 }
-function leadForm(item,shortcuts){
+function leadForm(item,shortcuts,onSaved){
  function shortcut(text,panel,target){
   const jump=button(text,'secondary');
   jump.onclick=()=>{
@@ -981,7 +981,7 @@ function leadForm(item,shortcuts){
   try{
    await send('/api/admin/inquiries-v2','PUT',{id:item.id,revision:item.revision||0,status:d.status,meta:{review:review.checked,priority:d.priority,quote:d.quote,order:d.order,reason:d.reason,contact:d.contact},notes:d.notes,reminder:d.reminder,archived:archive.checked,meeting:{state:d.state,buffer:Number(d.buffer),date:d.day,time:d.time,duration:Number(d.duration),town:d.town,address:d.address,description:d.description}});
    if(f.dataset.picks===meetingPicks.join(','))meetingPicks=[];
-   try{await loadInbox();flash('Zapisano obsługę zapytania.')}catch{flash('Sprawa zapisana. Nie udało się odświeżyć listy. Odśwież zapytania.',true)}
+   try{if(onSaved)onSaved();else await loadInbox();flash('Zapisano obsługę zapytania.')}catch{flash('Sprawa zapisana. Nie udało się odświeżyć listy. Odśwież zapytania.',true)}
   }catch(err){msg.textContent=err.message+' Wpisane zmiany są nadal w tym formularzu.'}finally{save.disabled=false}
  };
  if(item.email&&/^[^\s<>?&#]+@[^\s<>?&#]+\.[^\s<>?&#]+$/.test(item.email)){
@@ -1198,6 +1198,8 @@ q('#desk-availability').onclick=async()=>{
  await panelReady;
  const target=q('#settings-form [name=availability]');if(!target.disabled)revealControl(target);
 };
+let deskMode,deskResize;
+const deskWide=matchMedia("(min-width: 901px)");
 function todayPanel(box,data){
  const {today,tasks}=data;
  const fresh=tasks.filter(x=>x.status==='Nowe');
@@ -1217,6 +1219,90 @@ function todayPanel(box,data){
  scheduleSoon.append(upcomingHeading,upcomingRows,calendar);
  let filter='';
  function go(task){historyFocus=task.id;location.hash='zgloszenia'}
+ const wide=deskWide;
+ const bar=el('div','','command-bar'),plan=button('Plan dnia','secondary'),board=button('Tablica','secondary');
+ const addCase=button('+ Dodaj sprawę'),grid=el('div','','command-grid'),panel=el('section','','command-panel');
+ const search=el('input'),stage=el('select'),tools=el('div','','command-tools');
+ search.type='search';search.placeholder='Szukaj sprawy';search.setAttribute('aria-label',search.placeholder);
+ stage.setAttribute('aria-label','Etap sprawy');
+ const groups=[['Nowe',0],['Rozmowa',1,2],['Pomiar',3],['Wycena',4,5],['Realizacja',6],['Zakończone',7],['Zamknięte',8]];
+ const statuses=workStatuses();
+ const groupOf=t=>groups.findIndex(([, ...ids])=>ids.includes(statuses.indexOf(t.status)));
+ const active=tasks.filter(t=>groupOf(t)>=0&&groupOf(t)<5);
+ stage.add(new Option('W toku ('+active.length+')',''));
+ groups.forEach(([s],i)=>stage.add(new Option(s,i)));
+ tools.append(search,stage);panel.append(tools,grid);bar.append(plan,board,addCase);
+ counters.before(bar);columns.before(panel);
+ function popup(title){
+  const dialog=el('dialog','','command-dialog'),close=button('Zamknij','secondary'),top=el('div','','command-bar');
+  top.append(el('h3',title),close);dialog.append(top);document.body.append(dialog);
+  close.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal();return dialog;
+ }
+ function saved(dialog){
+  dialog.close();if(location.hash==='#pulpit'||!location.hash)overview();
+ }
+ addCase.onclick=()=>{
+  const dialog=popup('Nowa sprawa'),form=manualCase(()=>saved(dialog));
+  form.open=true;dialog.append(form);form.querySelector('input').focus();
+ };
+ async function changeStage(task,index){
+  const dialog=popup(task.name||'Sprawa'),msg=el('p','Wczytuję sprawę…');
+  dialog.append(msg);
+  try{
+   const item=safeArray(await api('/api/admin/inquiries-v2?lead='+encodeURIComponent(task.id))).find(t=>t.id===task.id);
+   if(!dialog.open)return;
+   if(!item||item.archived||(item.status||'Nowe')!==task.status){msg.textContent='Sprawa się zmieniła. Odśwież pulpit.';return}
+   const form=leadForm(item,el('div'),()=>saved(dialog));
+   const field=form.elements.status;
+   field.value=statuses[groups[index][1]];
+   msg.textContent='Obecny status: '+task.status+'. Sprawdź nowy etap i zatwierdź zmianę.';
+
+   dialog.append(form);field.focus();
+   if(index===2)form.elements.day.closest('details').open=true;
+  }catch{msg.textContent='Nie udało się otworzyć sprawy. Spróbuj ponownie.'}
+ }
+ let dragging;
+ function drawBoard(){
+  grid.replaceChildren();
+  const query=search.value.trim().toLocaleLowerCase('pl');
+  const matches=tasks.filter(t=>[t.name,t.town,t.place,cats[t.category],t.status].join(' ').toLocaleLowerCase('pl').includes(query));
+  grid.classList.toggle('single',!!stage.value);
+  groups.forEach(([name],i)=>{
+   if(stage.value?Number(stage.value)!==i:i>=5)return;
+   const lane=el('section','','command-lane'),title=el('h3',name);
+   const items=matches.filter(t=>groupOf(t)===i).sort((a,b)=>deadline(a).localeCompare(deadline(b)));
+   function deadline(t){return [t.reminder,!t.state&&t.day].filter(Boolean).sort()[0]||'9999'}
+   title.append(el('span',String(items.length)));lane.append(title);
+   lane.ondragover=e=>{if(dragging&&groupOf(dragging)!==i)e.preventDefault()};
+   lane.ondrop=e=>{e.preventDefault();if(dragging&&groupOf(dragging)!==i)changeStage(dragging,i);dragging=null};
+   for(const task of items){
+    const card=button('','command-card'),info=el('small',[task.place||task.town,task.status].filter(Boolean).join(' · '));
+    card.append(el('strong',[task.name||'Bez imienia',cats[task.category]].filter(Boolean).join(' · ')),info);
+    if(task.reminder)card.append(el('span',(task.reminder<today?'Zaległe · ':'Kontakt · ')+dateLabel(task.reminder),task.reminder<today?'past':''));
+    if(task.day&&!task.state)card.append(el('span','Pomiar · '+dateLabel(task.day)+' '+(task.time||'')));
+    card.onclick=()=>go(task);card.draggable=true;
+    card.ondragstart=e=>{dragging=task;e.dataTransfer.setData('text/plain','Sprawa');e.dataTransfer.effectAllowed='move'};
+    card.ondragend=()=>dragging=null;
+    lane.append(card);
+   }
+   if(!items.length)lane.append(el('small',query?'Brak wyników':'Brak spraw'));
+   grid.append(lane);
+  });
+ }
+ search.oninput=stage.onchange=drawBoard;
+ function switchMode(value){
+  const show=value==='board';
+  panel.hidden=!show;columns.classList.toggle('below-board',show);
+  plan.setAttribute('aria-pressed',String(!show));board.setAttribute('aria-pressed',String(show));
+  q('.desk-heading h2').textContent=show?'Centrum dowodzenia':'Dzisiaj w pracowni';
+  if(show)drawBoard();
+ }
+ function mode(){return deskMode??(wide.matches?'board':'plan')}
+ plan.onclick=()=>{deskMode='plan';filter='';render()};
+ board.onclick=()=>{deskMode='board';filter='';render()};
+ if(deskResize)wide.removeEventListener('change',deskResize);
+ deskResize=()=>{if(bar.isConnected&&!deskMode)switchMode(mode())};
+ wide.addEventListener('change',deskResize);
  const filters=[['new','Nowe zapytania',fresh],['today','Pomiary dziś',visits],['late','Zaległe przypomnienia',late]];
  function select(value){
   filter=value;render();
@@ -1229,6 +1315,11 @@ function todayPanel(box,data){
   b.dataset.filter=id;
   b.append(el('strong',String(items.length)),el('span',title),el('span','→'));
   b.lastChild.setAttribute('aria-hidden','true');
+  const first=items[0];
+  if(first){
+   const line=el('small',[id==='today'?first.time:id==='late'?dateLabel(first.reminder):'',first.name,cats[first.category]].filter(Boolean).join(' · '));
+   b.children[1].append(line);
+  }
   b.title='Pokaż listę · '+title;
   b.onclick=()=>select(filter===id?'':id);
   counters.append(b);
@@ -1239,13 +1330,14 @@ function todayPanel(box,data){
   if(date)stamp.dateTime=task.time?date+'T'+task.time:date;
   if(date)copy.append(stamp,el('strong',task.name||'Bez imienia'));
   else copy.append(el('strong',task.name||'Bez imienia'),stamp);
-  if(label)copy.append(el('span',label));
+  if(label)copy.append(el('span',[label,!date&&cats[task.category]].filter(Boolean).join(' · ')));
   if(date&&task.meeting_description)copy.append(el('span',task.meeting_description,'desk-meeting-note'));
   chevron.setAttribute('aria-hidden','true');
   row.onclick=()=>go(task);
   row.append(copy,chevron);parent.append(row);
  }
  function render(){
+  switchMode(filter?'plan':mode());
   clear.hidden=!filter;
   for(const b of counters.children)b.setAttribute('aria-pressed',String(filter===b.dataset.filter));
   rows.replaceChildren();dates.replaceChildren();
@@ -1277,8 +1369,14 @@ function todayPanel(box,data){
   if(!filter){
    followUp('Zaktualizuj termin',data.expired?[1]:[],'ustawienia');
   }
+  if(!filter){
+   const later=tasks.filter(x=>x.reminder>today&&!actions.has(x)).sort((a,b)=>a.reminder.localeCompare(b.reminder));
+   if(later.length)rows.append(el('h3','Później'));
+   for(const t of later)entry(rows,t,'Przypomnienie',dateLabel(t.reminder));
+  }
   if(!rows.childElementCount)rows.append(el('p',filter?'Brak spraw w tym widoku.':'Brak aktywnych zadań.'));
   for(const task of visits)showMeeting(dates,task);
+  schedule.classList.toggle('empty-day',!dates.childElementCount);
   if(!dates.childElementCount)dates.append(el('p','Na dziś nie ma zaplanowanych pomiarów.'));
  }
  function showMeeting(parent,task){
