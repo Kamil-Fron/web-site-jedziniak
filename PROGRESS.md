@@ -170,3 +170,9 @@ Bez migracji. Osobna wersja w site_settings, dostęp przez sesję admina. Lokaln
 ## Kontakt · porównanie TEST V2
 
 /design/kontakt prowadzi do trzech podglądów /design/kontakt-01 do -03. Zaproszenie, Wieczór w kuchni oraz List do pracowni zachowują formularz i jego skrypty. Strona główna pozostaje bez zmian. Formularze zapisują na TEST V2, używaj tylko syntetycznych danych. Lokalnie Chrome 320, 390, 1366 px, przełączanie kanału, rozwijanie szczegółów i trzy lokalne zapisy z wymiarami (201). Bez fizycznego telefonu. Następny krok to wybór wariantu.
+
+## Kontakt · zatwierdzony wariant 02 Wieczór w kuchni
+
+Strona główna TEST V2 korzysta z istniejącego formularza w układzie 02. Realizacje → zdjęcie opublikowanej realizacji → Okładki → Ustaw jako tło Kontaktu lub Przywróć domyślne tło Kontaktu. Zalecany szeroki kadr. Ukrycie projektu przywraca domyślną fotografię. Bez migracji, slot contact w page_covers. Pozostałe sekcje i demonstracje bez zmian.
+
+Lokalne próby Chrome 320, 390 i 1366 px, telefon, załączniki, wybór i reset tła, odrzucenie ukrytego zdjęcia i powrót domyślnego kadru. Bez fizycznego telefonu. Wycofanie przez poprzednie wdrożenie Workera z zasobami.

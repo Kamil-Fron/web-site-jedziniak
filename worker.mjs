@@ -109,7 +109,7 @@ async function handle(req,env){
   if(m==='GET'||m==='HEAD'){
    if(p.startsWith('/hero-image/'))return heroImage(db,p.slice(12),u.searchParams.get('small')==='1'?'.small':u.searchParams.get('mobile')==='1'?'.mobile':'',m==='HEAD');
    if(p==='/'||p==='/index.html'){
-    return materialPage(env,req,'/');
+    return contactPage(env,req,'/');
    }
    if(/^\/(galeria|kuchnia|sypialnia|salon|lazienka|inne|wizytowka)\.html$/.test(p)){
     return withNavigation(await env.ASSETS.fetch(new Request(new URL(p,u),{method:m})));
@@ -149,10 +149,10 @@ async function handle(req,env){
  if(p==='/api/admin/cover'&&m==='PUT'){
   if(!await isAdmin())return deny();
   let b;try{b=await body(req,512)}catch{return fail('Sprawdź okładkę.',400)}
-  if(!['home',...cats].includes(b?.slot))return fail('Sprawdź kategorię.',400);
+  if(!['home','contact',...cats].includes(b?.slot))return fail('Sprawdź kategorię.',400);
   if(b.id===null){await db.prepare('DELETE FROM page_covers WHERE slot=?').bind(b.slot).run();return json({ok:true})}
   if(!Number.isSafeInteger(b.id))return fail('Sprawdź zdjęcie.',400);
-  const row=await db.prepare("INSERT OR REPLACE INTO page_covers SELECT ?,id FROM public_photos WHERE id=? AND project IS NOT NULL AND (?='home' OR category=?) RETURNING photo").bind(b.slot,b.id,b.slot,b.slot).first();
+  const row=await db.prepare("INSERT OR REPLACE INTO page_covers SELECT ?,id FROM public_photos WHERE id=? AND project IS NOT NULL AND (? IN ('home','contact') OR category=?) RETURNING photo").bind(b.slot,b.id,b.slot,b.slot).first();
   return row?json({ok:true}):fail('Wybierz zdjęcie opublikowanej realizacji.',409);
  }
  if(p==='/api/admin/workshop-photo'){

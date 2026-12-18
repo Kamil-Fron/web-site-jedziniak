@@ -198,9 +198,9 @@ function renderGallery(){
    edit.onclick=()=>editor(item);
    if(p.published){
     const menu=el('details');menu.append(el('summary','Okładki'));
-    for(const slot of ['home',item.category]){
-     const label=slot==='home'?'strony głównej':'kategorii';
-     const set=button('Na okładkę '+label,'secondary'),reset=button('Przywróć domyślną okładkę '+label,'secondary');
+    for(const slot of ['home','contact',item.category]){
+     const label=slot==='contact'?'sekcji Kontakt':slot==='home'?'strony głównej':'kategorii';
+     const set=button(slot==='contact'?'Ustaw jako tło Kontaktu':'Na okładkę '+label,'secondary'),reset=button(slot==='contact'?'Przywróć domyślne tło Kontaktu':'Przywróć domyślną okładkę '+label,'secondary');
      for(const btn of [set,reset])btn.onclick=()=>busy(btn,async()=>{
       await send('/api/admin/cover','PUT',{slot,id:btn===set?item.id:null});flash('Zapisano wybór okładki '+label+'.');
      });

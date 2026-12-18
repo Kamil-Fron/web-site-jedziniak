@@ -14,19 +14,22 @@ const index=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta na
 export async function contactPage(env,req,path){
  let html=index
  if(path!=='/design/kontakt'){
-  const i=Number(path.at(-1))-1
+  const live=path==='/'
+  const i=live?1:Number(path.at(-1))-1
+  const cover=live?await env.DB.prepare("SELECT f.filename FROM page_covers c JOIN public_photos f ON f.id=c.photo WHERE c.slot='contact' AND f.project IS NOT NULL").first():null
+  const background=cover?' style="--contact-photo:url(/images/'+encodeURIComponent(cover.filename).replaceAll('(','%28').replaceAll(')','%29')+')"':''
   const home=await materialPage(env,new Request(req.url),'/')
   if(!home.ok)return home
   const source=await home.text()
   const original=source.match(/<section class="studio-contact" id="contact"[\s\S]*?<\/form><\/div><\/section>/)?.[0]
   if(!original)return new Response('Podgląd niedostępny',{status:503})
-  const nav=`<nav aria-label="Porównanie wariantów kontaktu"><a href="/design/kontakt">Porównaj warianty</a>${editions.map(([name],j)=>`<a href="${href(j)}" aria-label="${name}" ${i===j?'aria-current="page"':''}>0${j+1}</a>`).join('')}</nav>`
-  const section=original.replace('class="studio-contact"',`class="studio-contact ct ct-${i+1}"`)
+  const nav=live?'':`<nav aria-label="Porównanie wariantów kontaktu"><a href="/design/kontakt">Porównaj warianty</a>${editions.map(([name],j)=>`<a href="${href(j)}" aria-label="${name}" ${i===j?'aria-current="page"':''}>0${j+1}</a>`).join('')}</nav>`
+  const section=original.replace('class="studio-contact"',`class="studio-contact ct ct-${i+1}"${background}`)
    .replace('Porozmawiajmy o Twoich meblach.', 'Porozmawiajmy <i>o Twoich meblach.</i>')
    .replace('Masz pytanie? Napisz kilka zdań. Jeśli chcesz omówić konkretną zabudowę, możesz dołączyć wymiary lub zdjęcia. Nie musisz mieć gotowego projektu.', 'Nie musisz mieć gotowego projektu. Opisz swój pomysł lub po prostu zadaj pytanie.')
    .replace('</div><form',i===0?'<img class="ct-photo" alt="" src="/design/2-1200.webp" loading="lazy"></div><form':'</div><form')
    .replace('</form></div></section>',`</form></div>${nav}</section>`)
-  html=source.replace(original,()=>section).replace('<title>',`<title>${editions[i][0]} · `)
+  html=source.replace(original,()=>section).replace('<title>',live?'<title>':`<title>${editions[i][0]} · `)
    .replace('</head>','<link rel="stylesheet" href="/design/contact.css"></head>')
  }
  return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store'}})
