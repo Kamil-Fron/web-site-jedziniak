@@ -345,6 +345,14 @@ function inquiryInspiration(entry){
  }
  return block;
 }
+const canMarkOpened=item=>!item.archived&&item.notify_status!=='manual'&&(item.status||'Nowe')==='Nowe'&&!item.history?.some(h=>h.reason==='opened');
+async function openInquiry(item){
+ if(!canMarkOpened(item))return item;
+ const {changed,...update}=await send('/api/admin/inquiries-v2/opened','POST',{id:item.id});
+ if(changed)return {...item,...update};
+ // In a second tab the case might have moved or been archived while we opened it.
+ return safeArray(await api('/api/admin/inquiries-v2?lead='+encodeURIComponent(item.id))).find(t=>t.id===item.id);
+}
 async function loadInbox(){
  const box=q('#inbox');
  box.replaceChildren();
@@ -372,7 +380,24 @@ async function loadInbox(){
   card.append(el('p',[item.preference==='phone'&&item.phone?'Prosi o telefon':item.email?'Kontakt e-mail':item.phone?'Kontakt telefoniczny':'Brak danych do kontaktu',item.requested&&'Termin: '+item.requested].filter(Boolean).join(' · ')));
   if(item.phone){const tel=el('a',item.phone,'secondary');tel.href='tel:'+item.phone.replace(/[^+0-9]/g,'');card.append(tel)}
   for(const x of item.inspirations)card.append(inquiryInspiration(x));
-  card.append(leadForm(item,shortcuts));
+  let work=leadForm(item,shortcuts),firstOpen=true,refreshFilter=false;
+  card.append(work);
+  card.addEventListener('toggle',async()=>{
+   if(!card.open){if(refreshFilter){refreshFilter=false;tools.update()}return}
+   if(!firstOpen||!canMarkOpened(item))return;
+   firstOpen=false;work.inert=shortcuts.inert=true;
+   try{
+    const fresh=await openInquiry(item);
+    if(!card.isConnected)return;
+    if(!fresh||fresh.archived){await loadInbox();return}
+    if(item.revision===fresh.revision)return;
+    Object.assign(item,fresh);title.querySelector('.badge').textContent=item.status||'Nowe';
+    shortcuts.replaceChildren();
+    const next=leadForm(item,shortcuts);work.replaceWith(next);work=next;
+    if(card.open)refreshFilter=true;else tools.update();
+   }catch(e){if(!e.session){firstOpen=true;flash('Nie udało się oznaczyć zapytania jako otwartego. '+e.message,true)}}
+   finally{work.inert=shortcuts.inert=false}
+  });
   if(item.dimensions)card.append(el('p','Wymiary: '+item.dimensions,'hint'));
   const actions=el('div','','actions');
   for(const [i,file] of item.files.entries()){
@@ -1129,7 +1154,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   }
   toastTimer=setTimeout(expire,Math.max(0,until-Date.now()));
  }
- let dirty=false,changed=false,saving=false;
+ let dirty=false,changed=false,saving=false,firstLoad=true;
  let position=0,originIndex=-1,returnAction=null,focusAfterSave='';
  const navKey=crypto.randomUUID();
  function enterPage(){
@@ -1192,8 +1217,20 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   hideToast();
   body.replaceChildren(el('p','Wczytuję sprawę…'));
   try{
-   const item=safeArray(await api('/api/admin/inquiries-v2?lead='+encodeURIComponent(task.id))).find(t=>t.id===task.id);
+   let item=safeArray(await api('/api/admin/inquiries-v2?lead='+encodeURIComponent(task.id))).find(t=>t.id===task.id);
    if(!dialog.open)return;
+   if(firstLoad&&item&&!proposal&&canMarkOpened(item)){
+    const before=item;
+    try{
+     item=await openInquiry(item);
+     if(item&&(before.status||'Nowe')!==item.status)changed=true;
+    }catch(e){
+     if(e.session)throw e;
+     notice='Nie udało się automatycznie zmienić statusu.';
+    }
+    if(!dialog.open)return;
+   }
+   firstLoad=false;
    if(!item||item.archived){changed=true;body.textContent='Sprawa jest już niedostępna lub trafiła do archiwum.';return}
    if(proposal&&(item.status||'Nowe')!==task.status){proposal='';notice='Status został zmieniony. Sprawdź aktualne dane.'}
    draw(item,undo,notice,Date.now()+10000);
@@ -1342,18 +1379,19 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    clear.onclick=()=>{fields.reminder.value='';fields.reminderTime.value='';fields.reminder.dispatchEvent(new Event('input',{bubbles:true}));clear.textContent='Po zapisie przypomnienie zniknie'};
    show('Przypomnienie',[field('reminder'),field('reminderTime'),item.reminder&&clear],'Zapisz przypomnienie');
   }
-  function openVisit(install=false){
+  function openVisit(install=false,rebook=false){
    const date=install?fields.installDay:fields.day,time=install?fields.installTime:fields.time;
    const group=install?installation:meeting;
    const warning=el('p','','case-warning');warning.setAttribute('role','alert');
    const pair=el('div','','case-pair');pair.append(field(date.name),field(time.name));
    const state=install?fields.installState:fields.state;
+   if(rebook){date.value='';time.value='';date.required=time.required=true;state.value=''}
    const other=[...group.children].filter(t=>t.tagName!=='SUMMARY');
    const statusField=labelled(install?'Stan montażu':'Stan pomiaru',state);
    if(install&&!fields.installAddress.value&&m.address&&!ins.date)fields.installAddress.placeholder='Adres pomiaru: '+m.address;
    const useAddress=button('Użyj adresu pomiaru','secondary');
    useAddress.onclick=()=>{fields.installAddress.value=m.address;dirty=true};
-   show(install?'Montaż':'Pomiar',[caseDatePicker(date),pair,warning,statusField,...other.filter(t=>t!==state),install&&m.address&&!ins.address&&useAddress],install?'Zapisz montaż':'Zapisz pomiar',day?time:null);
+   show(install?'Montaż':rebook?'Umów pomiar ponownie':'Pomiar',[rebook&&el('p','Poprzedni termin: '+stamp(m)),caseDatePicker(date),pair,warning,statusField,...other.filter(t=>t!==state),install&&m.address&&!ins.address&&useAddress],install?'Zapisz montaż':'Zapisz pomiar',day?time:rebook?date:null);
    guard=caseConflicts(f,item.id,install,warning);
    if(day&&(!date.value||date.value===day||confirm('Zmienić termin z '+date.value+' na '+day+'?'))){
     date.value=day;state.value='';date.dispatchEvent(new Event('input',{bubbles:true}));dirty=false;
@@ -1404,7 +1442,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    ['Pierwszy kontakt','Zapisz rozmowę',openCall],
    [item.reminder?'Kontakt · '+item.reminder:'Skontaktuj się','Zapisz rozmowę',openCall],
    ['Ustal termin pomiaru','Umów pomiar',()=>openVisit()],
-   m.date&&!m.state?['Pomiar · '+stamp(m),'Pomiar wykonany',()=>{
+   m.state==='Odwołany'?['Pomiar odwołany','Umów ponownie',()=>openVisit(false,true)]:m.date&&!m.state?['Pomiar · '+stamp(m),'Pomiar wykonany',()=>{
     show('Potwierdź wykonanie pomiaru',[el('p',stamp(m)),field('notes')],'Zapisz wykonanie');
     fields.state.value='Wykonany';fields.state.dispatchEvent(new Event('change',{bubbles:true}));
    }]:['Ustal termin pomiaru','Umów pomiar',()=>openVisit()],
@@ -1414,7 +1452,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    ['Montaż zakończony','Pokaż podziękowanie',ask],
    ['Sprawa zamknięta','Przejdź do historii',()=>{history.scrollIntoView({block:'start'});history.focus({preventScroll:true})}]
   ];
-  const [heading,label,fn]=candidates[n];
+  const [heading,label,fn]=n<3&&m.state==='Odwołany'?['Pomiar odwołany','Umów ponownie',()=>openVisit(false,true)]:candidates[n];
   next.append(el('small','Następny krok'),el('h3',heading));action(next,label,fn);
   if(reminderStamp)statusArea.append(el('span','Przypomnienie: '+reminderStamp,'case-reminder-date'));
   function toggleActions(open){actions.hidden=!open;more.setAttribute('aria-expanded',String(open))}
@@ -1452,7 +1490,8 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    show('Dane klienta i sprawy',[...detailsList,labelled('Priorytet',fields.priority),...details.querySelectorAll('p')],'Zapisz priorytet');
   }
   const shortDate=t=>t?.date?stamp(t):'Brak terminu';
-  row('Pomiar',shortDate(m),()=>openVisit());
+  const canRebook=m.state==='Odwołany'&&n<7;
+  row('Pomiar',canRebook?'Odwołany · Umów ponownie':shortDate(m),()=>openVisit(false,canRebook));
   row('Wycena',item.meta.quote?item.meta.quote+' zł':'Nie wpisano',()=>openQuote());
   row('Montaż',shortDate(ins),()=>openVisit(true));
   if(item.notes)row('Prywatna notatka',item.notes.slice(0,42)+(item.notes.length>42?'…':''),openNote);
@@ -1813,7 +1852,7 @@ function todayPanel(box,data){
  }
  addCase.onclick=()=>{
   closeQuick();
-  const dialog=popup('Nowa sprawa'),form=manualCase(()=>saved(dialog));
+  const dialog=popup('Dodaj sprawę po rozmowie'),form=manualCase(()=>saved(dialog));
   form.open=true;dialog.append(form);form.querySelector('input').focus();
  };
  function changeStage(task,index){customerCard(task,'',statuses[groups[index][1]])}

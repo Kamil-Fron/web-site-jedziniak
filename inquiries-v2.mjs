@@ -112,6 +112,18 @@ export async function deleteInquiry(db,id){
 
 
 export const statuses=['Nowe','Do kontaktu','W trakcie rozmowy','Umówiony pomiar','Przygotowywana wycena','Wysłana wycena','W realizacji','Zakończone','Zamknięte'];
+export async function markInquiryOpened(db,id){
+ if(!idOK(id))return e('Brak zgłoszenia.',404);
+ const event=JSON.stringify({status:'Do kontaktu',time:Date.now(),reason:'opened'});
+ const row=await db.prepare(`INSERT INTO lead_work(lead_id,revision,status,notes,reminder,meeting,archived,history)
+  SELECT id,1,'Do kontaktu','','','{}',0,json_array(json(?)) FROM lead_v2 WHERE id=? AND notify_status<>'manual'
+  ON CONFLICT(lead_id) DO UPDATE SET revision=lead_work.revision+1,status=excluded.status,
+   history=json_insert(lead_work.history,'$[#]',json(?))
+  WHERE lead_work.status='Nowe' AND lead_work.archived=0
+   AND NOT EXISTS(SELECT 1 FROM json_each(lead_work.history) WHERE json_extract(value,'$.reason')='opened')
+  RETURNING status,revision,history`).bind(event,id,event).first();
+ return row?{changed:true,...row,history:JSON.parse(row.history)}:{changed:false};
+}
 export async function saveWork(db,b){
  const short=(v,n)=>typeof v==='string'&&v.length<=n;
  const validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;

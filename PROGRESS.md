@@ -305,3 +305,6 @@ Test Chrome w izolacji: brak kontaktu, e-mail, telefon, oba pola, utracona odpow
 
 ## TEST V2 · Krótkie Cofnij i podpisy materiałów
 Potwierdzenie po zapisie pokazuje się jako nakładka przy górnym nagłówku karty, bez zmiany wysokości formularza. Znika po 10 sekundach, chyba że działanie ma fokus klawiatury lub wskaźnik jest na Cofnij. Otwarcie innego podwidoku ukrywa nakładkę; powrót nie wydłuża czasu. Sam zapis, ochrona współbieżności oraz zakres cofania pozostają bez zmian. W materiałach karta i skrzynka rozdzielają etykiety Realizacja/Zdjęcie, Co się podoba i Notatka klienta.
+
+## TEST V2 · Statusy po rozmowie i pierwszym otwarciu
+Ręczne „Dodaj sprawę po rozmowie” zapisuje status „W trakcie rozmowy”, także jeśli od razu ustawiono przypomnienie. Zapytanie z formularza pojawia się jako „Nowe”; przy pierwszym otwarciu w karcie lub skrzynce przechodzi na „Do kontaktu”. Jest to osobny wpis w historii; równoległe otwarcie lub ponowne wejście po ręcznym cofnięciu do „Nowe” nie powtarza przejścia. Samo otwarcie pulpitu, kliknięcie telefonu i przygotowanie e-maila nie są rozmową. „Wysłana wycena” nadal wymaga potwierdzenia. Odwołany pomiar daje „Umów ponownie”; nowa data i godzina są wymagane, poprzedni termin jest opisany, miejsce pozostaje, a zapis aktualizuje kalendarz bez cofania późniejszego etapu.

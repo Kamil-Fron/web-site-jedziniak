@@ -4,7 +4,7 @@ import {readHero,editHero,heroImage} from './hero-settings.mjs';
 import {materialPage,materialEditor} from './material-design.mjs';
 import {offerPage} from './offer-design.mjs';
 import {designPage,withNavigation} from './design.mjs';
-import {retryDelivery,saveWork,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
+import {retryDelivery,saveWork,markInquiryOpened,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
 import {warsawDay,readSettings,writeSettings,publicSettings} from './site-settings.mjs';
 import {galleryPhoto,uploadGroup,saveProject} from './projects.mjs';
@@ -289,6 +289,10 @@ async function handle(req,env){
  }
  if(p.startsWith('/api/admin/inquiries-v2')){
   if(!await isAdmin())return deny();
+  if(p==='/api/admin/inquiries-v2/opened'&&m==='POST'){
+   let data;try{data=await body(req,512)}catch{return fail('Nieprawidłowe dane.',400)}
+   const out=await markInquiryOpened(db,data?.id);return out.error?fail(out.error,out.status):json(out);
+  }
   if(p==='/api/admin/inquiries-v2'&&m==='PUT'){
    let data;try{data=await body(req,24000)}catch{return fail('Nieprawidłowe dane.',400)}
    const out=await saveWork(db,data);return out.error?fail(out.error,out.status):json(out);
@@ -321,9 +325,10 @@ async function handle(req,env){
   if(known.results.length&&!b.customer)return json({matches:known.results});
   if(b.customer&&b.customer!=='new'&&!known.results.some(x=>x.customer===b.customer))return fail('Sprawdź powiązanie klienta.',409);
   const customer=b.customer&&b.customer!=='new'?b.customer:b.id;
+  const time=Date.now();
   await db.batch([
-   db.prepare("INSERT INTO lead_v2 VALUES(?,?,?,'',?,?,?,'manual')").bind(b.id,Date.now(),name,town,category,message),
-   ...(reminder?[db.prepare("INSERT INTO lead_work VALUES(?,1,'Do kontaktu','',?,'{}',0,'[]')").bind(b.id,reminder)]:[]),
+   db.prepare("INSERT INTO lead_v2 VALUES(?,?,?,'',?,?,?,'manual')").bind(b.id,time,name,town,category,message),
+   db.prepare("INSERT INTO lead_work(lead_id,revision,status,notes,reminder,meeting,archived,history) VALUES(?,1,'W trakcie rozmowy','',?,'{}',0,?)").bind(b.id,reminder,JSON.stringify([{status:'W trakcie rozmowy',time}])),
    db.prepare("INSERT INTO lead_context VALUES(?,?,'phone','','[]')").bind(b.id,phone),
    db.prepare("INSERT INTO case_info(lead_id,customer,source) VALUES(?,?,?)").bind(b.id,customer,b.source)
   ]);
