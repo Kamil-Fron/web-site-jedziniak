@@ -137,3 +137,7 @@ Powtórka 320, 390, 800, 1280, 1440, 1600 i 1920 px: wspólny krój i grubość 
 `node qa-v2-offer.mjs`: Chrome, zegar przeglądarki i osobna baza. Potwierdzono ustawienia 5 i 7 sekund, zatrzymanie poza ekranem, pauzę/wznowienie, strzałki, zawijanie, odczyt opisu z myszą i klawiaturą, mobilny układ oraz preferencję ograniczenia ruchu. Sprawdzono wyłączenie z panelu, odrzucenie 31 sekund i brak sterowania przy jednej kategorii.
 
 Nagłówki galerii i inspiracji porównane w Chrome (320, 390 i 1440 px): identyczny krój, rozmiar, grubość i interlinia; kursywa w drugim słowie.
+
+## TEST V2 · Wspólny album inspiracji
+
+`node qa-v2-album.mjs`: Chrome, syntetyczny projekt w izolowanej bazie; otwieranie bez nawigacji z głównej, galerii, kategorii, realizacji, wizytówki i Kontaktu. Sprawdzono szerokości 390 i 1440 px, powrót fokusu, stan formularza, prywatne notatki, udostępnianie bez notatek, zgodność starszego linku i pusty album.

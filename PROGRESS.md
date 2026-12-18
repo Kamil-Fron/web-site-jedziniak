@@ -240,3 +240,7 @@ Nagłówek „Inspiracje aranżacyjne” odpowiada krojem, rozmiarem i kursywą 
 
 ## Pulpit · Centrum dowodzenia i plan dnia
 Od 901 px domyślnie tablica, poniżej plan dnia. Przełącznik działa w obu kierunkach. Karta otwiera sprawę. Przeciąganie proponuje status do zatwierdzenia w dotychczasowym formularzu. Widok aktywny pomija zakończone i zamknięte, dostępne przez filtr. Bez migracji. Lokalnie npm ci --ignore-scripts i node check-local.mjs OK. Chrome z danymi demo 320/390/1366 px, przełączanie, wyszukiwanie, otwarcie sprawy, formularz dodawania i przeniesienie z potwierdzeniem. Bez testu na fizycznym urządzeniu. Następnie kontrola TEST V2 po CI.
+
+## TEST V2 · Moje inspiracje z każdej strony
+
+Serce we wspólnym menu otwiera ten sam album na bieżącej stronie: w galerii, kategorii, realizacji, wizytówce i na stronie głównej, także w trakcie wpisywania zapytania. Wspólny komponent zachowuje dotychczasowe dane localStorage, udostępnianie bez notatek oraz powrót fokusu po zamknięciu. Niezapisane pola formularza nie zmieniają się od otwarcia lub zamknięcia albumu. Bez migracji.

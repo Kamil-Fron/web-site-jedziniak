@@ -14,10 +14,10 @@
    if(on)delete all[id];
    else if(Object.keys(all).length>=30){feedback.textContent='Masz już 30 zapisanych inspiracji.';return}
    else all[id]={note:'',like:''};
-   try{localStorage.setItem(key,JSON.stringify(all));window.dispatchEvent(new Event('viki-saved'));sync();feedback.textContent=on?'Usunięto z inspiracji.':'Zapisano. Znajdziesz ją w galerii w „Moich inspiracjach”.'}
+   try{localStorage.setItem(key,JSON.stringify(all));window.dispatchEvent(new Event('viki-saved'));sync();feedback.textContent=on?'Usunięto z inspiracji.':'Zapisano w „Moich inspiracjach”.'}
    catch{feedback.textContent='Nie udało się zapisać w tej przeglądarce.'}
   };
-  sync();window.addEventListener('pageshow',sync);
+  sync();for(const event of ['pageshow','storage','viki-saved'])window.addEventListener(event,sync);
  }
  const photos=[...document.querySelectorAll('[data-project-image]')];
  if(!photos.length||!('HTMLDialogElement' in window))return;
