@@ -4,7 +4,7 @@ import {readHero,editHero,heroImage} from './hero-settings.mjs';
 import {materialPage,materialEditor} from './material-design.mjs';
 import {offerPage} from './offer-design.mjs';
 import {designPage,withNavigation} from './design.mjs';
-import {retryDelivery,saveWork,markInquiryOpened,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
+import {retryDelivery,saveWork,fittingVisits,markInquiryOpened,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
 import {warsawDay,readSettings,writeSettings,publicSettings} from './site-settings.mjs';
 import {galleryPhoto,uploadGroup,saveProject} from './projects.mjs';
@@ -222,7 +222,7 @@ async function handle(req,env){
    all(db.prepare('SELECT batch_key,phase,created_at,permalink FROM facebook_posts ORDER BY created_at DESC LIMIT 100')),
    all(db.prepare('SELECT event,d.category,p.title,d.project,SUM(total) AS n FROM studio_daily d LEFT JOIN projects p ON d.project=p.id WHERE day BETWEEN ? AND ?'+projectFilter+' GROUP BY event,d.category,d.project').bind(since,until)),
    all(db.prepare("SELECT i.created_at,w.history,coalesce(ci.source,'Formularz') source,json_extract(ci.meta,'$.order') amount,json_extract(ci.meta,'$.calls[0].at') contacted FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id LEFT JOIN case_info ci ON ci.lead_id=i.id WHERE (i.created_at>=? OR w.history IS NOT NULL)"+caseFilter).bind(Date.parse(previous)-86400000)),
-   all(db.prepare("SELECT i.id,i.name,i.category,i.town AS place,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.reminderTime') AS reminderTime,json_extract(w.meeting,'$.install.date') AS installDay,json_extract(w.meeting,'$.install.time') AS installTime,json_extract(w.meeting,'$.install.minutes') AS installMinutes,json_extract(w.meeting,'$.install.address') AS installAddress,json_extract(w.meeting,'$.install.note') AS installNote,json_extract(w.meeting,'$.install.state') AS installState,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.address') AS meeting_address,json_extract(w.meeting,'$.description') AS meeting_description,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0"+caseFilter)),
+   all(db.prepare("SELECT i.id,i.name,i.category,i.town AS place,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.reminderTime') AS reminderTime,json_extract(w.meeting,'$.installs') AS installJson,json_extract(w.meeting,'$.install.date') AS installDay,json_extract(w.meeting,'$.install.time') AS installTime,json_extract(w.meeting,'$.install.minutes') AS installMinutes,json_extract(w.meeting,'$.install.address') AS installAddress,json_extract(w.meeting,'$.install.note') AS installNote,json_extract(w.meeting,'$.install.state') AS installState,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.address') AS meeting_address,json_extract(w.meeting,'$.description') AS meeting_description,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0"+caseFilter)),
    readSettings(db)
   ]);
   const stats=()=>({sources:{},transitions:{},inquiries:0,orders:0,cents:0,contacted:0,minutes:0});
@@ -242,7 +242,7 @@ async function handle(req,env){
   }
   const {transitions,inquiries}=current;
   const portfolioStatus=await db.prepare("SELECT count(*) FILTER(WHERE published=0) AS hidden,count(*) FILTER(WHERE published=1 AND (json_extract(details,'$.seoTitle') IS NULL OR json_extract(details,'$.seoDescription') IS NULL)) AS incomplete FROM projects WHERE 1=1"+await photoFilter()).first();
-  return json({since,until,previous,current,prior,portfolioStatus,drafts,history,events,transitions,inquiries,tasks,today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
+  return json({since,until,previous,current,prior,portfolioStatus,drafts,history,events,transitions,inquiries,tasks:tasks.map(({installJson,...t})=>({...t,installs:fittingVisits({installs:installJson?JSON.parse(installJson):null,install:{date:t.installDay,time:t.installTime,minutes:t.installMinutes,address:t.installAddress,note:t.installNote,state:t.installState}})})),today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
  }
  if(p==='/api/admin/drafts'&&m==='POST'){
   if(!await isAdmin())return deny();
@@ -294,7 +294,7 @@ async function handle(req,env){
    const out=await markInquiryOpened(db,data?.id);return out.error?fail(out.error,out.status):json(out);
   }
   if(p==='/api/admin/inquiries-v2'&&m==='PUT'){
-   let data;try{data=await body(req,24000)}catch{return fail('Nieprawidłowe dane.',400)}
+   let data;try{data=await body(req,196608)}catch{return fail('Nieprawidłowe dane.',400)}
    const out=await saveWork(db,data);return out.error?fail(out.error,out.status):json(out);
   }
   if(p==='/api/admin/inquiries-v2'&&m==='GET')return json(await listInquiries(db,Object.fromEntries(u.searchParams),!(await demo()).inquiries));

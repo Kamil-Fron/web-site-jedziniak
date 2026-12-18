@@ -383,6 +383,8 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .case-warning{background:#f9ecd4;color:#783c0e;padding:12px}
 .case-drawer .case-overflow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .case-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px}
+.case-install-list{display:grid;gap:8px}
+.case-install-list>button:first-child{justify-self:start}
 .case-picker .case-topline{margin-bottom:8px}
 .case-picker strong{text-transform:capitalize}
 .case-drawer .case-days button{padding:4px;min-height:40px;border-color:transparent;background:#f6f7f2}

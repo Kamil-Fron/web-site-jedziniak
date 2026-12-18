@@ -1094,6 +1094,12 @@ function appointment(item,m){
  return links;
 }
 // Status jest propozycją do chwili zapisu. Ręczny wybór ma pierwszeństwo.
+function caseFittings(m){
+ return Array.isArray(m.installs)?m.installs:m.install?.date?[{...m.install,id:'legacy'}]:[];
+}
+function taskFittings(t){
+ return Array.isArray(t.installs)?t.installs:t.installDay?[{id:'legacy',date:t.installDay,time:t.installTime,minutes:t.installMinutes,address:t.installAddress,note:t.installNote,state:t.installState}]:[];
+}
 function caseProgress(item,f,save){
  const fields=f.elements,states=workStatuses(),start=states.indexOf(item.status||states[0]),m=item.meeting;
  const hint=el('p','','case-preview');hint.setAttribute('role','status');save.before(hint);
@@ -1109,7 +1115,12 @@ function caseProgress(item,f,save){
     if(changed&&fields.state.value==='Wykonany'&&start<4)next=4;
    }
   }
-  if(start===6&&fields.installState?.value==='Wykonany'&&m.install?.state!=='Wykonany')next=7;
+  const change=f.fittingChange?.();
+  if(change?.visit.date&&change.visit.time){
+   const {visit,before,all}=change;
+   if(start<6&&!visit.state&&(!before||before.state||before.date!==visit.date||before.time!==visit.time))next=6;
+   if(start===6&&visit.state==='Wykonany'&&before?.state!=='Wykonany'&&!all.some(x=>!x.state))next=7;
+  }
   if(!manual)fields.status.value=states[next];
   hint.textContent=fields.status.value!==states[start]?'Po zapisaniu: '+states[start]+' → '+fields.status.value:'';
  }
@@ -1121,7 +1132,7 @@ function caseProgress(item,f,save){
 function caseSnapshot(i){
  const m=i.meeting,a=i.meta;
  return {id:i.id,status:i.status||'Nowe',notes:i.notes||'',archived:!!i.archived,reminder:i.reminder||'',
-  meeting:{install:m.install||null,reminderTime:m.reminderTime||'',date:m.date||'',time:m.time||'',state:m.state||'',duration:m.duration||60,buffer:m.buffer||0,town:m.town||'',address:m.address||'',description:m.description||''},
+  meeting:{installs:caseFittings(m),reminderTime:m.reminderTime||'',date:m.date||'',time:m.time||'',state:m.state||'',duration:m.duration||60,buffer:m.buffer||0,town:m.town||'',address:m.address||'',description:m.description||''},
   meta:{quote:a.quote||'',order:a.order||'',priority:a.priority||'',reason:a.reason||'',review:!!a.review,contact:''}};
 }
 // Osobny wybór dnia w karcie, bez zmiany daty głównego kalendarza.
@@ -1153,7 +1164,7 @@ function caseDatePicker(input){
  next.onclick=()=>{first.setUTCMonth(first.getUTCMonth()+1);draw()};
  input.addEventListener('input',reset);reset();return box;
 }
-function caseConflicts(form,id,install,warning){
+function caseConflicts(form,id,install,warning,visitId=''){
  const a=form.elements;
  let tasks=null,failed=false,conflict=false;
  const stamp=(date,time)=>Date.parse(date+'T'+time+'Z')/60000;
@@ -1165,14 +1176,14 @@ function caseConflicts(form,id,install,warning){
   if(!tasks){warning.textContent=failed?'Nie udało się sprawdzić kolizji. Zweryfikuj termin w kalendarzu.':'Sprawdzam dostępność terminu…';return}
   const start=stamp(date,time),from=start-(install?0:Number(a.buffer.value)),to=start+length;
   const hits=[];
-  function check(t,kind,day,hour,duration,buffer,state){
-   if(!day||!hour||state||(t.id===id&&install===kind))return;
+  function check(t,kind,day,hour,duration,buffer,state,key=''){
+   if(!day||!hour||state||(t.id===id&&install===kind&&(!install||key===visitId)))return;
    const at=stamp(day,hour);
    if(at-(buffer||0)<to&&from<at+duration)hits.push((kind?'Montaż':'Pomiar')+' · '+(t.name||'Bez imienia')+' · '+day+' '+hour);
   }
   for(const t of tasks){
    check(t,false,t.day,t.time,t.duration||60,t.buffer,t.state);
-   check(t,true,t.installDay,t.installTime,t.installMinutes||240,0,t.installState);
+   for(const v of taskFittings(t))check(t,true,v.date,v.time,v.minutes||240,0,v.state,v.id);
   }
   conflict=!!hits.length;
   if(conflict)warning.textContent='Terminy się pokrywają. '+hits.join(' / ');
@@ -1188,7 +1199,7 @@ function caseConflicts(form,id,install,warning){
  };
 }
 
-async function customerCard(task,day='',proposal='',eventKind=-1){
+async function customerCard(task,day='',proposal='',eventKind=-1,installId=''){
  const dialog=el('dialog','','case-drawer'),head=el('div','','case-head'),close=button('Zamknij ×','secondary'),body=el('div','','case-body');
  dialog.setAttribute('aria-label','Karta klienta');dialog.dataset.lead=task.id;
  const toast=el('div','','case-notice');toast.hidden=true;
@@ -1276,7 +1287,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   try{
    let item=safeArray(await api('/api/admin/inquiries-v2?lead='+encodeURIComponent(task.id))).find(t=>t.id===task.id);
    if(!dialog.open)return;
-   if(firstLoad&&item&&!proposal&&canMarkOpened(item)){
+   if(firstLoad&&item&&!proposal&&!(eventKind===1&&day&&!installId)&&canMarkOpened(item)){
     const before=item;
     try{
      item=await openInquiry(item);
@@ -1301,7 +1312,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   const shortcuts=el('div','','actions');
   const f=leadForm(item,shortcuts,result=>{
    saving=false;changed=true;dirty=false;day='';proposal='';eventKind=-1;exitPage();
-   resetToTop();
+   installId='';resetToTop();
    if(f.querySelector('[data-archive]').checked){dialog.close();return}
    load({...caseSnapshot(item),revision:result.revision},'Zapisano zmiany.');
   });
@@ -1309,7 +1320,8 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   f.addEventListener('submit',()=>{saving=true;queueMicrotask(()=>{if(!save.disabled)saving=false})});
   const watch=new MutationObserver(()=>{saving=save.disabled;f.inert=saving});watch.observe(save,{attributes:true,attributeFilter:['disabled']});
   f.oninput=f.onchange=()=>{if(f.isConnected)dirty=true};
-  const ins=m.install||{};
+  const installations=caseFittings(m).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const pendingFits=installations.filter(v=>!v.state);
   const home=el('section','','case-home'),page=el('section','','case-page'),stash=el('div'),footer=el('div','','case-footer');
   const current=a.status,preview=f.querySelector('.case-preview'),archive=f.querySelector('[data-archive]');
   const fields={};
@@ -1377,7 +1389,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   function returnHome(nextView=''){
    if(!discard())return;
    if(nextView!=='reminder')exitPage();
-   day='';eventKind=nextView==='reminder'?2:-1;proposal='';
+   day='';eventKind=nextView==='reminder'?2:-1;proposal='';installId='';
    draw(item,undo,notice,noticeUntil);
   }
   back.onclick=()=>returnHome();
@@ -1436,23 +1448,57 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    clear.onclick=()=>{fields.reminder.value='';fields.reminderTime.value='';fields.reminder.dispatchEvent(new Event('input',{bubbles:true}));clear.textContent='Po zapisie przypomnienie zniknie'};
    show('Przypomnienie',[field('reminder'),field('reminderTime'),item.reminder&&clear],'Zapisz przypomnienie');
   }
-  function openVisit(install=false,rebook=false){
+  function editFitting(visitId){
+   const before=installations.find(v=>v.id===visitId),id=before?.id||crypto.randomUUID();
+   fields.installDay.value=before?.date||'';
+   fields.installTime.value=before?.time||'';
+   fields.installMinutes.value=String(before?.minutes||240);
+   fields.installAddress.value=before?.address||'';
+   fields.installNote.value=before?.note||'';
+   fields.installState.value=before?.state||'';
+   f.fittingChange=()=>{
+    const visit={id,date:fields.installDay.value,time:fields.installTime.value,minutes:Number(fields.installMinutes.value),address:fields.installAddress.value,note:fields.installNote.value,state:fields.installState.value};
+    const all=caseFittings(m).map(x=>x.id===id?visit:x);
+    if(!before)all.push(visit);
+    return {visit,before,all};
+   };
+   return id;
+  }
+  function openInstalls(){
+   if(!installations.length){openVisit(true);return}
+   const list=el('div','','case-install-list');
+   action(list,'+ Dodaj montaż',()=>openVisit(true)).disabled=installations.length>=60;
+   for(const v of installations){
+    const row=action(list,'',()=>openVisit(true,false,v.id),'case-option');
+    row.append(el('strong',stamp(v)),el('span',v.address||'Edytuj termin'),el('b','›'));
+   }
+   show('Terminy montażu',[list],null);
+  }
+  function openVisit(install=false,rebook=false,visitId=''){
+   if(install&&!visitId&&installations.length>=60)return;
+   const visitKey=install?editFitting(visitId):'';
    const date=install?fields.installDay:fields.day,time=install?fields.installTime:fields.time;
    const group=install?installation:meeting;
    const warning=el('p','','case-warning');warning.setAttribute('role','alert');
-   const pair=el('div','','case-pair');pair.append(field(date.name),field(time.name));
    const state=install?fields.installState:fields.state;
-   if(rebook){date.value='';time.value='';date.required=time.required=true;state.value=''}
-   const other=[...group.children].filter(t=>t.tagName!=='SUMMARY');
-   const statusField=labelled(install?'Stan montażu':'Stan pomiaru',state);
-   if(install&&!fields.installAddress.value&&m.address&&!ins.date)fields.installAddress.placeholder='Adres pomiaru: '+m.address;
+   if(rebook){date.value='';time.value='';state.value=''}
+   if(install||rebook){date.required=time.required=true;}
+   if(install&&day&&!visitId)date.value=day;
+   const addressHint=install&&!fields.installAddress.value&&m.address;
+   fields.installAddress.placeholder=addressHint?'Adres pomiaru: '+m.address:'';
    const useAddress=button('Użyj adresu pomiaru','secondary');
    useAddress.onclick=()=>{fields.installAddress.value=m.address;dirty=true};
-   show(install?'Montaż':rebook?'Umów pomiar ponownie':'Pomiar',[rebook&&el('p','Poprzedni termin: '+stamp(m)),caseDatePicker(date),pair,warning,statusField,...other.filter(t=>t!==state),install&&m.address&&!ins.address&&useAddress],install?'Zapisz montaż':'Zapisz pomiar',day?time:rebook?date:null);
-   guard=caseConflicts(f,item.id,install,warning);
-   if(day&&(!date.value||date.value===day||confirm('Zmienić termin z '+date.value+' na '+day+'?'))){
+   const pair=el('div','','case-pair');pair.append(field(date.name),field(time.name));
+   const other=[...group.children].filter(t=>t.tagName!=='SUMMARY');
+   const statusField=labelled(install?'Stan montażu':'Stan pomiaru',state);
+   const label=install?(visitId?'Montaż':'Dodaj montaż'):rebook?'Umów pomiar ponownie':'Pomiar';
+   show(label,[rebook&&el('p','Poprzedni termin: '+stamp(m)),caseDatePicker(date),pair,warning,statusField,...other.filter(t=>t!==state),addressHint&&useAddress],install?'Zapisz montaż':'Zapisz pomiar',day?time:rebook?date:null);
+   guard=caseConflicts(f,item.id,install,warning,visitKey);
+   if(!install&&day&&(!date.value||date.value===day||confirm('Zmienić termin z '+date.value+' na '+day+'?'))){
     date.value=day;state.value='';date.dispatchEvent(new Event('input',{bubbles:true}));dirty=false;
    }
+   if(install)date.dispatchEvent(new Event('input',{bubbles:true}));
+   dirty=false;
   }
   function openMessage(){
    const text=reply.querySelector('textarea'),select=reply.querySelector('select'),launch=reply.querySelector('button');
@@ -1472,7 +1518,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   }
   function finish(){
    show('Zakończ montaż',[el('p','Po zapisaniu sprawa przejdzie do zakończonych.'),field('notes')],'Potwierdź zakończenie');
-   if(ins.date&&!ins.state)fields.installState.value='Wykonany';
+   if(pendingFits.length===1){editFitting(pendingFits[0].id);fields.installState.value='Wykonany';}
    propose(statuses[7]);
   }
   let undoAction;
@@ -1505,7 +1551,8 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    }]:['Ustal termin pomiaru','Umów pomiar',()=>openVisit()],
    ['Przygotuj wycenę','Wycena i wysyłka',()=>openQuote()],
    ['Decyzja klienta','Zapisz decyzję',()=>openQuote()],
-   ins.date&&!ins.state?['Montaż · '+stamp(ins),'Zakończ montaż',finish]:['Zaplanuj montaż','Wybierz termin',()=>openVisit(true)],
+   pendingFits.length>1?['Montaże · '+pendingFits.length+' zaplanowane','Zobacz terminy',openInstalls]:
+   pendingFits.length===1?['Montaż · '+stamp(pendingFits[0]),'Zakończ montaż',finish]:['Zaplanuj montaż','Wybierz termin',()=>openVisit(true)],
    ['Montaż zakończony','Pokaż podziękowanie',ask],
    ['Sprawa zamknięta','Przejdź do historii',()=>{history.scrollIntoView({block:'start'});history.focus({preventScroll:true})}]
   ];
@@ -1522,7 +1569,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    show('Archiwizacja',[el('p','Sprawa zniknie z pulpitu. Znajdziesz ją w archiwum zapytań.')],'Potwierdź archiwizację');
    archive.checked=true;
   });
-  if(n===6&&(!ins.date||ins.state))action(actions,'Zakończ montaż',finish);
+  if(n===6&&!pendingFits.length)action(actions,'Zakończ montaż',finish);
   home.append(next);
   const info=el('section','','case-info');
   info.append(el('h3',item.notify_status==='manual'?'Temat rozmowy':'Zapytanie klienta'),el('p',item.message,'message'));
@@ -1550,7 +1597,9 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   const canRebook=m.state==='Odwołany'&&n<7;
   row('Pomiar',canRebook?'Odwołany · Umów ponownie':shortDate(m),()=>openVisit(false,canRebook));
   row('Wycena',item.meta.quote?item.meta.quote+' zł':'Nie wpisano',()=>openQuote());
-  row('Montaż',shortDate(ins),()=>openVisit(true));
+  const installSummary=installations.length>1?'Terminy: '+installations.length+(pendingFits.length?' · '+stamp(pendingFits[0]):''):
+   shortDate(installations[0]);
+  row('Montaż',installSummary,openInstalls);
   if(item.notes)row('Prywatna notatka',item.notes.slice(0,42)+(item.notes.length>42?'…':''),openNote);
   home.append(history);
   dialog.scrollTop=position;
@@ -1561,7 +1610,10 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    if(proposal===statuses[3])openVisit();
    propose(proposal);
   }else if(eventKind===2)openReminder();
-  else if(eventKind>=0)openVisit(eventKind===1);
+  else if(eventKind===1){
+   if(day||installId)openVisit(true,false,installId);
+   else openInstalls();
+  }else if(eventKind===0)openVisit();
   if(eventKind===2&&day&&(!item.reminder||item.reminder===day||confirm('Zmienić dzień kontaktu na '+day+'?'))){
    fields.reminder.value=day;fields.reminder.dispatchEvent(new Event('input',{bubbles:true}));dirty=false;
   }
@@ -1628,7 +1680,7 @@ function leadForm(item,shortcuts,onSaved){
   for(const x of item.history)h.append(el('p',new Date(x.time).toLocaleString('pl-PL')+' · '+x.status));f.append(h);
  }
  if(onSaved){
-  const ins=m.install||{},section=el('details'),state=el('select');
+  const ins={},section=el('details'),state=el('select');
   state.name='installState';state.setAttribute('aria-label','Stan montażu');
   for(const name of ['','Wykonany','Odwołany'])state.add(new Option(name||'Planowany',name));
   state.value=ins.state||'';
@@ -1645,8 +1697,11 @@ function leadForm(item,shortcuts,onSaved){
    if(onSaved){
     if(d.reminderTime&&!d.reminder)throw Error('Wybierz dzień przypomnienia albo usuń godzinę.');
     extra.reminderTime=d.reminderTime;
-    extra.install=d.installDay||d.installTime||d.installState||d.installNote||d.installAddress?
-     {date:d.installDay,time:d.installTime,minutes:Number(d.installMinutes),address:d.installAddress,note:d.installNote,state:d.installState}:null;
+    const change=f.fittingChange?.();
+    if(change){
+     extra.installs=change.all;
+     extra.installChange=change.visit.id;
+    }
    }
    const result=await send('/api/admin/inquiries-v2','PUT',{id:item.id,revision:item.revision||0,status:d.status,meta:{review:review.checked,priority:d.priority,quote:d.quote,order:d.order,reason:d.reason,contact:d.contact},notes:d.notes,reminder:d.reminder,archived:archive.checked,meeting:{...extra,state:d.state,buffer:Number(d.buffer),date:d.day,time:d.time,duration:Number(d.duration),town:d.town,address:d.address,description:d.description}});
    if(f.dataset.picks===meetingPicks.join(','))meetingPicks=[];
@@ -1931,7 +1986,8 @@ function todayPanel(box,data){
     const card=button('','command-card'),info=el('small',[task.place||task.town,task.status].filter(Boolean).join(' · '));
     card.append(el('strong',[task.name||'Bez imienia',cats[task.category]].filter(Boolean).join(' · ')),info);
     if(task.reminder)card.append(el('span',(task.reminder<today?'Zaległe · ':'Kontakt · ')+dateLabel(task.reminder),task.reminder<today?'past':''));
-    if(task.installDay&&!task.installState)card.append(el('span','Montaż · '+dateLabel(task.installDay)+' '+task.installTime));
+    const fits=taskFittings(task).filter(v=>!v.state).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    if(fits.length)card.append(el('span','Montaż · '+dateLabel(fits[0].date)+' '+fits[0].time+(fits.length>1?' · +'+(fits.length-1):'')));
     if(task.day&&!task.state)card.append(el('span','Pomiar · '+dateLabel(task.day)+' '+(task.time||'')));
     card.onclick=()=>go(task);card.draggable=true;
     card.ondragstart=e=>{dragging=task;e.dataTransfer.setData('text/plain','Sprawa');e.dataTransfer.effectAllowed='move'};
@@ -2031,9 +2087,10 @@ function todayPanel(box,data){
    followUp('Zaktualizuj termin',data.expired?[1]:[],'ustawienia');
   }
   if(!filter){
-   for(const t of tasks.filter(x=>x.installDay===today&&!x.installState).sort((a,b)=>a.installTime.localeCompare(b.installTime))){
-    entry(rows,t,['Montaż',t.installAddress||t.place].filter(Boolean).join(' · '),t.installTime);
-    rows.lastChild.onclick=()=>customerCard(t,'','',1);
+   const todayFits=tasks.flatMap(t=>taskFittings(t).filter(v=>v.date===today&&!v.state).map(v=>({t,v})));
+   for(const {t,v} of todayFits.sort((a,b)=>a.v.time.localeCompare(b.v.time))){
+    entry(rows,t,['Montaż',v.address||t.place].filter(Boolean).join(' · '),v.time);
+    rows.lastChild.onclick=()=>customerCard(t,'','',1,v.id);
    }
    const later=tasks.filter(x=>x.reminder>today&&!actions.has(x)).sort((a,b)=>a.reminder.localeCompare(b.reminder));
    if(later.length)rows.append(el('h3','Później'));
@@ -2056,7 +2113,7 @@ function todayPanel(box,data){
  const events=[];
  for(const t of tasks){
   if(t.day&&!t.state)events.push({t,k:0,d:t.day,h:t.time,l:t.duration||60,buffer:t.buffer||0,note:t.meeting_description,place:t.meeting_address});
-  if(t.installDay&&!t.installState)events.push({t,k:1,d:t.installDay,h:t.installTime,l:t.installMinutes,note:t.installNote,place:t.installAddress});
+  for(const v of taskFittings(t))if(!v.state)events.push({t,k:1,d:v.date,h:v.time,l:v.minutes,note:v.note,place:v.address,key:v.id});
   if(t.reminder)events.push({t,k:2,d:t.reminder,h:t.reminderTime||''});
  }
  events.sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
@@ -2082,7 +2139,7 @@ function todayPanel(box,data){
   if(e.note)copy.append(el('small',e.note));
   if(clash(e))copy.append(el('strong','Możliwa kolizja terminów','past'));
   row.append(time,copy,el('span','›'));
-  row.onclick=()=>customerCard(e.t,'','',e.k);parent.append(row);
+  row.onclick=()=>customerCard(e.t,'','',e.k,e.key);parent.append(row);
  }
  render();
  day.type='date';day.value=today;day.min='1000-01-01';day.max='9999-12-31';day.setAttribute('aria-label','Data kalendarza');
@@ -2111,10 +2168,12 @@ function todayPanel(box,data){
   picker.replaceChildren(document.createTextNode(['Nowy pomiar','Montaż','Przypomnienie'][k]+' na wybrany dzień'),choice);
   choice.replaceChildren(new Option('Wybierz sprawę',''));
   for(const x of available){
-   const existing=[x.day,x.installDay,x.reminder][k];
-   choice.add(new Option([x.name||'Bez imienia',x.place,cats[x.category],existing&&'ustalono '+existing,'#'+String(x.id).slice(-5)].filter(Boolean).join(' · '),x.id));
+   const fitCount=k===1?taskFittings(x).length:0;
+   if(k===1&&fitCount>=60)continue;
+   const existing=k===1?(fitCount?fitCount+' w terminarzu':''):[x.day,'',x.reminder][k];
+   choice.add(new Option([x.name||'Bez imienia',x.place,cats[x.category],existing&&(k===1?'Montaże: ':'ustalono ')+existing,'#'+String(x.id).slice(-5)].filter(Boolean).join(' · '),x.id));
   }
-  if(available.some(t=>t.id===previous))choice.value=previous;
+  if([...choice.options].some(o=>o.value===previous))choice.value=previous;
   prepare.textContent=['Przygotuj pomiar','Przygotuj montaż','Przygotuj przypomnienie'][k];sync();
  }
  prepare.onclick=()=>{

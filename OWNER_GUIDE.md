@@ -68,6 +68,8 @@ Nowa partia zdjęć trafia domyślnie do szkicu. Aby pokazać ją w galerii, otw
 
 Na pulpicie otwórz Kalendarz i wybierz datę. Kliknij „+ Termin”, wybierz „Pomiar” i sprawę bez ustalonego pomiaru. Przycisk „Anuluj” zamyka formularz bez zapisu. Naciśnij „Przygotuj pomiar”. Sprawdź imię i datę, podaj godzinę, a następnie wybierz „Zapisz obsługę”. Samo przygotowanie nie rezerwuje terminu. Istniejący pomiar zmienisz w jego sprawie.
 
+Aby dopisać montaż, w kalendarzu wybierz dzień → **+ Termin → Montaż** albo w karcie klienta wybierz **Montaż → + Dodaj montaż**. Każdy zapisany montaż ma osobny termin. Kliknięcie istniejącego wydarzenia pozwala zmienić tylko ten termin. Zapis planowanego montażu dla sprawy na wcześniejszym etapie ustawia **W realizacji**, bez dopisywania pomiaru lub wyceny do historii. Wykonanie jednego montażu nie kończy sprawy, jeśli jest zaplanowany następny.
+
 W większej galerii wybierz „Pokaż więcej”, aby zobaczyć kolejną grupę. Wyszukiwarka obejmuje również pozycje, których jeszcze nie rozwinięto.
 
 ## Strona główna: uzupełnianie prawdziwych treści

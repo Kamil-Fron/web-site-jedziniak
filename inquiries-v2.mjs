@@ -124,6 +124,10 @@ export async function markInquiryOpened(db,id){
   RETURNING status,revision,history`).bind(event,id,event).first();
  return row?{changed:true,...row,history:JSON.parse(row.history)}:{changed:false};
 }
+export function fittingVisits(meeting){
+ if(Array.isArray(meeting?.installs))return meeting.installs;
+ return meeting?.install?.date?[{...meeting.install,id:'legacy'}]:[];
+}
 export async function saveWork(db,b){
  const short=(v,n)=>typeof v==='string'&&v.length<=n;
  const validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
@@ -137,17 +141,31 @@ export async function saveWork(db,b){
  const conflict=e('Zgłoszenie zmieniło się. Odśwież panel.',409);
  if(b.revision!==(row.revision||0))return conflict;
  const oldMeeting=JSON.parse(row.meeting||'{}');
- const install=m.install===undefined?oldMeeting.install:m.install;
+ const previousVisits=fittingVisits(oldMeeting);
+ let visits=m.installs;
+ if(visits===undefined){
+  visits=previousVisits;
+  // Older tabs can edit the original slot, but never overwrite later visits.
+  if(m.install!==undefined)visits=m.install===null?previousVisits.slice(1):[{...m.install,id:previousVisits[0]?.id||'legacy'},...previousVisits.slice(1)];
+ }
  const reminderTime=b.reminder?(m.reminderTime??(b.reminder===row.reminder?oldMeeting.reminderTime:'')??''):'';
  const clock=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
  if(reminderTime!==''&&!clock(reminderTime))return e('Sprawdź godzinę przypomnienia.');
- if(install!=null&&(!short(install.date,10)||!validDay(install.date)||!clock(install.time)||
-  !Number.isInteger(install.minutes)||install.minutes<5||install.minutes>1440||
-  !short(install.address,160)||!short(install.note,500)||!['','Odwołany','Wykonany'].includes(install.state)))return e('Sprawdź datę, godzinę i czas montażu.');
- const fitting=install?{date:install.date,time:install.time,minutes:install.minutes,address:install.address,note:install.note,state:install.state}:null;
+ if(!Array.isArray(visits)||visits.length>60||visits.some(x=>!x||typeof x.id!=='string'||x.id!=='legacy'&&!idOK(x.id)||
+  !short(x.date,10)||!validDay(x.date)||!clock(x.time)||!Number.isInteger(x.minutes)||x.minutes<5||x.minutes>1440||
+  !short(x.address,160)||!short(x.note,500)||!['','Odwołany','Wykonany'].includes(x.state))||
+  new Set(visits.map(x=>x.id)).size!==visits.length)return e('Sprawdź datę, godzinę i czas montażu. Możesz dodać do 60 terminów.');
+ const fittings=visits.map(({id,date,time,minutes,address,note,state})=>({id,date,time,minutes,address,note,state}));
+ const picked=m.installChange&&fittings.find(x=>x.id===m.installChange);
+ if(m.installChange&&!picked)return e('Nie znaleziono edytowanego montażu.');
+ const before=picked&&previousVisits.find(x=>x.id===picked.id);
+ const scheduled=picked&&!picked.state&&(!before||before.state||before.date!==picked.date||before.time!==picked.time);
+ const status=scheduled&&!b.archived&&!row.archived&&statuses.indexOf(row.status||statuses[0])<7&&statuses.indexOf(b.status)<6?statuses[6]:b.status;
  const history=JSON.parse(row.history||'[]');
- if((row.status||statuses[0])!==b.status)history.push({status:b.status,time:Date.now()});
- const args=[b.status,b.notes,b.reminder,JSON.stringify({install:fitting,reminderTime,state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
+ if((row.status||statuses[0])!==status)history.push({status,time:Date.now(),...(scheduled&&status===statuses[6]?{reason:'install-scheduled'}:{})});
+ const legacy=fittings[0];
+ const fitting=legacy?{date:legacy.date,time:legacy.time,minutes:legacy.minutes,address:legacy.address,note:legacy.note,state:legacy.state}:null;
+ const args=[status,b.notes,b.reminder,JSON.stringify({install:fitting,installs:fittings,reminderTime,state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
  const stmt=b.revision?await db.prepare('UPDATE lead_work SET revision=revision+1,status=?,notes=?,reminder=?,meeting=?,archived=?,history=? WHERE lead_id=? AND revision=? RETURNING revision').bind(...args,b.revision):
  await db.prepare('INSERT INTO lead_work(status,notes,reminder,meeting,archived,history,lead_id,revision) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT DO NOTHING RETURNING revision').bind(...args);
  if(!b.meta)return await stmt.first()||conflict;
