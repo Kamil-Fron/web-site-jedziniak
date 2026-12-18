@@ -55,7 +55,7 @@ export async function createInquiry(db,env,form,recipient){
  if(await db.prepare('SELECT 1 FROM lead_v2 WHERE id=?').bind(id).first())return {ok:true};
  let selection;
  try{selection=JSON.parse(form.get('inspirations')||'[]')}catch{return e('Sprawdź inspiracje.')}
- if(!Array.isArray(selection)||selection.length>30||selection.some(x=>!x||!Number.isSafeInteger(x.id)||typeof x.whole!=='boolean'||typeof x.note!=='string'||x.note.length>300||typeof x.like!=='string'||x.like.length>50))return e('Sprawdź inspiracje.');
+ if(!Array.isArray(selection)||selection.length>30||selection.some(x=>!x||!Number.isSafeInteger(x.id)||typeof x.whole!=='boolean'||typeof x.note!=='string'||x.note.length>300||typeof x.like!=='string'||x.like.length>150))return e('Sprawdź inspiracje.');
  const inspirations=[];
  if(selection.length){
   const available=(await db.prepare('SELECT id,title,alt,project FROM public_photos WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(selection.map(x=>x.id))).all()).results;

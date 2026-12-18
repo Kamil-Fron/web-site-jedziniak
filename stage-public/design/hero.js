@@ -1,5 +1,15 @@
 (()=>{
  const nav=document.querySelector('.vm-nav'),menu=nav.querySelector('.vm-menu'),dialog=document.querySelector('#vm-dialog')
+ const updateHeart=()=>{
+  const heart=nav.querySelector('.vm-heart')
+  if(!heart)return
+  let count=0
+  try{count=Object.keys(JSON.parse(localStorage.getItem('viki.inspirations.1'))||{}).length}catch{}
+  heart.classList.toggle('filled',count>0)
+  heart.setAttribute('aria-label',count?'Moje inspiracje ('+count+')':'Moje inspiracje')
+ }
+ updateHeart()
+ for(const event of ['storage','pageshow','viki-saved'])addEventListener(event,updateHeart)
  const tone=()=>nav.classList.toggle('solid',scrollY>45)
  tone()
  addEventListener('scroll',tone,{passive:true})

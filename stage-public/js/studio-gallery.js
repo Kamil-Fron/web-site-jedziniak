@@ -44,7 +44,7 @@
  function count(){const n=Object.keys(saved).length;openSaved.textContent='Moje inspiracje ('+n+')';openSaved.hidden=!n;bar.hidden=!n&&!searchToggle&&!warning.textContent}
  function persist(){
   count();
-  try{localStorage.setItem(key,JSON.stringify(saved))}
+  try{localStorage.setItem(key,JSON.stringify(saved));window.dispatchEvent(new Event('viki-saved'))}
   catch{warning.textContent='Przeglądarka nie zapisała zmian na tym urządzeniu.'}
   document.querySelectorAll('[data-save]').forEach(b=>b.setAttribute('aria-pressed',String(!!saved[b.dataset.save])));
  }
@@ -68,29 +68,45 @@
   try{await navigator.clipboard.writeText(link);alert('Skopiowano link.')}catch{prompt('Skopiuj link',link)}
  }
  function notes(id){
-  const d=make('div');d.append(make('p','Co Ci się podoba?'));
-  const select=make('select'),note=make('textarea');
-  select.setAttribute('aria-label','Co Ci się podoba?');
-  select.add(new Option('Wybierz (opcjonalnie)',''));
-  for(const name of ['Kolor frontów','Układ','Blat','Uchwyty','Oświetlenie','Przechowywanie','Sposób otwierania','Całość','Inne'])select.add(new Option(name,name));
-  select.value=saved[id].like||'';note.maxLength=300;
-  note.placeholder='Prywatna notatka';note.setAttribute('aria-label',note.placeholder);note.value=saved[id].note||'';
-  select.onchange=note.oninput=()=>{saved[id]={like:select.value,note:note.value};persist()};
-  d.append(select,note);return d;
+  const d=make('div',null,'fav-notes'),menu=make('details'),summary=make('summary'),note=make('textarea')
+  const likes=new Set((saved[id].like||'').split(', ').filter(Boolean))
+  const refresh=()=>summary.textContent=likes.size?[...likes].join(', '):'Wybierz elementy'
+  const save=()=>{saved[id]={like:[...likes].join(', '),note:note.value};refresh();persist()}
+  menu.append(summary)
+  for(const name of ['Kolor frontów','Układ','Blat','Uchwyty','Oświetlenie','Przechowywanie','Sposób otwierania','Całość','Inne']){
+   const l=make('label'),box=make('input')
+   box.type='checkbox';box.checked=likes.has(name)
+   box.onchange=()=>{if(box.checked)likes.add(name);else likes.delete(name);save()}
+   l.append(box,name);menu.append(l)
+  }
+  refresh()
+  note.maxLength=300;note.placeholder='Prywatna notatka';note.setAttribute('aria-label',note.placeholder);note.value=saved[id].note||''
+  note.oninput=save
+  d.append(make('p','Co Ci się podoba?'),menu,note)
+  return d
  }
  function showCollection(shared){
-  collection.replaceChildren(action('Zamknij',()=>collection.close()),make('h2',shared?'Udostępnione inspiracje':'Moje inspiracje'));
+  const top=make('div',null,'fav-top'),folio=make('div',null,'fav-grid'),bottom=make('div',null,'fav-bottom')
+  const close=action('×',()=>collection.close()),title=make('h2'),counter=make('span',null,'fav-count')
+  close.setAttribute('aria-label','Zamknij')
+  title.append(shared?'Udostępnione ':'Moje ',make('i','inspiracje'))
+  collection.replaceChildren(top,folio,bottom)
   const ids=shared||Object.keys(saved);
+  top.append(title,make('span',String(ids.length).padStart(2,'0')),close)
   const usable=ids.filter(find);
   const inquire=action('',()=>{const chosen=usable.filter(id=>selected.has(id));location.assign(ask(chosen.length?chosen:usable))});
   inquire.className='cta';
-  const syncInquiry=()=>inquire.textContent=usable.some(id=>selected.has(id))?'Zapytaj o wybrane':'Zapytaj o zapisane';
-  syncInquiry();if(!shared&&usable.length)collection.append(inquire);
-  if(!ids.length)collection.append(make('p','Zapisz zdjęcie sercem, aby wrócić do niego później.'));
+  const syncInquiry=()=>{
+   const n=usable.filter(id=>selected.has(id)).length
+   counter.textContent='Do zapytania: '+(n||usable.length)+' z '+usable.length
+   inquire.textContent=n?'Zapytaj o wybrane':'Zapytaj o zapisane'
+  }
+  syncInquiry();if(!shared&&usable.length)bottom.append(counter,inquire);
+  if(!ids.length)folio.append(make('p','Zapisz zdjęcie sercem, aby wrócić do niego później.'));
   for(const id of ids){
    const a=find(id),card=make('article');
    if(a){
-    const link=make('a',id.startsWith('p')?'Całość · '+a.project.title:a.alt+' #'+a.id);
+    const link=make('a');link.append(make('small',(id.startsWith('p')?'Realizacja':'Zdjęcie')+' / '+String(ids.indexOf(id)+1).padStart(2,'0')),make('span',id.startsWith('p')?a.project.title:a.alt));
     link.prepend(image(a,true));link.href=id.startsWith('p')?'/realizacje/'+a.project.slug:url(a);card.append(link);
     if(shared)card.append(heart(id,'Zapisz'));
     else{
@@ -100,13 +116,14 @@
     }
    }else card.append(make('p','Ta inspiracja jest niedostępna.'));
    if(!shared)card.append(action('Usuń',()=>{delete saved[id];selected.delete(id);persist();showCollection()}));
-   collection.append(card);
+   folio.append(card);
   }
   if(!shared&&ids.length){
    const extra=make('div',null,'v-collection-extra');
    if(usable.length)extra.append(action('Udostępnij bez notatek',()=>share('/galeria.html#kolekcja='+usable.join(','))));
-   extra.append(action('Wyczyść',()=>{if(confirm('Usunąć wszystkie zapisane inspiracje i notatki?')){saved={};selected.clear();persist();showCollection()}}));collection.append(extra);
+   extra.append(action('Wyczyść',()=>{if(confirm('Usunąć wszystkie zapisane inspiracje i notatki?')){saved={};selected.clear();persist();showCollection()}}));bottom.prepend(extra);
   }
+  bottom.hidden=!bottom.childElementCount;
   if(!collection.open)collection.showModal();
  }
  dlg.innerHTML='<div class="studio-lightbox-controls"><button data-prev aria-label="Poprzednie zdjęcie">←</button><button data-next aria-label="Następne zdjęcie">→</button><button data-close>Zamknij</button></div><div class="v-frame"><img alt=""></div><div role="status"></div><div class="v-caption" aria-live="polite"></div><div class="v-primary v-actions"></div><div class="v-photo-options"><div class="v-more-controls"><button data-zoom>Powiększ</button><button data-full>Pełny ekran</button></div><div class="v-strip"></div><div class="v-extra v-actions"></div><div class="v-like"></div><div class="v-more"></div></div>';

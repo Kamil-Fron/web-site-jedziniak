@@ -14,7 +14,7 @@
    if(on)delete all[id];
    else if(Object.keys(all).length>=30){feedback.textContent='Masz już 30 zapisanych inspiracji.';return}
    else all[id]={note:'',like:''};
-   try{localStorage.setItem(key,JSON.stringify(all));sync();feedback.textContent=on?'Usunięto z inspiracji.':'Zapisano. Znajdziesz ją w galerii w „Moich inspiracjach”.'}
+   try{localStorage.setItem(key,JSON.stringify(all));window.dispatchEvent(new Event('viki-saved'));sync();feedback.textContent=on?'Usunięto z inspiracji.':'Zapisano. Znajdziesz ją w galerii w „Moich inspiracjach”.'}
    catch{feedback.textContent='Nie udało się zapisać w tej przeglądarce.'}
   };
   sync();window.addEventListener('pageshow',sync);

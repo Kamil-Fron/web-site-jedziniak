@@ -349,7 +349,7 @@ function setupContact(form,btn){
     const a=rows.find(x=>whole?x.project?.position===0&&'p'+x.project.slug===key:'f'+x.id===key);
     if(!a){if(chosen.has(key))missing='Niektóre dołączone inspiracje nie są już dostępne. Nie zostaną wysłane.';continue;}
     const v=saved[key]||{};
-    choices.set(key,{key,id:a.id,category:a.category,whole,title:a.project?.title||a.alt||'Zdjęcie',on:chosen.has(key),local:localKeys.includes(key),like:typeof v.like==='string'?v.like.slice(0,50):'',note:typeof v.note==='string'?v.note.slice(0,300):''});
+    choices.set(key,{key,id:a.id,category:a.category,whole,title:a.project?.title||a.alt||'Zdjęcie',on:chosen.has(key),local:localKeys.includes(key),like:typeof v.like==='string'?v.like.slice(0,150):'',note:typeof v.note==='string'?v.note.slice(0,300):''});
    }
    syncCategory();render();
   }).catch(()=>{if(chosen.size){missing='Nie udało się sprawdzić dołączonych inspiracji. Odśwież stronę, jeśli chcesz je wysłać.';render();}}).finally(()=>{if(chosen.size)btn.disabled=false});

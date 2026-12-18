@@ -202,3 +202,9 @@ Lokalny Chrome z syntetycznym projektem, 320, 390, 844 poziomo i 1366 px, miniat
 ## Typografia okładki i przeglądarki
 
 Zmniejszono podpis fotografii i nagłówek pojedynczej realizacji, zacieśniono odstępy na okładce. Lokalny Chrome 320, 390, 844 poziomo i 1366 px, długa nazwa, miniatury, zoom i opcje galerii. Przy 1366 px nagłówek 55 px i podpis 33 px, przy 390 px odpowiednio 33 i 20 px. Bez zmian kadrowania i danych.
+
+## Moje inspiracje · Album inspiracji 01
+
+Menu pokazuje czerwone serce przy niepustej kolekcji. W albumie i przy zdjęciu można zaznaczyć kilka detali oraz dopisać wspólną notatkę do danej inspiracji. Poprzednie pojedyncze wybory pozostają czytelne. Lista trafia do istniejącego pola like (do 150 znaków) po zgodzie na przekazanie notatek. Bez migracji. Wycofanie przez poprzednie wdrożenie z uwzględnieniem dawnego limitu 50 znaków.
+
+Lokalny Chrome 320, 390 i 1366 px, 9 zaznaczeń, przeładowanie, usuwanie, kolor serca, formularz i odczyt dwóch detali w panelu. Bez testu fizycznego telefonu.
