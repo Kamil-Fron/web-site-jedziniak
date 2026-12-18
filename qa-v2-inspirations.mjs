@@ -91,8 +91,11 @@ try{
  for(const width of [320,390,1440]){
   await pub.setViewportSize({width,height:900})
   assert.ok(await pub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  const style=el=>{const s=getComputedStyle(el);return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing]}
-  assert.deepEqual(await ideas.locator('h2').evaluate(style),await pub.locator('#main h1').evaluate(style))
+  await pub.waitForFunction(w=>innerWidth===w,width)
+  const [workHeading,inspirationHeading]=await pub.locator('#main h1, .gallery-examples h2').evaluateAll(nodes=>nodes.map(el=>{
+   const s=getComputedStyle(el);return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing]
+  }))
+  assert.deepEqual(inspirationHeading,workHeading)
   assert.equal(await ideas.locator('h2 i').evaluate(el=>getComputedStyle(el).fontStyle),'italic')
  }
  await pub.goto('/galeria.html?kategoria=salon')
