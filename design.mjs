@@ -13,7 +13,7 @@ const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${link
 <button class="vm-menu" aria-label="Otwórz menu" aria-controls="vm-dialog" aria-expanded="false">${svg('M2 8h20M2 16h20')}</button></div></header>
 <dialog id="vm-dialog" aria-label="Menu główne"><button autofocus aria-label="Zamknij menu">${svg('M4 4l16 16M20 4 4 20')}</button>
 <nav>${links}<a href="#process">Jak pracujemy</a>${plan}</nav></dialog>`
-const albumScript='<script defer src="/js/inspirations.js?v=notes4"></script>'
+const albumScript='<script defer src="/js/inspirations.js?v=notes7"></script>'
 const css='<link rel="preload" href="/design/cg3.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design/type.css"><link rel="stylesheet" href="/design/hero.css?v=notes4"><link rel="stylesheet" href="/design/mobile.css">'
 const pic=(i)=>`<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

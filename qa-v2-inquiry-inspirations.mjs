@@ -46,6 +46,7 @@ try{
   await album.getByRole('button',{name:'Zapytaj o zapisane'}).click()
   await album.waitFor({state:'hidden'})
  }
+ const record=key=>page.evaluate(key=>JSON.parse(localStorage.getItem('viki.inspirations.1'))[key],key)
  const consent=form.locator('#share-notes')
  await message.fill('Mam już wybrane inspiracje i chcę zachować cały opis.')
  await page.evaluate(()=>window.documentMarker='still-here')
@@ -97,6 +98,7 @@ try{
  assert.equal(await edit.getByText('Aby usunąć samą notatkę',{exact:false}).count(),0);
  await edit.getByRole('textbox',{name:'Notatka do zapytania'}).fill('Niezapisany tekst')
  await edit.getByRole('button',{name:'Anuluj edycję'}).click()
+ assert.equal((await record(fixtures[0].key)).requestNote,'Nowa notatka z albumu')
  await pencil.click();
  assert.equal(await edit.getByRole('textbox',{name:'Notatka do zapytania'}).inputValue(),'Nowa notatka z albumu')
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
@@ -105,13 +107,25 @@ try{
  await selection.getByText('Notatka: Notatka poprawiona w formularzu',{exact:true}).waitFor()
  assert.equal(await pencil.getAttribute('aria-expanded'),'false')
  assert.deepEqual(await list(),['Kuchnia','Salon'])
- assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem('viki.inspirations.1'))[key].like,fixtures[0].key),'Układ')
+ assert.deepEqual(await record(fixtures[0].key),{
+  like:'Układ',note:fixtures[0].note,requestNote:'Notatka poprawiona w formularzu'
+ })
+ await selection.getByRole('button',{name:'Usuń: Kuchnia'}).click()
+ await open()
+ await album.getByText('Kuchnia',{exact:true}).waitFor()
+ assert.equal(await album.getByRole('textbox',{name:'Notatka do zapytania'}).inputValue(),'Notatka poprawiona w formularzu')
+ await pick()
+ await selection.getByText('Kuchnia',{exact:true}).waitFor()
  await page.evaluate(key=>{
   const data=JSON.parse(localStorage.getItem('viki.inspirations.1'));delete data[key];
   localStorage.setItem('viki.inspirations.1',JSON.stringify(data));
   dispatchEvent(new Event('viki-saved'));
  },fixtures[0].key)
- assert.deepEqual(await list(),['Kuchnia','Salon'])
+ assert.deepEqual(await list(),['Salon','Kuchnia'])
+ await selection.getByRole('button',{name:'Edytuj notatkę: Kuchnia'}).click()
+ await selection.getByRole('textbox',{name:'Notatka do zapytania'}).fill('Notatka poprawiona w formularzu')
+ await selection.getByRole('button',{name:'Zapisz notatkę',exact:true}).click()
+ assert.equal(await record(fixtures[0].key),undefined)
  await selection.getByRole('button',{name:'Usuń: Salon'}).click()
  assert.deepEqual(await list(),['Kuchnia'])
  await open();await album.getByText('Salon',{exact:true}).waitFor()
@@ -126,6 +140,7 @@ try{
  await selection.getByRole('textbox',{name:'Notatka do zapytania'}).fill('')
  await selection.getByRole('button',{name:'Zapisz notatkę',exact:true}).click()
  assert.equal(await selection.getByText('Notatka: Notatka do usunięcia',{exact:true}).count(),0)
+ assert.equal((await record(fixtures[1].key)).requestNote,'')
  await page.reload()
  await selection.getByText('Salon',{exact:true}).waitFor()
  assert.deepEqual(await list(),['Kuchnia','Salon'])
@@ -150,7 +165,7 @@ try{
  const old=(await (await api.get('/api/admin/inquiries-v2')).json()).find(x=>x.name==='QA stara wersja')
  assert.equal(old.inspirations[0].note,'');assert.equal(old.inspirations[0].like,'Układ')
  assert.deepEqual(errors,[])
- console.log('OK Inspiracje w zapytaniu · dopisywanie, filtrowanie, usuwanie tylko w formularzu, niezmienny tekst, zapis kopii, zgoda, odświeżenie i wysyłka')
+ console.log('OK Inspiracje w zapytaniu · dopisywanie, filtrowanie, usuwanie tylko w formularzu, niezmienny tekst, zapis w albumie i wiadomości, zgoda, odświeżenie i wysyłka')
 }finally{
  await browser?.close()
  server.kill()

@@ -8,6 +8,8 @@ TEST V2 · Edytor i odczyt publiczny korzystają z site_settings.config.hero, pu
 
 # Postęp i miejsce wznowienia
 
+- 18.12 · Zgodnie z decyzją właściciela zatwierdzenie notatki w zapytaniu (także zapis pustego pola) aktualizuje również tę notatkę w „Moich inspiracjach”, jeśli pozycja nadal jest zapisana w albumie. Anulowanie nie zmienia żadnej wersji, a zapis nie wskrzesza usuniętej inspiracji ani nie zmienia dawnych prywatnych notatek.
+
 - 18.12 · Edytor notatki w formularzu: zwarty układ, nazwa bez prefiksu „Realizacja:”, miniatura jako link do projektu (lub zdjęcia w galerii) w nowej karcie, ikony zapisu i anulowania z etykietami dla czytników ekranu. Nie wpływa na szkic w pierwotnej karcie.
 
 - 18.12 · Ołówek przy inspiracji w zapytaniu wyświetla miniaturę dołączonego zdjęcia albo okładki realizacji. Podgląd korzysta z istniejącej publicznej wersji zdjęcia i ładuje się dopiero po otwarciu edycji. Nie zmienia zapisu ani wysyłki formularza.

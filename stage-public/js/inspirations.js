@@ -19,7 +19,17 @@
   if(added.length)persistDraft();
   return added;
  }
- function editDraft(id,value){if(draft.has(id)){draft.set(id,copy(value));persistDraft()}}
+ function editDraft(id,value){
+  if(!draft.has(id))return;
+  const next=copy(value);
+  draft.set(id,next);
+  read();
+  if(saved[id]&&saved[id].requestNote!==next.requestNote){
+   saved[id]={...saved[id],requestNote:next.requestNote};
+   persist();
+  }
+  persistDraft();
+ }
  function detach(id){if(draft.delete(id))persistDraft()}
  function clearDraft(){draft.clear();persistDraft()}
  const availableIds=()=>Object.keys(saved).filter(id=>!draft.has(id));
