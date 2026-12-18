@@ -272,7 +272,7 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await client.waitForFunction(()=>document.querySelector('.contact-feedback').textContent.includes('zapisane'))
  const endpoint='/api/admin/inquiries-v2'
  const [lead]=await get(endpoint)
- assert.equal(lead.inspirations[0].note,'Jasny dekor')
+ assert.equal(lead.inspirations[0].note,'Jasny dekor');assert.equal(lead.inspirations[0].like,'Blat, Uchwyty')
  assert.equal(lead.files.length,1)
  assert.equal(lead.notify_status,'not_configured')
  const file=endpoint+'/'+lead.id+'/'+lead.files[0]
@@ -511,7 +511,7 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await client.locator('.contact-form button[type=submit]').click()
  await client.waitForFunction(()=>document.querySelector('.contact-feedback').textContent.includes('zapisane'))
  const [without]=await get(endpoint)
- assert.equal(without.inspirations[0].note,'')
+ assert.equal(without.inspirations[0].note,'Jasny dekor')
  assert.equal(without.inspirations[0].like,'')
  assert.deepEqual(clientErrors,[])
  console.log('OK sharing and no consent')

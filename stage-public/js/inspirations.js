@@ -2,7 +2,7 @@
  const key='viki.inspirations.1',saved={},selected=new Set();
  const draft=new Map(),draftKey='viki.inquiry.inspirations.1';
  const validId=id=>typeof id==='string'&&/^(?:f\d{1,15}|p[a-z0-9-]{1,100})$/.test(id);
- const copy=value=>({note:typeof value?.note==='string'?value.note.slice(0,300):'',like:typeof value?.like==='string'?value.like.slice(0,150):''});
+ const copy=value=>({like:typeof value?.like==='string'?value.like.slice(0,150):'',requestNote:typeof value?.requestNote==='string'?value.requestNote.slice(0,300):''});
  try{
   const entries=JSON.parse(sessionStorage.getItem(draftKey));
   if(Array.isArray(entries))for(const entry of entries.slice(0,30))if(Array.isArray(entry)&&validId(entry[0]))draft.set(entry[0],copy(entry[1]));
@@ -19,6 +19,7 @@
   if(added.length)persistDraft();
   return added;
  }
+ function editDraft(id,value){if(draft.has(id)){draft.set(id,copy(value));persistDraft()}}
  function detach(id){if(draft.delete(id))persistDraft()}
  function clearDraft(){draft.clear();persistDraft()}
  const availableIds=()=>Object.keys(saved).filter(id=>!draft.has(id));
@@ -40,7 +41,7 @@
    if(data&&typeof data==='object'&&!Array.isArray(data)){
     for(const [id,value] of Object.entries(data).slice(0,30)){
      if(!/^(?:f\d{1,12}|p[a-z0-9-]+)$/.test(id))continue;
-     saved[id]={note:typeof value?.note==='string'?value.note:'',like:typeof value?.like==='string'?value.like:''};
+     saved[id]={note:typeof value?.note==='string'?value.note:'',like:typeof value?.like==='string'?value.like:'',requestNote:typeof value?.requestNote==='string'?value.requestNote:''};
     }
    }
   }catch{}
@@ -82,23 +83,54 @@
   catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(link);alert('Skopiowano link.')}catch{prompt('Skopiuj link',link)}
  }
- function notes(id){
-  const d=make('div',null,'fav-notes'),menu=make('details'),summary=make('summary'),note=make('textarea')
-  const likes=new Set((saved[id].like||'').split(', ').filter(Boolean))
-  const refresh=()=>summary.textContent=likes.size?[...likes].join(', '):'Wybierz elementy'
-  const save=()=>{saved[id]={like:[...likes].join(', '),note:note.value};refresh();persist()}
-  menu.append(summary)
+ function preferencePicker(value,change){
+  const group=make('div',null,'inspiration-preferences');
+  const likes=new Set((value||'').split(', ').filter(Boolean));
   for(const name of ['Kolor frontów','Układ','Blat','Uchwyty','Oświetlenie','Przechowywanie','Sposób otwierania','Całość','Inne']){
-   const l=make('label'),box=make('input')
-   box.type='checkbox';box.checked=likes.has(name)
-   box.onchange=()=>{if(box.checked)likes.add(name);else likes.delete(name);save()}
-   l.append(box,name);menu.append(l)
+   const label=make('label'),check=make('input');
+   check.type='checkbox';check.checked=likes.has(name);
+   check.onchange=()=>{if(check.checked)likes.add(name);else likes.delete(name);change([...likes].join(', '))};
+   label.append(check,name);group.append(label);
   }
-  refresh()
-  note.maxLength=300;note.placeholder='Prywatna notatka';note.setAttribute('aria-label',note.placeholder);note.value=saved[id].note||''
-  note.oninput=save
-  d.append(make('p','Co Ci się podoba?'),menu,note)
-  return d
+  return group;
+ }
+ function floatingPreferences(menu,summary,options){
+  if(typeof options.showPopover!=='function')return;
+  options.popover='auto';options.classList.add('album-preferences-popover');
+  options.append(action('Zamknij listę detali',()=>{menu.open=false;summary.focus({preventScroll:true})}));
+  menu.addEventListener('toggle',()=>{
+   if(!menu.open){if(options.matches(':popover-open'))options.hidePopover();return}
+   if(options.matches(':popover-open'))return;
+   const box=summary.getBoundingClientRect(),width=Math.min(300,document.documentElement.clientWidth-24);
+   options.style.width=width+'px';
+   options.style.left=Math.max(12,Math.min(box.left,document.documentElement.clientWidth-width-12))+'px';
+   options.showPopover();
+   options.style.top=Math.max(8,Math.min(box.bottom+6,innerHeight-options.offsetHeight-12))+'px';
+  });
+  options.addEventListener('toggle',e=>{if(e.newState==='closed')menu.open=false});
+ }
+ function notes(id,floating=false){
+  const d=make('div',null,'fav-notes'),menu=make('details'),summary=make('summary'),note=make('textarea');
+  let like=saved[id].like||'';
+  const refresh=()=>summary.textContent=like||'Wybierz elementy';
+  const save=()=>{saved[id]={...saved[id],like,requestNote:note.value};refresh();persist()};
+  const options=preferencePicker(like,value=>{like=value;save()});
+  options.setAttribute('role','group');options.setAttribute('aria-label','Co Ci się podoba?');
+  menu.append(summary,options);
+  if(floating)floatingPreferences(menu,summary,options);
+  refresh();
+  note.maxLength=300;note.placeholder='Notatka do zapytania';note.setAttribute('aria-label',note.placeholder);note.value=saved[id].requestNote||'';
+  const hint=make('p','Jeśli dołączysz inspirację, ta notatka trafi do zapytania.');
+  d.append(make('p','Co Ci się podoba?'),menu,note,hint);
+  const legacy=saved[id].note;
+  if(legacy&&!note.value){
+   const use=action('Użyj wcześniejszej prywatnej notatki',()=>{
+    note.value=legacy.slice(0,300);save();use.remove();note.focus();
+   });
+   d.append(use);
+  }
+  note.oninput=save;
+  return d;
  }
  let pressedOutside=false
  function outside(e){
@@ -160,7 +192,7 @@
     else{
      const check=make('input'),l=make('label',' Dołącz do zapytania');
      check.type='checkbox';check.checked=selected.has(id);check.onchange=()=>{check.checked?selected.add(id):selected.delete(id);syncInquiry()};
-     l.prepend(check);card.append(notes(id),l);
+     l.prepend(check);card.append(notes(id,true),l);
     }
    }else card.append(make('p','Ta inspiracja jest niedostępna.'));
    if(!shared)card.append(action('Usuń',()=>{delete saved[id];selected.delete(id);persist();render(null)}));
@@ -189,6 +221,7 @@
    if(collection.open&&request===token)render(view,true);
   });
  }
+ collection.addEventListener('scroll',e=>{if(typeof HTMLElement.prototype.showPopover==='function'&&e.target.classList?.contains('fav-grid'))collection.querySelector('[popover]:popover-open')?.hidePopover()},true);
  collection.onclose=()=>{request++;from?.focus({preventScroll:true});from=null};
  read();
  for(const event of ['pageshow','storage'])window.addEventListener(event,()=>{
@@ -205,5 +238,5 @@
    });
   }
  }
- window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,detach,clearDraft,availableIds};
+ window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,editDraft,detach,clearDraft,availableIds,preferencePicker};
 })();

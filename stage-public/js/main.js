@@ -281,7 +281,7 @@ function setupContact(form,btn){
  const consent=document.createElement('input'),consentLabel=document.createElement('label');
  consent.type='checkbox';consent.id='share-notes';
  consentLabel.className='inquiry-choice';
- consentLabel.append(consent,' Wyślij też moje prywatne notatki i preferencje');
+ consentLabel.append(consent,' Przekaż pracowni wybrane detale inspiracji');
  const requested=params.get('zabudowa')==='sypialnia'?'szafa':params.get('zabudowa');
  const categories=new Set([...category.options].map(o=>o.value));
  let fixedCategory=categories.has(requested)?requested:'', categoryTouched=false, missing='', rows=null, pending=false;
@@ -321,10 +321,32 @@ function setupContact(form,btn){
      album.detach(c.key);
      const next=box.querySelector('button')||form.elements.message;next.focus({preventScroll:true});
     };
-    row.append(text('span',nameFor(c)),b);list.append(row);
+    const head=text('div','');head.className='inquiry-inspiration-head';
+    head.append(text('span',nameFor(c)),b);
+    const editor=document.createElement('details');editor.className='inquiry-inspiration-editor';editor.dataset.inspiration=c.key;
+    const label=text('summary',c.like?'Edytuj inspirację · '+c.like:'Edytuj inspirację');
+    label.setAttribute('aria-label','Edytuj inspirację: '+nameFor(c));
+    let like=c.like||'';
+    const options=album.preferencePicker(like,value=>{like=value});
+    options.setAttribute('role','group');options.setAttribute('aria-label','Detale inspiracji: '+nameFor(c));
+    const noteLabel=text('label','Notatka do zapytania');
+    const note=document.createElement('textarea');note.rows=2;note.maxLength=300;note.value=c.requestNote||'';
+    noteLabel.append(note);
+    const save=text('button','Zapisz zmiany');save.type='button';
+    const clear=text('button','Usuń notatkę');clear.type='button';clear.hidden=!note.value;
+    note.oninput=()=>{clear.hidden=!note.value};
+    save.onclick=()=>{
+     album.editDraft(c.key,{like,requestNote:note.value.trim()});
+     box.querySelector('[data-inspiration="'+c.key+'"] summary')?.focus({preventScroll:true});
+    };
+    clear.onclick=()=>{note.value='';save.onclick()};
+    editor.append(label,options,noteLabel,text('p','Treść tej notatki zostanie przesłana razem z zapytaniem.'),save,clear);
+    row.append(head);
+    if(c.requestNote)row.append(text('p','Notatka: '+c.requestNote));
+    row.append(editor);list.append(row);
    }
    box.append(list);
-   if(picked.some(x=>x.like||x.note))box.append(consentLabel);
+   if(picked.some(x=>x.like))box.append(consentLabel);
    else consent.checked=false;
   }else if(rows||!draft.size)consent.checked=false;
   if(rows&&[...draft.keys()].some(key=>!item(key))){
@@ -380,6 +402,6 @@ function setupContact(form,btn){
   const picked=active();
   payload.set('requestId',requestId);
   payload.set('kind',picked.length||photos.files.length||['category','town','dimensions','requested'].some(k=>String(payload.get(k)||'').trim())?'project':'general');
-  if(picked.length)payload.set('inspirations',JSON.stringify(picked.map(({id,whole,like,note})=>({id,whole,like:consent.checked?like:'',note:consent.checked?note:''}))));
+  if(picked.length)payload.set('inspirations',JSON.stringify(picked.map(({id,whole,like,requestNote})=>({id,whole,like:consent.checked?like:'',requestNote:requestNote||''}))));
  };
 }

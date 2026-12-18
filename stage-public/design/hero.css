@@ -202,3 +202,6 @@ body:has(.v-collection[open]){overflow:hidden}
   line-height:1.04;letter-spacing:-.04em
  }
 }
+
+.album-preferences-popover{position:fixed;inset:auto;margin:0;padding:10px 14px;max-height:min(350px,60dvh);overflow:auto;overscroll-behavior:contain;background:#fffdf6;color:#19372d;border:1px solid #939d91;box-shadow:0 12px 30px #13281e38}
+.studio .v-collection .album-preferences-popover button{border-top:1px solid #c5cfc4;width:100%;margin-top:5px;text-align:left}

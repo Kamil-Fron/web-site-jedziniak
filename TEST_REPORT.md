@@ -145,3 +145,7 @@ Nagłówki galerii i inspiracji porównane w Chrome (320, 390 i 1440 px): identy
 ## TEST V2 · Dopisywanie inspiracji do szkicu zapytania
 
 `node qa-v2-inquiry-inspirations.mjs`: Chrome, syntetyczna baza. Kolejne pozycje dopisują się bez przeładowania formularza i bez zastępowania poprzednich. Sprawdzono filtrowanie albumu, usuwanie z albumu niezależnie od formularza, odpięcie i ponowne dołączenie, zachowanie kopii mimo usunięcia zapisu w albumie, odświeżenie, zgodę na notatki oraz czyszczenie listy po potwierdzonym przyjęciu.
+
+## TEST V2 · Edycja detali i notatek w zapytaniu
+
+W izolowanym Chrome sprawdzono zmianę detali pojedynczej inspiracji, zachowanie innych pozycji i albumu, listę przypisaną do zdjęcia bez zmiany wysokości okna edycję i czyszczenie nowej notatki, jej automatyczne dołączenie przy wysłaniu oraz zachowanie odrębnej zgody na przekazanie preferencji. Symulacja starego formularza z polem note potwierdziła usunięcie go po stronie serwera.

@@ -111,7 +111,7 @@ try{
  assert.equal(result.kind,'project');assert.equal(result.category,'kuchnia');assert.equal(result.phone,'000000000');assert.equal(result.email,'')
  assert.equal(result.town,'Testowo');assert.equal(result.dimensions,'360 × 240 × 270 cm');assert.equal(result.requested,'Wiosną');assert.equal(result.message,rich)
  assert.equal(result.files.length,3);assert.equal(result.inspirations.length,2)
- assert.equal(result.inspirations[0].note,'Prywatna notatka QA');assert.equal(result.inspirations[1].note,'Notatka drugiego zdjęcia QA')
+ assert.deepEqual(result.inspirations.map(x=>[x.note,x.like]),[['','Blat'],['','Układ']])
  assert.equal(result.notify_status,'not_configured')
  for(const id of result.files){
   const href=endpoint+'/'+result.id+'/'+id
