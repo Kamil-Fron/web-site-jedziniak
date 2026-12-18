@@ -960,11 +960,93 @@ function caseSnapshot(i){
   meeting:{install:m.install||null,reminderTime:m.reminderTime||'',date:m.date||'',time:m.time||'',state:m.state||'',duration:m.duration||60,buffer:m.buffer||0,town:m.town||'',address:m.address||'',description:m.description||''},
   meta:{quote:a.quote||'',order:a.order||'',priority:a.priority||'',reason:a.reason||'',review:!!a.review,contact:''}};
 }
+// Osobny wybór dnia w karcie, bez zmiany daty głównego kalendarza.
+function caseDatePicker(input){
+ const box=el('div','','case-picker'),bar=el('div','','case-topline'),title=el('strong'),grid=el('div','','case-days');
+ const prev=button('‹','secondary'),next=button('›','secondary');
+ prev.setAttribute('aria-label','Poprzedni miesiąc');next.setAttribute('aria-label','Następny miesiąc');
+ bar.append(prev,title,next);box.append(bar,grid);
+ const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(new Date());
+ let first;
+ function reset(){first=new Date((input.value||local).slice(0,7)+'-01T00:00:00Z');draw()}
+ function draw(){
+  title.textContent=first.toLocaleDateString('pl-PL',{month:'long',year:'numeric',timeZone:'UTC'});
+  grid.replaceChildren();
+  for(const name of ['Pn','Wt','Śr','Cz','Pt','So','Nd'])grid.append(el('small',name));
+  const d=new Date(first);
+  while(d.getUTCMonth()===first.getUTCMonth()){
+   const key=d.toISOString().slice(0,10),b=button(String(d.getUTCDate()),'secondary');
+   if(d.getUTCDate()===1)b.style.gridColumn=String(1+(d.getUTCDay()+6)%7);
+   b.setAttribute('aria-pressed',String(key===input.value));
+   b.setAttribute('aria-label',d.toLocaleDateString('pl-PL',{timeZone:'UTC',dateStyle:'full'}));
+   if(key===local)b.setAttribute('aria-current','date');
+   b.onclick=()=>{input.value=key;input.dispatchEvent(new Event('input',{bubbles:true}));grid.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
+   grid.append(b);d.setUTCDate(d.getUTCDate()+1);
+  }
+  prev.disabled=first.getUTCFullYear()<=1;next.disabled=first.getUTCFullYear()>=9999;
+ }
+ prev.onclick=()=>{first.setUTCMonth(first.getUTCMonth()-1);draw()};
+ next.onclick=()=>{first.setUTCMonth(first.getUTCMonth()+1);draw()};
+ input.addEventListener('input',reset);reset();return box;
+}
+function caseConflicts(form,id,install,warning){
+ const a=form.elements;
+ let tasks=null,failed=false,conflict=false;
+ const stamp=(date,time)=>Date.parse(date+'T'+time+'Z')/60000;
+ function update(){
+  const date=install?a.installDay.value:a.day.value,time=install?a.installTime.value:a.time.value;
+  const length=Number(install?a.installMinutes.value:a.duration.value);
+  conflict=false;warning.textContent='';
+  if(!date||!time||(install?a.installState:a.state).value)return;
+  if(!tasks){warning.textContent=failed?'Nie udało się sprawdzić kolizji. Zweryfikuj termin w kalendarzu.':'Sprawdzam dostępność terminu…';return}
+  const start=stamp(date,time),from=start-(install?0:Number(a.buffer.value)),to=start+length;
+  const hits=[];
+  function check(t,kind,day,hour,duration,buffer,state){
+   if(!day||!hour||state||(t.id===id&&install===kind))return;
+   const at=stamp(day,hour);
+   if(at-(buffer||0)<to&&from<at+duration)hits.push((kind?'Montaż':'Pomiar')+' · '+(t.name||'Bez imienia')+' · '+day+' '+hour);
+  }
+  for(const t of tasks){
+   check(t,false,t.day,t.time,t.duration||60,t.buffer,t.state);
+   check(t,true,t.installDay,t.installTime,t.installMinutes||240,0,t.installState);
+  }
+  conflict=!!hits.length;
+  if(conflict)warning.textContent='Terminy się pokrywają. '+hits.join(' / ');
+ }
+ form.addEventListener('input',update);form.addEventListener('change',update);
+ api('/api/admin/studio').then(data=>{if(!Array.isArray(data.tasks))throw Error();tasks=data.tasks;update()}).catch(()=>{failed=true;update()});
+ update();
+ return ()=>{
+  update();
+  if(!warning.textContent)return true;
+  if(!tasks&&!failed)return false;
+  return confirm(warning.textContent+' Zapisać mimo to?');
+ };
+}
+
 async function customerCard(task,day='',proposal='',eventKind=-1){
  const dialog=el('dialog','','case-drawer'),head=el('div','','case-head'),close=button('Zamknij ×','secondary'),body=el('div','','case-body');
  dialog.setAttribute('aria-label','Karta klienta');dialog.dataset.lead=task.id;
  head.append(el('span','Karta klienta'),close);dialog.append(head,body);document.body.append(dialog);
  let dirty=false,changed=false,saving=false;
+ let position=0,originIndex=-1,returnAction=null;
+ const navKey=crypto.randomUUID();
+ function enterPage(){
+  if(window.history.state?.caseView!==navKey)window.history.pushState({caseView:navKey},'');
+ }
+ function exitPage(){
+  returnAction=null;
+  if(window.history.state?.caseView===navKey)window.history.back();
+ }
+ function browserBack(){
+  if(!dialog.open||!returnAction||window.history.state?.caseView===navKey)return;
+  returnAction();
+  if(returnAction)enterPage();
+ }
+ function protect(e){if(dirty||saving){e.preventDefault();e.returnValue=''}}
+ window.addEventListener('beforeunload',protect);
+ window.addEventListener('popstate',browserBack);
+
  function leave(){
   if(!saving&&(!dirty||confirm('Zamknąć kartę bez zapisania zmian?')))dialog.close();
  }
@@ -981,8 +1063,11 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   backdrop=false;
   if(dismiss)leave();
  };
- dialog.oncancel=e=>{e.preventDefault();leave()};
+ dialog.oncancel=e=>{e.preventDefault();if(returnAction)returnAction();else leave()};
  dialog.onclose=async()=>{
+  window.removeEventListener('beforeunload',protect);
+  window.removeEventListener('popstate',browserBack);
+  exitPage();
   dialog.remove();
   if(!changed||q('#pulpit').hidden)return;
   const search=q('.command-tools input'),stage=q('.command-tools select');
@@ -1018,22 +1103,144 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   const statuses=workStatuses(),status=item.status||statuses[0],n=statuses.indexOf(status),m=item.meeting;
   const shortcuts=el('div','','actions');
   const f=leadForm(item,shortcuts,result=>{
-   saving=false;changed=true;dirty=false;day='';proposal='';eventKind=-1;
+   saving=false;changed=true;dirty=false;day='';proposal='';eventKind=-1;exitPage();
    if(f.querySelector('[data-archive]').checked){dialog.close();return}
    load({...caseSnapshot(item),revision:result.revision},'Zapisano zmiany.');
   });
   const a=f.elements,save=f.querySelector('[data-save-work]'),msg=save.nextElementSibling;
   f.addEventListener('submit',()=>{saving=true;queueMicrotask(()=>{if(!save.disabled)saving=false})});
   const watch=new MutationObserver(()=>{saving=save.disabled;f.inert=saving});watch.observe(save,{attributes:true,attributeFilter:['disabled']});
-  f.oninput=f.onchange=()=>{dirty=true};
-  const title=el('h2',item.name||'Bez imienia'),sub=el('p',[cats[item.category]||item.category,item.town].filter(Boolean).join(' · '));
-  const steps=el('ol','','case-steps'),phase=[0,0,0,1,2,2,3,4,4][n];
-  for(const [i,t] of ['Kontakt','Pomiar','Wycena','Montaż','Koniec'].entries()){
-   const li=el('li',t);if(phase===i)li.setAttribute('aria-current','step');steps.append(li);
+  f.oninput=f.onchange=()=>{if(f.isConnected)dirty=true};
+  const ins=m.install||{};
+  const home=el('section','','case-home'),page=el('section','','case-page'),stash=el('div'),footer=el('div','','case-footer');
+  const current=a.status,preview=f.querySelector('.case-preview'),archive=f.querySelector('[data-archive]');
+  const fields={};
+  for(const field of Array.from(a))if(field.name)fields[field.name]=field;
+  const meeting=fields.day.closest('details'),installation=fields.installDay.closest('details');
+  const reply=f.querySelector('[aria-label="Treść odpowiedzi"]')?.closest('details');
+  const attach=f.querySelector(':scope > button[type=button]');
+  const review=fields.review?.closest('label'),thanks=review?.previousElementSibling;
+
+  const details=[...f.querySelectorAll('details')].find(t=>t.querySelector('summary')?.textContent==='Dane z formularza i pytania pomocnicze');
+  const headName=el('h2',item.name||'Bez imienia'),sub=el('p',[cats[item.category]||item.category,item.town].filter(Boolean).join(' · '));
+  const top=el('div','','case-topline'),more=button('···','secondary');
+  more.setAttribute('aria-label','Więcej działań');more.setAttribute('aria-expanded','false');
+  const actions=el('div','','case-overflow');actions.hidden=true;
+  const back=button('← Wstecz','secondary');back.hidden=true;
+  const caption=el('span','Karta klienta');
+  head.replaceChildren(back,caption,close);
+  top.append(headName,more);
+  current.className='case-badge';
+  current.setAttribute('aria-label','Status sprawy');
+  const statusArea=el('div','','case-status');
+  statusArea.append(current);
+  home.append(top,actions,sub,statusArea);
+  stash.hidden=true;page.hidden=true;footer.hidden=true;
+  stash.append(...f.children);
+  footer.append(preview,msg,save);
+  f.append(home,page,footer,stash);
+  body.replaceChildren(f);
+  f.classList.add('context-form');
+  let guard=()=>true;
+  function discard(){
+   if(saving||dirty&&!confirm('Wrócić bez zapisania zmian?'))return false;
+   dirty=false;return true;
   }
-  const quick=el('div','','case-links'),next=el('div','','case-next'),history=el('section','','case-log');
-  const badge=button(status+' ▾','secondary case-badge');
-  body.replaceChildren(title,sub,badge,steps);
+  function returnHome(){
+   if(!discard())return;
+   exitPage();
+   day='';eventKind=-1;proposal='';
+   draw(item,undo,notice);
+  }
+  back.onclick=returnHome;
+  returnAction=null;
+  function action(parent,text,fn,cls='secondary'){
+   const b=button(text,cls);b.onclick=fn;parent.append(b);return b;
+  }
+  function row(label,value,fn){
+   const b=action(home,'',fn,'case-option');
+   b.append(el('strong',label),el('span',value),el('b','›'));
+  }
+  function field(name){return fields[name].closest('label')||fields[name]}
+  function labelled(label,node){const box=el('label',label);box.append(node);return box}
+  function show(label,parts,saveText,focus){
+   position=dialog.scrollTop;
+   originIndex=[...home.querySelectorAll('button,a,select')].indexOf(document.activeElement);
+   home.hidden=true;page.hidden=false;footer.hidden=!saveText;back.hidden=false;
+   caption.textContent=item.name||'Sprawa';actions.hidden=true;
+   const h=el('h2',label);h.tabIndex=-1;
+   page.replaceChildren(h,...parts.filter(Boolean));
+   save.textContent=saveText||'Zapisz';
+   returnAction=returnHome;
+   enterPage();
+   dialog.scrollTop=0;(focus||h).focus({preventScroll:true});
+  }
+  function propose(s){
+   current.value=s;current.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  function applyStatus(){
+   if(current.value===status)return;
+   footer.hidden=false;statusArea.append(footer);save.textContent='Zapisz status';
+   const cancel=action(footer,'Anuluj',returnHome);
+   cancel.className='secondary inline-cancel';
+   home.querySelectorAll('a,button').forEach(t=>{if(!footer.contains(t))t.inert=true});
+  }
+  current.onchange=()=>{
+   if(!page.hidden)return;
+   if(current.value===status){dirty=false;draw(item,undo,notice);return}
+   if(footer.hidden)applyStatus();
+  };
+  f.addEventListener('submit',e=>{
+   if(footer.hidden||!guard()){e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  function openNote(){
+   show('Prywatna notatka',[field('notes'),attach],'Zapisz notatkę',fields.notes);
+   if(attach)attach.addEventListener('click',()=>{dirty=true});
+  }
+  function openCall(){show('Zapisz rozmowę',[field('contact')],'Zapisz rozmowę',fields.contact)}
+  function openReminder(){
+   const clear=button('Oznacz kontakt jako wykonany','secondary');
+   clear.onclick=()=>{fields.reminder.value='';fields.reminderTime.value='';fields.reminder.dispatchEvent(new Event('input',{bubbles:true}));clear.textContent='Po zapisie przypomnienie zniknie'};
+   show('Przypomnienie',[field('reminder'),field('reminderTime'),item.reminder&&clear],'Zapisz przypomnienie');
+  }
+  function openVisit(install=false){
+   const date=install?fields.installDay:fields.day,time=install?fields.installTime:fields.time;
+   const group=install?installation:meeting;
+   const warning=el('p','','case-warning');warning.setAttribute('role','alert');
+   const pair=el('div','','case-pair');pair.append(field(date.name),field(time.name));
+   const state=install?fields.installState:fields.state;
+   const other=[...group.children].filter(t=>t.tagName!=='SUMMARY');
+   const statusField=labelled(install?'Stan montażu':'Stan pomiaru',state);
+   if(install&&!fields.installAddress.value&&m.address&&!ins.date)fields.installAddress.placeholder='Adres pomiaru: '+m.address;
+   const useAddress=button('Użyj adresu pomiaru','secondary');
+   useAddress.onclick=()=>{fields.installAddress.value=m.address;dirty=true};
+   show(install?'Montaż':'Pomiar',[caseDatePicker(date),pair,warning,statusField,...other.filter(t=>t!==state),install&&m.address&&!ins.address&&useAddress],install?'Zapisz montaż':'Zapisz pomiar',day?time:null);
+   guard=caseConflicts(f,item.id,install,warning);
+   if(day&&(!date.value||date.value===day||confirm('Zmienić termin z '+date.value+' na '+day+'?'))){
+    date.value=day;state.value='';date.dispatchEvent(new Event('input',{bubbles:true}));dirty=false;
+   }
+  }
+  function openMessage(){
+   const text=reply.querySelector('textarea'),select=reply.querySelector('select'),launch=reply.querySelector('button');
+   text.rows=8;
+   const copy=button('Kopiuj treść','secondary'),feedback=el('p');feedback.setAttribute('role','status');
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(text.value);feedback.textContent='Skopiowano treść.'}catch{text.select();feedback.textContent='Skopiuj zaznaczoną treść.'}};
+   show('Przygotuj wiadomość',[el('p',launch?item.email:'Brak adresu e-mail. Możesz skopiować gotową wiadomość.'),labelled('Szablon',select),labelled('Treść wiadomości',text),copy,launch,feedback],null);
+   const initial=text.value;f.oninput=f.onchange=()=>{dirty=text.value!==initial};
+  }
+  function openQuote(){
+   const decision=el('select');decision.setAttribute('aria-label','Decyzja klienta');
+   decision.add(new Option('Bez zmiany etapu',status));
+   for(const i of [4,5,6,8])if(i!==n&&i>=n)decision.add(new Option(({4:'Przygotowuję wycenę',5:'Potwierdzam wysłanie wyceny',6:'Klient zaakceptował ofertę',8:'Rezygnacja'})[i],statuses[i]));
+   decision.onchange=()=>propose(decision.value);
+   show('Wycena i zamówienie',[field('quote'),field('order'),labelled('Decyzja klienta',decision),field('reason')],'Zapisz wycenę');
+
+  }
+  function finish(){
+   show('Zakończ montaż',[el('p','Po zapisaniu sprawa przejdzie do zakończonych.'),field('notes')],'Potwierdź zakończenie');
+   if(ins.date&&!ins.state)fields.installState.value='Wykonany';
+   propose(statuses[7]);
+  }
   if(notice){
    const line=el('div','','case-notice');line.setAttribute('role','status');line.append(el('span',notice));
    if(undo&&undo.revision===item.revision){
@@ -1045,65 +1252,39 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
      catch(e){line.firstChild.textContent=e.message;back.disabled=false;f.inert=false}finally{saving=false}
     };line.append(back);
    }
-   body.append(line);
+   home.append(line);
   }
-  const tools=el('details','','case-tools'),notes=a.notes.closest('label'),rem=a.reminder.closest('label'),contact=a.contact.closest('label'),meeting=a.day.closest('details'),business=a.quote.closest('details');
-  const statusLabel=el('label','Status sprawy');statusLabel.append(a.status);
-  const oldHistory=[...f.querySelectorAll('details')].find(t=>t.querySelector('summary')?.textContent==='Historia statusów');
-  oldHistory?.remove();
-  for(const p of business.querySelectorAll('p'))p.remove();
-  tools.append(el('summary','Więcej danych i działań'));
-  const preview=f.querySelector('.case-preview');
-  for(const child of [...f.children])if(![notes,rem,meeting,preview,save,msg].includes(child))tools.append(child);
-  const editor=el('section','','case-editor'),installation=tools.querySelector('[name=installDay]').closest('details');
-  const reminderGroup=el('div');reminderGroup.append(rem,tools.querySelector('[name=reminderTime]').closest('label'));
-  const complete=button('Oznacz kontakt jako wykonany','secondary');
-  complete.onclick=()=>{a.reminder.value='';a.reminderTime.value='';a.reminder.dispatchEvent(new Event('input',{bubbles:true}));complete.textContent='Przypomnienie zniknie po zapisaniu'};
-  if(item.reminder)reminderGroup.append(complete);
-  editor.append(statusLabel,contact,notes,reminderGroup,meeting,installation);
-  for(const field of editor.children)field.hidden=true;
-  f.replaceChildren(next,quick,editor,preview,save,msg,tools);
-  save.textContent='Zapisz zmiany';save.hidden=true;
-  function edit(field,target){
-   field.hidden=false;save.hidden=false;
-   if(field===meeting||field===installation)field.open=true;
-   if(field===tools)tools.open=true;
-   target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});
-  }
-  tools.ontoggle=()=>{if(tools.open){save.hidden=false;tools.after(preview,save,msg)}else tools.before(preview,save,msg)};
-  badge.onclick=()=>edit(statusLabel,a.status);
-  function action(label,fn,parent=quick){
-   const b=button(label,'secondary');b.onclick=fn;parent.append(b);return b;
-  }
-  const call=()=>edit(contact,a.contact),visit=()=>edit(meeting,a.day);
-  action('Rozmowa',call);action('Notatka',()=>edit(notes,a.notes));action('Przypomnij',()=>edit(reminderGroup,a.reminder));
-  function propose(s){
-   a.status.value=s;a.status.dispatchEvent(new Event('change',{bubbles:true}));edit(statusLabel,a.status);
-  }
-  const advance=(text,s)=>()=>{if(confirm(text+' Zmiana nastąpi po zapisaniu karty.')){if(s===7&&m.install&&!m.install.state)a.installState.value='Wykonany';propose(statuses[s])}};
+  const quick=el('div','','case-links'),next=el('div','','case-next'),history=el('section','','case-log');
+  if(item.phone){const tel=el('a','Zadzwoń','secondary');tel.href='tel:'+item.phone.replace(/[^+0-9]/g,'');quick.append(tel)}
+  if(reply)action(quick,'Napisz',openMessage);
+  action(quick,'Notatka',openNote);
+  if(n>1)action(quick,'Rozmowa',openCall);
+  home.append(quick);
+  const stamp=t=>t?.date?[t.date,t.time,t.state].filter(Boolean).join(' · '):'Brak terminu';
+  const ask=()=>show('Podziękowanie i opinia',[thanks,review],'Zapisz');
   const candidates=[
-   ['Pierwszy kontakt','Zapisz rozmowę',call],
-   [item.reminder?'Kontakt · '+item.reminder:'Skontaktuj się','Zapisz rozmowę',call],
-   ['Ustal termin pomiaru','Umów pomiar',visit],
-   m.date&&!m.state?['Pomiar · '+m.date+' '+m.time,'Pomiar wykonany',()=>{a.state.value='Wykonany';a.state.dispatchEvent(new Event('change',{bubbles:true}));edit(meeting,a.state)}]:['Ustal termin pomiaru','Umów pomiar',visit],
-   ['Przygotuj wycenę','Potwierdź wysłanie wyceny',advance('Czy wycena została wysłana?',5)],
-   ['Decyzja klienta','Potwierdź zamówienie',advance('Czy klient zaakceptował ofertę?',6)],
-   ['Realizacja zamówienia','Zakończ montaż',advance('Czy montaż został zakończony?',7)],
-   ['Montaż zakończony','Pokaż podziękowanie',()=>edit(tools,tools.firstChild)],
-   ['Sprawa zamknięta','Zmień status',badge.onclick]
+   ['Pierwszy kontakt','Zapisz rozmowę',openCall],
+   [item.reminder?'Kontakt · '+item.reminder:'Skontaktuj się','Zapisz rozmowę',openCall],
+   ['Ustal termin pomiaru','Umów pomiar',()=>openVisit()],
+   m.date&&!m.state?['Pomiar · '+stamp(m),'Pomiar wykonany',()=>{
+    show('Potwierdź wykonanie pomiaru',[el('p',stamp(m)),field('notes')],'Zapisz wykonanie');
+    fields.state.value='Wykonany';fields.state.dispatchEvent(new Event('change',{bubbles:true}));
+   }]:['Ustal termin pomiaru','Umów pomiar',()=>openVisit()],
+   ['Przygotuj wycenę','Wycena i wysyłka',()=>openQuote()],
+   ['Decyzja klienta','Zapisz decyzję',()=>openQuote()],
+   ins.date&&!ins.state?['Montaż · '+stamp(ins),'Zakończ montaż',finish]:['Zaplanuj montaż','Wybierz termin',()=>openVisit(true)],
+   ['Montaż zakończony','Pokaż podziękowanie',ask],
+   ['Sprawa zamknięta','Historia sprawy',()=>openHistory()]
   ];
   const [heading,label,fn]=candidates[n];
-  next.append(el('small','Następny krok'),el('h3',heading));action(label,fn,next);
-  if(n!==2&&n!==3&&n<7)action(m.date?'Pomiar':'Umów pomiar',visit);
-  if(n===6||m.install)action('Montaż',()=>edit(installation,a.installDay));
-  else action('Zaplanuj montaż',()=>edit(installation,a.installDay),tools);
-
-  if(m.install&&!m.install.state)next.append(el('p','Montaż · '+m.install.date+' '+m.install.time));
-  if(item.reminder&&n!==1)next.append(el('p','Przypomnienie · '+[item.reminder,m.reminderTime].filter(Boolean).join(' ')));
-  const links=el('div','','case-links');
-  if(item.phone){const tel=el('a',item.phone,'secondary');tel.href='tel:'+item.phone.replace(/[^+0-9]/g,'');links.append(tel)}
-  if(item.email)links.append(el('span',item.email));
-  if(shortcuts.children[1]){const reply=shortcuts.children[1];reply.addEventListener('click',()=>{tools.open=true},true);links.append(reply)}
+  next.append(el('small','Następny krok'),el('h3',heading));action(next,label,fn);
+  more.onclick=()=>{actions.hidden=!actions.hidden;more.setAttribute('aria-expanded',String(!actions.hidden))};
+  action(actions,'Archiwizuj sprawę',()=>{
+   show('Archiwizacja',[el('p','Sprawa zniknie z pulpitu. Znajdziesz ją w archiwum zapytań.')],'Potwierdź archiwizację');
+   archive.checked=true;
+  });
+  if(n===6&&(!ins.date||ins.state))action(actions,'Zakończ montaż',finish);
+  home.append(next);
   const info=el('section','','case-info');
   info.append(el('h3',item.notify_status==='manual'?'Temat rozmowy':'Zapytanie klienta'),el('p',item.message,'message'));
   const context=[item.dimensions,item.requested&&'Termin: '+item.requested,item.preference==='phone'?'Prosi o telefon':''].filter(Boolean);
@@ -1114,33 +1295,47 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
    info.append(link,el('p',[x.like,x.note].filter(Boolean).join(' · ')));
   }
   item.files.forEach((id,i)=>{const a=el('a','Pobierz zdjęcie '+(i+1));a.href='/api/admin/inquiries-v2/'+item.id+'/'+id;info.append(a)});
-  history.append(el('h3','Historia kontaktu'));
+
   const events=[{time:item.created_at,text:item.notify_status==='manual'?'Dodano sprawę':'Otrzymano zapytanie'},
    ...item.history.map(h=>({time:h.time,text:'Status · '+h.status})),
    ...(item.meta.calls||[]).map(c=>({time:c.at,text:'Rozmowa · '+c.text}))];
   for(const ev of events.sort((a,b)=>b.time-a.time)){
    const row=el('div');row.append(el('time',new Date(ev.time).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Warsaw'})),el('p',ev.text));history.append(row);
   }
-  body.append(links,f,info,history);
-  dialog.scrollTop=0;
-  if(proposal){propose(proposal);if(proposal===statuses[3])visit()}
-  if(eventKind>=0){
-   const dateField=[a.day,a.installDay,a.reminder][eventKind],timeField=[a.time,a.installTime,a.reminderTime][eventKind];
-   if(day&&day!==dateField.value){
-    if(!dateField.value||confirm('Ta sprawa ma już termin '+dateField.value+'. Przygotować zmianę na '+day+'?')){
-     dateField.value=day;
-     if(eventKind===0)a.state.value='';
-     if(eventKind===1)a.installState.value='';
-     dateField.dispatchEvent(new Event('input',{bubbles:true}));
-     dirty=false;
-    }
-   }
-   edit([meeting,installation,reminderGroup][eventKind],day?timeField:dateField);
+  function openHistory(){show('Historia kontaktu',[history],null)}
+  if(item.message){
+   const excerpt=el('section','','case-summary');
+   excerpt.append(el('h3',item.notify_status==='manual'?'Temat rozmowy':'Zapytanie klienta'),el('p',item.message.length>190?item.message.slice(0,187)+'…':item.message));
+   home.append(excerpt);
+  }
+  const shortDate=t=>t?.date?stamp(t):'Brak terminu';
+  row('Pomiar',shortDate(m),()=>openVisit());
+  row('Montaż',shortDate(ins),()=>openVisit(true));
+  row('Przypomnienie',item.reminder?[item.reminder,m.reminderTime].filter(Boolean).join(' · '):'Nie ustawiono',openReminder);
+  row('Wycena',item.meta.quote?item.meta.quote+' zł':'Nie wpisano',()=>openQuote());
+  row('Historia kontaktu','Wpisy: '+events.length,openHistory);
+  if(item.inspirations.length||item.files.length||(item.message||'').length>190){
+   row('Zapytanie i materiały','Zdjęcia: '+item.files.length+' · Inspiracje: '+item.inspirations.length,()=>show('Zapytanie i materiały',[info],null));
+  }
+  row('Dane klienta',item.town||item.source||'',()=>{
+   const detailsList=[item.phone,item.email,item.source,item.town].filter(Boolean).map(text=>el('p',text));
+   show('Dane klienta i sprawy',[...detailsList,labelled('Priorytet',fields.priority),...details.querySelectorAll('p'),info],'Zapisz priorytet');
+  });
+  if(item.notes)row('Prywatna notatka',item.notes.slice(0,42)+(item.notes.length>42?'…':''),openNote);
+  dialog.scrollTop=position;
+  const previous=[...home.querySelectorAll('button,a,select')][originIndex];
+  if(previous)previous.focus({preventScroll:true});
+  if(proposal){
+   if(proposal===statuses[3])openVisit();
+   propose(proposal);
+  }else if(eventKind===2)openReminder();
+  else if(eventKind>=0)openVisit(eventKind===1);
+  if(eventKind===2&&day&&(!item.reminder||item.reminder===day||confirm('Zmienić dzień kontaktu na '+day+'?'))){
+   fields.reminder.value=day;fields.reminder.dispatchEvent(new Event('input',{bubbles:true}));dirty=false;
   }
  }
  await load();
 }
-
 function leadForm(item,shortcuts,onSaved){
  function shortcut(text,panel,target){
   const jump=button(text,'secondary');
@@ -1226,10 +1421,12 @@ function leadForm(item,shortcuts,onSaved){
    try{if(onSaved)onSaved(result);else{await loadInbox();flash('Zapisano obsługę zapytania.')}}catch{flash('Sprawa zapisana. Nie udało się odświeżyć listy. Odśwież zapytania.',true)}
   }catch(err){msg.textContent=err.message+' Wpisane zmiany są nadal w tym formularzu.'}finally{save.disabled=false}
  };
- if(item.email&&/^[^\s<>?&#]+@[^\s<>?&#]+\.[^\s<>?&#]+$/.test(item.email)){
+ const hasEmail=item.email&&/^[^\s<>?&#]+@[^\s<>?&#]+\.[^\s<>?&#]+$/.test(item.email);
+ if(onSaved||hasEmail){
   const reply=el('details'),select=el('select'),body=el('textarea'),launch=button('Otwórz szkic w programie pocztowym','secondary');
   reply.append(el('summary','Przygotuj odpowiedź'));
   const templates={'Po montażu i opinia':'Dziękuję za współpracę przy montażu. Czy zechcą Państwo podzielić się opinią o wykonanych meblach?','Potwierdzenie':'Dziękuję za zapytanie. Zapoznam się z opisem i wrócę z odpowiedzią.','Wymiary':'Czy mogę prosić o przybliżone wymiary zabudowy?','Zdjęcia':'Czy mogę prosić o zdjęcia miejsca na zabudowę?','Pomiar':'Kiedy możemy umówić się na pomiar?','Termin':'Proponowany termin to … Czy będzie odpowiedni?','Po montażu':'Dziękuję za zaufanie i współpracę przy montażu.','Opinia':'Czy zechcą Państwo podzielić się opinią o wykonanych meblach?'};
+  if(onSaved&&m.date&&!m.state)templates['Potwierdzenie pomiaru']='Potwierdzam termin pomiaru '+m.date+' o godz. '+m.time+'.';
   for(const k of Object.keys(templates))select.add(new Option(k,k));
   select.setAttribute('aria-label','Szablon');body.setAttribute('aria-label','Treść odpowiedzi');
   select.value=item.status==='Zakończone'?'Po montażu i opinia':'Potwierdzenie';
@@ -1241,7 +1438,7 @@ function leadForm(item,shortcuts,onSaved){
   };select.onchange();
   launch.onclick=()=>location.href='mailto:'+encodeURIComponent(item.email)+'?body='+encodeURIComponent(body.value);
   shortcut('Napisz odpowiedź',reply,body);
-  reply.append(select,body,launch);f.append(reply);
+  reply.append(select,body);if(hasEmail)reply.append(launch);f.append(reply);
  }
  return f;
 }

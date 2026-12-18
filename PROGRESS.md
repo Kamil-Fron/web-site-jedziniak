@@ -276,3 +276,7 @@ Testy lokalne na syntetycznych danych w Chrome 320/390/1440, przełożenie i odw
 ## TEST V2 · Edycja detali i notatek do zapytania
 
 Każda pozycja w formularzu ma „Edytuj inspirację”. Zmiana dotyczy tylko tej pozycji w aktualnym zapytaniu i nie zmienia albumu. Preferencje można przekazać odrębnym, domyślnie odznaczonym wyborem. Nowa „Notatka do zapytania” kopiowana jest po dołączeniu i trafia do wysyłanego zapytania, chyba że klient ją zmieni lub usunie w formularzu. Starsza prywatna notatka nie jest przekazywana automatycznie; klient może jawnie skopiować ją do nowego pola. Starsze zapisane sprawy pozostają bez zmian. W albumie wybór detali otwiera osobną listę przy pozycji, bez rozszerzania okna w przeglądarkach obsługujących Popover.
+
+## Karta kontekstowa z pulpitu
+Status edytowany na miejscu, jedno zadanie na ekranie, Wstecz z ochroną zmian, treść do skopiowania i szkic w programie pocztowym, wycena i historia. Kalendarz w karcie ostrzega o nakładaniu zapisanych terminów (w tym bufor pomiaru), bez blokady współbieżnego rezerwowania innych spraw. Bez migracji. Cofnij dotyczy pól i statusu ostatniego zapisu, zachowuje historię rozmów i oznaczenie prośby o opinię.
+npm ci --ignore-scripts, node check-local.mjs oraz lokalny Chrome na danych demo 320/390/1366 px OK. Bez fizycznego telefonu i bez wysyłek. Po CI sprawdzić w TEST V2 bez zapisu.

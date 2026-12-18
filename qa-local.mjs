@@ -73,9 +73,10 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   const field=name=>drawer.locator('[name='+name+']');
   async function save(expected){
    const done=admin.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/inquiries-v2'));
-   await act('Zapisz zmiany');
+   await drawer.locator('[data-save-work]').click();
    assert.equal((await done).status(),200);
-   await drawer.locator('.case-badge').filter({hasText:expected}).waitFor();
+   await drawer.getByText('Zapisano zmiany.').waitFor();
+   assert.equal(await field('status').inputValue(),expected);
    const [item]=await (await api.get('/api/admin/inquiries-v2?lead='+id)).json();
    assert.equal(item.status,expected);
   }
@@ -94,14 +95,18 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   await drawer.waitFor({state:'detached'});
   await admin.setViewportSize(original);
   await admin.locator('.command-card').filter({hasText:'KartaQA'}).click();
-  await act('Przypomnij');await field('reminder').fill('2027-07-14');await save('Do kontaktu');
-  await act('Rozmowa');await field('contact').fill('Pomiar w sobotę');await save('W trakcie rozmowy');
+  await act('Napisz');
+  assert(await drawer.getByLabel('Treść odpowiedzi').isVisible());
+  assert.equal(await drawer.locator('details:visible').count(),0);
+  assert.equal(await drawer.evaluate(d=>d.scrollTop),0);
+  await act('← Wstecz');
+  await drawer.locator('.case-option').filter({hasText:'Przypomnienie'}).click();await field('reminder').fill('2027-07-14');await save('Do kontaktu');
+  await act('Zapisz rozmowę');await field('contact').fill('Pomiar w sobotę');await save('W trakcie rozmowy');
   await act('Umów pomiar');await field('day').fill('2027-07-17');await field('time').fill('10:30');await save('Umówiony pomiar');
-  await drawer.locator('.case-tools summary').first().click();
-  await act('Zaplanuj montaż');
+  await drawer.locator('.case-option').filter({hasText:'Montaż'}).click();
   await field('installDay').fill('2027-07-22');await field('installTime').fill('09:15');
   await save('Umówiony pomiar');
-  await act('Przypomnij');await field('reminderTime').fill('08:15');await save('Umówiony pomiar');
+  await drawer.locator('.case-option').filter({hasText:'Przypomnienie'}).click();await field('reminderTime').fill('08:15');await save('Umówiony pomiar');
   const studio=async()=> (await (await api.get('/api/admin/studio')).json()).tasks.find(x=>x.id===id);
   const booked=await studio();
   assert.equal(booked.day,'2027-07-17');
@@ -110,13 +115,15 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   assert.equal(booked.reminderTime,'08:15');
   await act('Notatka');await field('notes').fill('Blat');await save('Umówiony pomiar');
   await act('Pomiar wykonany');await save('Przygotowywana wycena');
-  for(const [action,status] of [['Potwierdź wysłanie wyceny','Wysłana wycena'],['Potwierdź zamówienie','W realizacji'],['Zakończ montaż','Zakończone']]){
-   admin.once('dialog',d=>d.accept());await act(action);await save(status);
+  for(const [action,status] of [['Wycena i wysyłka','Wysłana wycena'],['Zapisz decyzję','W realizacji']]){
+   await act(action);await drawer.getByLabel('Decyzja klienta').selectOption(status);await save(status);
   }
+  await act('Zakończ montaż');await save('Zakończone');
   admin.once('dialog',d=>d.accept());await act('Cofnij');
-  await drawer.locator('.case-badge').filter({hasText:'W realizacji'}).waitFor();
+  await drawer.getByText('Przywrócono poprzednie pola sprawy.').waitFor();
+  assert.equal(await field('status').inputValue(),'W realizacji');
   await act('Rozmowa');await field('contact').fill('Nowy wpis');await save('W realizacji');
-  await drawer.locator('.case-badge').click();await field('status').selectOption('Zamknięte');await save('Zamknięte');
+  await field('status').selectOption('Zamknięte');await save('Zamknięte');
   await admin.keyboard.press('Escape');
   await drawer.waitFor({state:'detached'});
   await admin.getByRole('button',{name:'Kalendarz',exact:true}).click();

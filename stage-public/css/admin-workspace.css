@@ -244,9 +244,6 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .case-body h3,.case-body p{margin:5px 0}
 .case-body h3{font-size:1.1rem}
 .case-drawer .case-badge{background:#dfecdf;border-radius:22px;border:none;padding:6px 14px;margin-top:6px}
-.case-steps{display:flex;list-style:none;padding:0;margin:16px 0;gap:4px}
-.case-steps li{flex:1;padding-top:5px;text-align:center;border-top:3px solid #dce1d8;font-size:.86rem}
-.case-steps [aria-current]{border-color:#194537;font-weight:700}
 .case-drawer .work-form{display:grid;grid-template-columns:minmax(0,1fr);margin:10px 0;border:none;padding:0;gap:10px}
 .case-drawer :is(input,textarea,select,button,details,label){min-width:0;max-width:100%;scroll-margin-top:94px}
 .case-drawer .case-links>*{flex:1;padding:10px 8px;text-align:center;white-space:normal}
@@ -254,10 +251,9 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .case-next h3{color:inherit;font:normal 1.45rem Georgia;margin:4px 0 14px}
 .case-next button.secondary{background:#fffefa;color:#193e34;width:100%}
 .case-next button:hover{background:#e2eee4}
-.case-drawer .case-tools,.case-info,.case-log{border-top:1px solid #d9e0d6;padding:12px 0}
+.case-info,.case-log{border-top:1px solid #d9e0d6;padding:12px 0}
 .case-info a{display:block;margin:10px 0}
-.case-editor label{display:grid;gap:4px;margin-bottom:8px}
-.case-drawer [hidden],.case-preview:empty,.case-drawer p:empty,.case-links:empty,.case-editor:not(:has(>:not([hidden]))){display:none}
+.case-drawer [hidden],.case-preview:empty,.case-drawer p:empty,.case-links:empty{display:none}
 .case-notice,.case-preview:not(:empty){background:#e4ece1;color:#193e34;padding:10px;border-radius:6px}
 .case-log div{position:relative;margin-left:6px;border-left:1px solid #cad6ce;padding:0 0 14px 20px}
 .case-log div:before{content:'';position:absolute;left:-5px;top:7px;background:#56806c;border-radius:50%;width:9px;height:9px}
@@ -266,7 +262,6 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 @media(max-width:600px){
  .case-body,.case-head{padding-inline:16px}
  .case-body h2{font-size:1.7rem}
- .case-steps li{font-size:.76rem}
  .case-drawer .case-links>*{font-size:.9rem;flex:1 1 85px}
  .case-drawer :is(input,textarea,select){font-size:16px}
 }
@@ -323,3 +318,46 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 #overview .cal-top .cal-heading{margin:0;padding:0}
 .cal-top button.secondary{flex:none;background:#fffefa;color:#193e34;padding:8px}
 @media(max-width:600px){#overview .cal-top .cal-heading{font-size:1.15rem}}
+
+.case-head>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case-head{flex-wrap:nowrap}
+.case-head button{flex:none}
+.case-drawer .context-form{margin:0;display:block}
+.case-topline,.case-status,.case-footer,.case-pair{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.case-drawer .case-status{flex-wrap:wrap;margin:12px 0}
+.case-drawer select.case-badge{width:auto;max-width:100%;margin:0;cursor:pointer;font:600 1rem system-ui;min-height:44px;padding-right:24px}
+.case-home .case-next{margin:14px 0}
+.case-home .case-links{margin:10px 0}
+.case-home .case-summary{margin:14px 0}
+.case-drawer .case-option{border:0;border-bottom:1px solid #dce1d8;border-radius:0;background:none;color:inherit;width:100%;padding:14px 0;display:flex;gap:10px;justify-content:space-between;align-items:center;white-space:normal;text-align:left}
+.case-option span{margin-left:auto;text-align:right;font-size:.9rem;color:#486155;font-weight:400}
+.case-option b{font-size:1.2rem}
+.case-drawer .case-option:hover{background:#edf3ec}
+.case-drawer .case-page{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.case-drawer .case-page h2{font-size:1.65rem;margin-bottom:6px}
+.case-drawer .case-page label:not(.check){display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.case-drawer .case-page :is(textarea,select,input:not([type=checkbox])){width:100%;max-width:100%;min-width:0;font-size:1rem}
+.case-pair{display:grid;grid-template-columns:1.25fr 1fr}
+.case-drawer .case-footer{position:sticky;bottom:0;background:#fffefa;border-top:1px solid #dce1d8;margin-top:12px;flex-wrap:wrap;z-index:1;padding:10px 0 max(12px,env(safe-area-inset-bottom))}
+.case-footer button{flex:1}
+.case-footer p{width:100%}
+.case-status .case-footer{flex-basis:100%;margin:0;padding:4px 0;border:0}
+.case-status .case-preview{display:none}
+.case-warning{background:#f9ecd4;color:#783c0e;padding:12px}
+.case-drawer .case-overflow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.case-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px}
+.case-picker .case-topline{margin-bottom:8px}
+.case-picker strong{text-transform:capitalize}
+.case-drawer .case-days button{padding:4px;min-height:40px;border-color:transparent;background:#f6f7f2}
+.case-drawer .case-days button[aria-current]{text-decoration:underline}
+.case-drawer .case-days button[aria-pressed=true]{background:#193e34;color:white}
+.case-drawer .case-days button:hover{border-color:#193e34}
+.case-drawer .case-page :is(input,textarea,select){scroll-margin-bottom:130px}
+@media(max-width:600px){
+ .case-drawer .case-head button{padding-inline:9px}
+ .case-drawer .case-pair input{padding:7px}
+ .case-drawer .case-days button{min-height:38px}
+ .case-drawer .case-page h2{font-size:1.45rem}
+ .case-home .case-option{font-size:.94rem}
+ .case-drawer .case-status select{max-width:100%}
+}
