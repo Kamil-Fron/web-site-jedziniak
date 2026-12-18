@@ -131,3 +131,9 @@ Powtórka 320, 390, 800, 1280, 1440, 1600 i 1920 px: wspólny krój i grubość 
 ## TEST V2 · Oddzielne inspiracje w jednej galerii
 
 `node qa-v2-inspirations.mjs`: Chrome, syntetyczny upload w osobnej bazie, wznowienie formularza, widoczny opis i badge w panelu, podpis odróżniający inspiracje od realizacji, brak przenikania w pokazie zdjęć, kategoria i zapis w Moich inspiracjach. Sprawdzono ograniczenia dla gościa, grupowania i biblioteki Facebooka, zachowanie oznaczenia po edycji oraz ponowienie zapisu bez duplikatu. Układ 320, 390 i 1440 px. Bez rzeczywistej publikacji na Facebooku.
+
+## TEST V2 · Pokaz Oferty
+
+`node qa-v2-offer.mjs`: Chrome, zegar przeglądarki i osobna baza. Potwierdzono ustawienia 5 i 7 sekund, zatrzymanie poza ekranem, pauzę/wznowienie, strzałki, zawijanie, odczyt opisu z myszą i klawiaturą, mobilny układ oraz preferencję ograniczenia ruchu. Sprawdzono wyłączenie z panelu, odrzucenie 31 sekund i brak sterowania przy jednej kategorii.
+
+Nagłówki galerii i inspiracji porównane w Chrome (320, 390 i 1440 px): identyczny krój, rozmiar, grubość i interlinia; kursywa w drugim słowie.

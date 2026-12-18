@@ -381,7 +381,8 @@
     clearSearch.hidden=!(query.length&&!matching.length);
     if(works.length)group(grid,works);
     if(examples.length){
-     const section=make('section',null,'gallery-examples'),heading=make('h2','Inspiracje aranżacyjne');
+     const section=make('section',null,'gallery-examples'),heading=make('h2','Inspiracje ');
+     heading.append(make('i','aranżacyjne'));
      heading.id='inspiracje-aranzacyjne';section.setAttribute('aria-labelledby',heading.id);
      section.append(heading,make('p','Pomysły na Twoje wnętrze. To nie są realizacje naszej pracowni.','gallery-examples-note'));
      grid.append(section);group(section,examples);

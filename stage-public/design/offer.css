@@ -47,7 +47,8 @@
 #offer .of-lead a{height:auto;padding:10px 0;border-bottom:1px solid;margin-top:12px}
 .of-lead,.of-tabs button{min-width:0;overflow-wrap:anywhere}
 .of-controls,.of-tabs{display:flex;gap:12px}
-.of-controls button:first-child svg{transform:rotate(180deg)}
+.of-controls [data-move="-1"] svg{transform:rotate(180deg)}
+#offer .of-controls [hidden],#offer [data-of-play][data-playing="true"] svg:last-child,#offer [data-of-play][data-playing="false"] svg:first-child{display:none}
 .of-tabs{grid-column:1/-1}
 #offer .of-tabs button{display:flex;gap:12px;align-items:center;flex:1;min-height:56px;border-top:1px solid #fff7;text-align:left}
 #offer .of-tabs button[aria-pressed=true]{border-top:3px solid white;font-weight:bold}

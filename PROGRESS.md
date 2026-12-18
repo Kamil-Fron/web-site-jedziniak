@@ -231,3 +231,9 @@ Desktop TEST V2: nagłówki strony głównej przeszły na Cormorant Garamond 500
 ## TEST V2 · Inspiracje w galerii
 
 Panel → Realizacje → Dodaj zdjęcia → Dodaj jako → Inspiracja aranżacyjna. Zdjęcia są od razu widoczne wyłącznie w podpisanej sekcji inspiracji w tej samej galerii. Opis jest opcjonalny. Nie można grupować ich jako prac VikiMeble ani wybrać w bibliotece publikacji na Facebooku. Bez zmian bazy i migracji: użyto istniejącego oznaczenia przykładowego zdjęcia. Oznaczenia historyczne, dane oraz istniejące projekty oznaczone DEMO pozostają bez zmian.
+
+## TEST V2 · Automatyczny pokaz Oferty
+
+Domyślnie kategorie zmieniają się co 5 sekund, tylko gdy Oferta jest widoczna. Panel → Ustawienia → Oferta · Spacer po domu: przełącznik i odstęp 3–30 sekund. Strzałki, nazwy kategorii i gesty pozostają ręczne. Wybór ręczny zatrzymuje obrót do wznowienia; fokus, najechanie na opis i ukryta karta również go wstrzymują. Ograniczony ruch startuje bez automatyki. Ustawienia zapisują się w istniejącym JSON bez migracji.
+
+Nagłówek „Inspiracje aranżacyjne” odpowiada krojem, rozmiarem i kursywą tytułowi „Realizacje pracowni”; semantycznie pozostaje nagłówkiem sekcji.

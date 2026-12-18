@@ -328,7 +328,7 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await admin.selectOption('[name=availability]','Ograniczona dostępność')
  await admin.fill('[name=reviewUrl]','https://g.page/r/TEST/review')
  await admin.fill('[name=untilMonth]','2020-05')
- await admin.click('[data-jump="#offer-items input"]')
+ await admin.getByRole('button',{name:'Oferta',exact:true}).click()
  const offerRows=admin.locator('#offer-items > div')
  await offerRows.nth(1).locator('[data-up]').click()
  await offerRows.first().locator('input:not([type=checkbox])').fill('Szafy & wnęki')

@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path'
 const env={...process.env,VIKI_LOCAL_DATA_DIR:mkdtempSync('.qa-regression-'),VIKI_TEST_URL:'',VIKI_TEST_ADMIN_PASSWORD:randomUUID(),VIKI_SHOW_LOCAL_PASSWORD:'0',VIKI_PORT:'0'}
 delete env.VIKI_TEST_PREVIEW_PASSWORD
 env.NODE_PATH=env.NODE_PATH||join(dirname(dirname(process.execPath)),'node_modules')
-for(const args of [['--test','studio.test.mjs'],['stage-smoke.mjs'],['settings-smoke.mjs'],['facebook-publish-smoke.mjs'],['facebook-one-test-smoke.mjs'],['qa-ux-forms.mjs'],['qa-hero.mjs'],['qa-v2-navigation.mjs'],['qa-v2-inspirations.mjs'],['qa-local.mjs']]){
+for(const args of [['--test','studio.test.mjs'],['stage-smoke.mjs'],['settings-smoke.mjs'],['facebook-publish-smoke.mjs'],['facebook-one-test-smoke.mjs'],['qa-ux-forms.mjs'],['qa-hero.mjs'],['qa-v2-navigation.mjs'],['qa-v2-inspirations.mjs'],['qa-v2-offer.mjs'],['qa-local.mjs']]){
  const result=spawnSync(process.execPath,args,{env,stdio:'inherit',timeout:240000})
  if(result.status!==0)process.exit(result.status||1)
 }

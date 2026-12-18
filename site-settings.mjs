@@ -43,6 +43,14 @@ function parse(data){
    v.facebookUrl='https://www.facebook.com'+u.pathname+(id?'?id='+id:'');
   }catch{return {error:'Podaj pełny adres firmowej strony Facebook zaczynający się od https://.'}}
  }
+ if(data.offerAutoplay!==undefined){
+  if(typeof data.offerAutoplay!=='boolean')return {error:'Sprawdź ustawienie automatycznej zmiany kategorii.'};
+  v.offerAutoplay=data.offerAutoplay;
+ }
+ if(data.offerSeconds!==undefined){
+  if(!Number.isInteger(data.offerSeconds)||data.offerSeconds<3||data.offerSeconds>30)return {error:'Ustaw czas zmiany kategorii od 3 do 30 sekund.'};
+  v.offerSeconds=data.offerSeconds;
+ }
  if(data.offer!==undefined){
   const keys=new Set(['kuchnia','sypialnia','salon','lazienka','inne']);
   if(!Array.isArray(data.offer)||data.offer.length!==keys.size||

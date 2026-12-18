@@ -6,8 +6,10 @@
 .gr-compare a:is([aria-current],:hover){text-decoration:underline;text-underline-offset:5px}
 #main.gr :is(.breadcrumb,h1,h2,.gallery-project-link,figcaption,.gallery-project-title,.gr-compare a,.gallery-results-status,#gallery-state){color:inherit}
 #main.gr h1{font:500 clamp(54px,6.6vw,126px)/1 var(--serif);letter-spacing:-.05em;margin:20px 0 28px}
-@media(min-width:761px){#main.gr-album h1{font-size:var(--vm-section-title-size)}}
 #main.gr h2{font:500 clamp(26px,2.4vw,48px)/1.1 var(--serif);margin:18px 0}
+#main.gr-album{--gr-album-title-size:var(--vm-section-title-size)}
+#main.gr-album :is(h1,.gallery-examples h2){font:500 var(--gr-album-title-size)/1 var(--serif);letter-spacing:-.05em}
+#main.gr-album .gallery-examples h2{margin:0 0 .45rem}
 #main.gr .studio-filters{display:flex;flex-wrap:wrap;border-block:1px solid #839286;gap:0 clamp(16px,2.2vw,48px);margin:0 0 12px}
 #main.gr .studio-filters a{border:0;border-bottom:2px solid transparent;color:inherit;background:none;padding:14px 0;text-decoration:none}
 #main.gr .studio-filters a:is([aria-current=page],:hover){border-color:currentColor;font-weight:600}
@@ -39,6 +41,7 @@
 #main.gr-3 :is(.gallery-project-title,figcaption){font:500 16px/1.35 Arial,sans-serif}
 #main.gr :focus-visible{outline:3px solid #b6873e;outline-offset:2px}
 @media(max-width:760px){
+ #main.gr-album{--gr-album-title-size:clamp(34px,9vw,60px)}
  #main.gr-album .studio-photos{grid-template-columns:minmax(0,1fr);gap:22px}
  #main.gr-album .studio-photos figure:nth-child(n) img{aspect-ratio:1.2;max-height:none}
  #main.gr{padding-top:12px}

@@ -422,6 +422,8 @@ function renderOffer(items){
 }
 function applySettings(data,fillCaption=false){
  renderOffer(data.settings.offer);
+ settingsForm.elements.offerAutoplay.checked=data.settings.offerAutoplay!==false;
+ settingsForm.elements.offerSeconds.value=data.settings.offerSeconds??5;
  settingsRev=data.revision;
  for(const k of settingKeys)settingsForm.elements[k].value=data.settings[k]||'';
  if(fillCaption&&!facebookForm.elements.message.value.trim())facebookForm.elements.message.value=data.settings.facebookPostPrefix||'';
@@ -445,6 +447,8 @@ settingsForm.onsubmit=async e=>{
  settingMessage(settingsStatus,'Zapisuję…');
  try{
   const payload=Object.fromEntries(settingKeys.map(k=>[k,settingsForm.elements[k].value]));
+  payload.offerAutoplay=settingsForm.elements.offerAutoplay.checked;
+  payload.offerSeconds=Number(settingsForm.elements.offerSeconds.value);
   payload.offer=[...q('#offer-items').children].map(row=>({
    key:row.dataset.key,visible:row.querySelector('input').checked,
    name:row.querySelector('input:not([type=checkbox])').value,text:row.querySelector('textarea').value
