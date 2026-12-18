@@ -307,6 +307,14 @@ function setupContact(form,btn){
   history.replaceState(history.state,'',u.pathname+u.search+u.hash);
  }
  function text(tag,str){const el=document.createElement(tag);el.textContent=str;return el}
+ function iconButton(kind,label){
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);b.title=label;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'20',height:'20',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
+  const path=document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d',kind==='edit'?'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z':'M3 6h18M8 6V3h8v3M5 6l1 14h12l1-14M10 10v6m4-6v6');
+  svg.append(path);b.append(svg);return b;
+ }
  function render(){
   const picked=active();
   box.replaceChildren();box.hidden=!picked.length&&!missing;
@@ -315,32 +323,32 @@ function setupContact(form,btn){
    box.append(text('p','Dołączone do zapytania'));
    const list=document.createElement('ul');
    for(const c of picked){
-    const row=document.createElement('li'),b=text('button','Usuń');
-    b.type='button';b.setAttribute('aria-label','Usuń: '+nameFor(c));
-    b.onclick=()=>{
+    const row=document.createElement('li'),remove=iconButton('trash','Usuń: '+nameFor(c));
+    remove.onclick=()=>{
      album.detach(c.key);
      const next=box.querySelector('button')||form.elements.message;next.focus({preventScroll:true});
     };
     const head=text('div','');head.className='inquiry-inspiration-head';
-    head.append(text('span',nameFor(c)),b);
-    const editor=document.createElement('details');editor.className='inquiry-inspiration-editor';editor.dataset.inspiration=c.key;
-    const label=text('summary',c.like?'Edytuj inspirację · '+c.like:'Edytuj inspirację');
-    label.setAttribute('aria-label','Edytuj inspirację: '+nameFor(c));
-    let like=c.like||'';
-    const options=album.preferencePicker(like,value=>{like=value});
-    options.setAttribute('role','group');options.setAttribute('aria-label','Detale inspiracji: '+nameFor(c));
+    const tools=text('div','');tools.className='inquiry-inspiration-actions';
+    const edit=iconButton('edit','Edytuj notatkę: '+nameFor(c));
+    const editor=document.createElement('div');editor.className='inquiry-inspiration-editor';editor.hidden=true;
+    editor.id='inquiry-note-'+c.key;
+    edit.setAttribute('aria-controls',editor.id);edit.setAttribute('aria-expanded','false');
+    edit.dataset.editInspiration=c.key;
+    tools.append(edit,remove);head.append(text('span',nameFor(c)),tools);
     const noteLabel=text('label','Notatka do zapytania');
     const note=document.createElement('textarea');note.rows=2;note.maxLength=300;note.value=c.requestNote||'';
     noteLabel.append(note);
-    const save=text('button','Zapisz zmiany');save.type='button';
-    const clear=text('button','Usuń notatkę');clear.type='button';clear.hidden=!note.value;
-    note.oninput=()=>{clear.hidden=!note.value};
+    const toggle=open=>{editor.hidden=!open;edit.setAttribute('aria-expanded',String(open));if(open)note.focus()};
+    edit.onclick=()=>toggle(editor.hidden);
+    const save=text('button','Zapisz notatkę');save.type='button';
     save.onclick=()=>{
-     album.editDraft(c.key,{like,requestNote:note.value.trim()});
-     box.querySelector('[data-inspiration="'+c.key+'"] summary')?.focus({preventScroll:true});
+     album.editDraft(c.key,{like:c.like,requestNote:note.value.trim()});
+     box.querySelector('[data-edit-inspiration="'+c.key+'"]')?.focus({preventScroll:true});
     };
-    clear.onclick=()=>{note.value='';save.onclick()};
-    editor.append(label,options,noteLabel,text('p','Treść tej notatki zostanie przesłana razem z zapytaniem.'),save,clear);
+    const cancel=text('button','Anuluj');cancel.type='button';
+    cancel.onclick=()=>{note.value=c.requestNote||'';toggle(false);edit.focus({preventScroll:true})};
+    editor.append(noteLabel,text('p','Aby usunąć samą notatkę, wyczyść pole i zapisz.'),save,cancel);
     row.append(head);
     if(c.requestNote)row.append(text('p','Notatka: '+c.requestNote));
     row.append(editor);list.append(row);

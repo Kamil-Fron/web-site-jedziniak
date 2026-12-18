@@ -8,6 +8,8 @@ TEST V2 · Edytor i odczyt publiczny korzystają z site_settings.config.hero, pu
 
 # Postęp i miejsce wznowienia
 
+- 18.12 · „Moje inspiracje”: jedno pole opisowe na pozycję. „Zapytaj o zapisane” dołącza dostępne pozycje i ich notatki bez dodatkowej zgody ani oznaczania każdej karty. W formularzu ołówek edytuje notatkę, a kosz odpina inspirację od zapytania, pozostawiając ją w albumie. Zapis pustego pola usuwa tylko notatkę. Starsze prywatne notatki nie są przenoszone bez świadomego użycia. Bez migracji.
+
 Znaczenie statusów: TODO — do podjęcia; IN_PROGRESS — w pracy; IMPLEMENTED — napisane, bez pełnej weryfikacji; VERIFIED — zakres testu opisany; BLOCKED — zależność do odblokowania; DEFERRED — świadomie później.
 
 | Status | Zakres | Stan i kryterium następnego kroku |

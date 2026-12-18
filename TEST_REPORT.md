@@ -8,6 +8,9 @@ qa-hero.mjs w check-local.mjs używa lokalnej bazy i syntetycznych zdjęć. Wery
 
 # Rejestr prób
 
+## 18.12.2026 · prostsze notatki do inspiracji
+- Scenariusz Chrome 390 px w izolowanej bazie: brak selektora detali i indywidualnych pól dołączania w albumie, zachowanie notatki po ponownym otwarciu, automatyczne dołączenie notatki razem z inspiracją, dopisanie kolejnej inspiracji bez utraty treści formularza, ołówek dostępny z klawiatury, edycja i wyczyszczenie notatki, kosz odpina wyłącznie od formularza. Próbne wysłanie potwierdza tekst w zapisie i brak przesłania dawnej prywatnej notatki. Bez użycia rzeczywistych danych.
+
 ## 17.12.2026 · spójny widok pojedynczej realizacji
 - Strony `/realizacje/:slug` dostały logo z powrotem do strony głównej, menu desktopowe i mobilne, przejście do treści oraz stopkę z danymi z publicznych ustawień. Wzorem jest galeria; porównania, zdjęcia, opisy i akcja zapytania pozostają w widoku projektu.
 - Regresja w `qa-flow.mjs`: nagłówek, linki, stopka i brak przewijania w poziomie przy 320, 390, 430, 768 i 1366 px, zamykanie menu klawiszem Escape oraz przejście projektu do formularza z już dołączonym wyborem.

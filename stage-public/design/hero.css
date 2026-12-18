@@ -158,12 +158,13 @@ body:has(.v-collection[open]){overflow:hidden}
 .fav-grid small{display:block;font:10px Arial;letter-spacing:.18em;text-transform:uppercase;margin-top:18px}
 .fav-grid a span{display:block;font:500 clamp(23px,1.65vw,28px)/1.1 'Cormorant Garamond',Georgia,serif;letter-spacing:-.03em;margin:6px 0 14px}
 .fav-notes p{margin:0;color:inherit;font-size:13px}
-.studio .fav-notes :is(summary,textarea){background:transparent;color:inherit;border:0;border-bottom:1px solid #939d91;padding:10px 0;min-height:44px;font:16px/1.4 Arial,sans-serif;overflow-wrap:anywhere}
+.studio .fav-notes textarea{background:transparent;color:inherit;border:0;border-bottom:1px solid #939d91;padding:10px 0;min-height:44px;font:16px/1.4 Arial,sans-serif;overflow-wrap:anywhere}
 .studio .fav-notes textarea{height:46px;resize:vertical}
 .fav-notes textarea::placeholder{color:inherit;opacity:.72}
-.studio .fav-notes label,.fav-grid article>label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}
-.fav-grid article>label{float:left}
-.studio .fav-notes input,.fav-grid article>label input{accent-color:#305843;width:18px;height:18px;margin:0}
+.studio .fav-notes label{display:grid;gap:4px;font-size:14px}
+.studio .v-like .fav-notes summary{cursor:pointer;min-height:44px;padding:10px 0}
+.studio .v-like .inspiration-preferences label{display:flex;align-items:center;gap:10px;min-height:44px}
+.studio .v-like .inspiration-preferences input{accent-color:#305843;width:18px;height:18px;margin:0}
 .studio .fav-grid article>button{float:right;text-decoration:underline;text-underline-offset:4px}
 .fav-bottom{min-height:78px;border-top:1px solid #9da795;flex-wrap:wrap}
 .fav-count{margin-left:auto;font-size:13px}
@@ -202,6 +203,3 @@ body:has(.v-collection[open]){overflow:hidden}
   line-height:1.04;letter-spacing:-.04em
  }
 }
-
-.album-preferences-popover{position:fixed;inset:auto;margin:0;padding:10px 14px;max-height:min(350px,60dvh);overflow:auto;overscroll-behavior:contain;background:#fffdf6;color:#19372d;border:1px solid #939d91;box-shadow:0 12px 30px #13281e38}
-.studio .v-collection .album-preferences-popover button{border-top:1px solid #c5cfc4;width:100%;margin-top:5px;text-align:left}

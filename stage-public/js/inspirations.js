@@ -1,5 +1,5 @@
 (()=>{
- const key='viki.inspirations.1',saved={},selected=new Set();
+ const key='viki.inspirations.1',saved={};
  const draft=new Map(),draftKey='viki.inquiry.inspirations.1';
  const validId=id=>typeof id==='string'&&/^(?:f\d{1,15}|p[a-z0-9-]{1,100})$/.test(id);
  const copy=value=>({like:typeof value?.like==='string'?value.like.slice(0,150):'',requestNote:typeof value?.requestNote==='string'?value.requestNote.slice(0,300):''});
@@ -14,7 +14,7 @@
  function attach(ids){
   const added=[];
   for(const id of ids)if(draft.size<30&&validId(id)&&!draft.has(id)){
-   draft.set(id,copy(saved[id]));selected.delete(id);added.push(id);
+   draft.set(id,copy(saved[id]));added.push(id);
   }
   if(added.length)persistDraft();
   return added;
@@ -47,7 +47,6 @@
   }catch{}
  }
  function syncButtons(){
-  for(const id of selected)if(!saved[id])selected.delete(id);
   document.querySelectorAll('[data-save]').forEach(b=>b.setAttribute('aria-pressed',String(!!saved[b.dataset.save])));
  }
  function persist(){
@@ -94,34 +93,18 @@
   }
   return group;
  }
- function floatingPreferences(menu,summary,options){
-  if(typeof options.showPopover!=='function')return;
-  options.popover='auto';options.classList.add('album-preferences-popover');
-  options.append(action('Zamknij listę detali',()=>{menu.open=false;summary.focus({preventScroll:true})}));
-  menu.addEventListener('toggle',()=>{
-   if(!menu.open){if(options.matches(':popover-open'))options.hidePopover();return}
-   if(options.matches(':popover-open'))return;
-   const box=summary.getBoundingClientRect(),width=Math.min(300,document.documentElement.clientWidth-24);
-   options.style.width=width+'px';
-   options.style.left=Math.max(12,Math.min(box.left,document.documentElement.clientWidth-width-12))+'px';
-   options.showPopover();
-   options.style.top=Math.max(8,Math.min(box.bottom+6,innerHeight-options.offsetHeight-12))+'px';
-  });
-  options.addEventListener('toggle',e=>{if(e.newState==='closed')menu.open=false});
- }
- function notes(id,floating=false){
-  const d=make('div',null,'fav-notes'),menu=make('details'),summary=make('summary'),note=make('textarea');
-  let like=saved[id].like||'';
-  const refresh=()=>summary.textContent=like||'Wybierz elementy';
-  const save=()=>{saved[id]={...saved[id],like,requestNote:note.value};refresh();persist()};
-  const options=preferencePicker(like,value=>{like=value;save()});
-  options.setAttribute('role','group');options.setAttribute('aria-label','Co Ci się podoba?');
-  menu.append(summary,options);
-  if(floating)floatingPreferences(menu,summary,options);
-  refresh();
-  note.maxLength=300;note.placeholder='Notatka do zapytania';note.setAttribute('aria-label',note.placeholder);note.value=saved[id].requestNote||'';
-  const hint=make('p','Jeśli dołączysz inspirację, ta notatka trafi do zapytania.');
-  d.append(make('p','Co Ci się podoba?'),menu,note,hint);
+ function notes(id,showDetails=true){
+  const d=make('div',null,'fav-notes'),label=make('label','Co Ci się podoba?'),note=make('textarea');
+  const save=()=>{saved[id]={...saved[id],requestNote:note.value};persist()};
+  note.maxLength=300;note.placeholder='Np. układ szafek, kolor blatu, uchwyty';
+  note.setAttribute('aria-label','Notatka do zapytania');note.value=saved[id].requestNote||'';
+  if(showDetails){
+   const menu=make('details'),summary=make('summary',saved[id].like||'Wybierz elementy');
+   const options=preferencePicker(saved[id].like,value=>{saved[id]={...saved[id],like:value};summary.textContent=value||'Wybierz elementy';persist()});
+   options.setAttribute('role','group');options.setAttribute('aria-label','Co Ci się podoba?');
+   menu.append(summary,options);d.append(menu);
+  }
+  label.append(note);d.append(label,make('p','Notatka dołączy się razem z inspiracją, gdy wybierzesz „Zapytaj o zapisane”.'));
   const legacy=saved[id].note;
   if(legacy&&!note.value){
    const use=action('Użyj wcześniejszej prywatnej notatki',()=>{
@@ -161,8 +144,7 @@
   }
   const usable=ids.filter(find);
   const inquire=action('',()=>{
-   const chosen=usable.filter(id=>selected.has(id));
-   const added=attach(chosen.length?chosen:usable);
+   const added=attach(usable);
    if(!added.length){render(null);return}
    collection.close();
    if(document.querySelector('.contact-form')){
@@ -172,13 +154,10 @@
    }else location.assign(ask(added));
   });
   inquire.className='cta';
-  const syncInquiry=()=>{
-   const n=usable.filter(id=>selected.has(id)).length
-   counter.textContent=draft.size>=30?'Limit 30 inspiracji w zapytaniu':'Do zapytania: '+Math.min(30-draft.size,n||usable.length)+' z '+usable.length
-   inquire.disabled=draft.size>=30;
-   inquire.textContent=n?'Zapytaj o wybrane':'Zapytaj o zapisane'
-  }
-  syncInquiry();if(!shared&&usable.length)bottom.append(counter,inquire);
+  counter.textContent=draft.size>=30?'Limit 30 inspiracji w zapytaniu':'Do zapytania: '+Math.min(30-draft.size,usable.length)+' z '+usable.length;
+  inquire.textContent='Zapytaj o zapisane';
+  inquire.disabled=draft.size>=30;
+  if(!shared&&usable.length)bottom.append(counter,inquire);
   if(!ids.length){
    const link=make('a','Zobacz realizacje');link.href='/galeria.html';
    folio.append(make('p',!shared&&draft.size?'Brak nowych inspiracji do dołączenia. Dodane pozycje są w formularzu.':'Zapisz zdjęcie sercem, aby wrócić do niego później.'),link);
@@ -189,19 +168,15 @@
     const link=make('a');link.append(make('small',(id.startsWith('p')?'Realizacja':/^zdjęcie przykładowe:/i.test(a.alt)?'Inspiracja':'Zdjęcie')+' / '+String(ids.indexOf(id)+1).padStart(2,'0')),make('span',id.startsWith('p')?a.project.title:a.alt.replace(/^zdjęcie przykładowe:\s*/i,'')));
     link.prepend(image(a,true));link.href=id.startsWith('p')?'/realizacje/'+a.project.slug:url(a);card.append(link);
     if(shared)card.append(heart(id,'Zapisz'));
-    else{
-     const check=make('input'),l=make('label',' Dołącz do zapytania');
-     check.type='checkbox';check.checked=selected.has(id);check.onchange=()=>{check.checked?selected.add(id):selected.delete(id);syncInquiry()};
-     l.prepend(check);card.append(notes(id,true),l);
-    }
+    else card.append(notes(id,false));
    }else card.append(make('p','Ta inspiracja jest niedostępna.'));
-   if(!shared)card.append(action('Usuń',()=>{delete saved[id];selected.delete(id);persist();render(null)}));
+   if(!shared)card.append(action('Usuń',()=>{delete saved[id];persist();render(null)}));
    folio.append(card);
   }
   if(!shared&&ids.length){
    const extra=make('div',null,'v-collection-extra');
    if(usable.length)extra.append(action('Udostępnij bez notatek',()=>share('/galeria.html#kolekcja='+usable.join(','))));
-   extra.append(action('Wyczyść',()=>{if(confirm('Wyczyścić album? Pozycje dołączone do zapytania pozostaną w formularzu.')){for(const id of Object.keys(saved))delete saved[id];selected.clear();persist();render(null)}}));bottom.prepend(extra);
+   extra.append(action('Wyczyść',()=>{if(confirm('Wyczyścić album? Pozycje dołączone do zapytania pozostaną w formularzu.')){for(const id of Object.keys(saved))delete saved[id];persist();render(null)}}));bottom.prepend(extra);
   }
   bottom.hidden=!bottom.childElementCount;
   if(!collection.open)collection.showModal();
@@ -221,7 +196,6 @@
    if(collection.open&&request===token)render(view,true);
   });
  }
- collection.addEventListener('scroll',e=>{if(typeof HTMLElement.prototype.showPopover==='function'&&e.target.classList?.contains('fav-grid'))collection.querySelector('[popover]:popover-open')?.hidePopover()},true);
  collection.onclose=()=>{request++;from?.focus({preventScroll:true});from=null};
  read();
  for(const event of ['pageshow','storage'])window.addEventListener(event,()=>{
@@ -238,5 +212,5 @@
    });
   }
  }
- window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,editDraft,detach,clearDraft,availableIds,preferencePicker};
+ window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,editDraft,detach,clearDraft,availableIds};
 })();
