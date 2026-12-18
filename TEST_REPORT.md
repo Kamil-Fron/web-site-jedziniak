@@ -127,3 +127,7 @@ Scenariusze używają Chrome/Chromium i danych syntetycznych w odrębnych bazach
 Chrome: 800, 1280, 1440, 1600 i 1920 px. Sprawdzono równość wartości CSS dla Portfolio, Oferty, Jak pracujemy, O pracowni, Materiałów, Kontaktu i galerii. Kontrole 320 i 390 px: dawne wartości mobilne bez zmian. Zachowana hierarchia HERO, odrębna skala wariantu Kontakt 02 i nawigacja.
 
 Powtórka 320, 390, 800, 1280, 1440, 1600 i 1920 px: wspólny krój i grubość 500 na desktopie, zachowana mobilna Georgia w „O pracowni”, kursywa w Materiałach i Kontakcie.
+
+## TEST V2 · Oddzielne inspiracje w jednej galerii
+
+`node qa-v2-inspirations.mjs`: Chrome, syntetyczny upload w osobnej bazie, wznowienie formularza, widoczny opis i badge w panelu, podpis odróżniający inspiracje od realizacji, brak przenikania w pokazie zdjęć, kategoria i zapis w Moich inspiracjach. Sprawdzono ograniczenia dla gościa, grupowania i biblioteki Facebooka, zachowanie oznaczenia po edycji oraz ponowienie zapisu bez duplikatu. Układ 320, 390 i 1440 px. Bez rzeczywistej publikacji na Facebooku.

@@ -6,6 +6,8 @@
  const picks=new Set();
  const grid=document.querySelector(category?'#gallery-grid':'#gallery-all');
  const status=document.querySelector('#gallery-state');
+ const isInspiration=a=>!a.project&&/^zdjęcie przykładowe:/i.test(a.alt);
+ const photoTitle=a=>a.project?.title||(isInspiration(a)?a.alt.replace(/^zdjęcie przykładowe:\s*/i,''):a.alt);
  const names={kuchnia:'Kuchnie',sypialnia:'Szafy i garderoby',salon:'Salon',lazienka:'Łazienki',inne:'Inne zabudowy'};
  const labels={town:'Miejscowość',year:'Rok',colors:'Kolory',style:'Styl',layout:'Układ',materials:'Materiały',accessories:'Akcesoria',fronts:'Fronty',top:'Blat',tags:'Tagi'};
  const normal=s=>s.toLowerCase().replaceAll('ł','l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -152,7 +154,7 @@
   im.onload=()=>state.textContent='';
   im.onerror=()=>state.replaceChildren(action('Nie udało się wczytać. Spróbuj ponownie',show));
   im.alt=a.alt;im.src=a.src;
-  q('.v-caption').textContent=(p?.title||a.alt)+' · '+(pos+1)+' z '+items.length;
+  q('.v-caption').textContent=(isInspiration(a)?'Inspiracja aranżacyjna · ':'')+photoTitle(a)+' · '+(pos+1)+' z '+items.length;
   q('[data-prev]').disabled=q('[data-next]').disabled=items.length<2;
   const strip=q('.v-strip');
   if(stripItems!==items){
@@ -210,7 +212,7 @@
    q('[data-close]').textContent='Zakończ';
   }
   if(!dlg.open){dlg.showModal();q('[data-close]').focus()}
-  if(display)display(pos,items.length,p?.title||a.alt,names[a.category]);
+  if(display)display(pos,items.length,photoTitle(a),isInspiration(a)?'Inspiracja aranżacyjna':names[a.category]);
   strip.scrollLeft=(strip.children[pos]?.offsetLeft||0)-strip.clientWidth/2+30;
   dlg.scrollTop=0;
  }
@@ -223,7 +225,7 @@
  function go(i){pos=(i+items.length)%items.length;update();show()}
  function open(a,b,push){
   scroll=scrollY;from=b;
-  items=rows.filter(x=>a.project?x.project?.id===a.project.id:!x.project&&x.category===a.category).sort((x,y)=>(x.project?.position??0)-(y.project?.position??0));
+  items=rows.filter(x=>a.project?x.project?.id===a.project.id:!x.project&&x.category===a.category&&isInspiration(x)===isInspiration(a)).sort((x,y)=>(x.project?.position??0)-(y.project?.position??0));
   pos=items.indexOf(a);if(push)update(true);show();
  }
  function restore(){
@@ -276,7 +278,7 @@
   }else{
    const b=action('',()=>open(a,b,true));b.setAttribute('aria-label','Powiększ: '+a.alt);b.append(pic);
    fig.append(b,heart(idOf(a),''));
-   if(/^zdjęcie przykładowe:/i.test(a.alt))fig.append(make('figcaption','Inspiracja aranżacyjna'));
+   if(isInspiration(a))fig.append(make('figcaption','Inspiracja · '+photoTitle(a)));
   }
   return fig;
  }
@@ -353,7 +355,7 @@
    const readCategory=()=>{const key=new URLSearchParams(location.search).get('kategoria');return galleryPage&&Object.hasOwn(names,key)?key:category||''};
    let active=readCategory();
    const note=make('p',null,'gallery-results-status');note.setAttribute('role','status');
-   const search=make('input'),label=make('label','Szukaj realizacji', 'gallery-search');
+   const search=make('input'),label=make('label','Szukaj w galerii', 'gallery-search');
    label.id='gallery-search';label.hidden=true;label.append(search);search.type='search';search.maxLength=100;search.placeholder='np. jasna kuchnia z drewnem';
    const clearSearch=action('Wyczyść wyszukiwanie',()=>{
     search.value='';
@@ -373,12 +375,17 @@
     const query=terms(search.value);
     const covers=available.filter(x=>!x.project||x.project.position===0);
     const matching=query.length?covers.map(x=>[x,score(x,query)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]):covers;
-    const works=matching.filter(x=>x.project||!/^zdjęcie przykładowe:/i.test(x.alt));
-    const examples=matching.filter(x=>!x.project&&/^zdjęcie przykładowe:/i.test(x.alt));
+    const works=matching.filter(x=>!isInspiration(x));
+    const examples=matching.filter(isInspiration);
     status.hidden=true;note.textContent=query.length?(matching.length?'Wyniki: '+matching.length:'Brak wyników. Spróbuj podać kategorię lub sam kolor.'):'';
     clearSearch.hidden=!(query.length&&!matching.length);
     if(works.length)group(grid,works);
-    if(examples.length){const section=make('section',null,'gallery-examples');section.append(make('h2','Inspiracje aranżacyjne'));grid.append(section);group(section,examples)}
+    if(examples.length){
+     const section=make('section',null,'gallery-examples'),heading=make('h2','Inspiracje aranżacyjne');
+     heading.id='inspiracje-aranzacyjne';section.setAttribute('aria-labelledby',heading.id);
+     section.append(heading,make('p','Pomysły na Twoje wnętrze. To nie są realizacje naszej pracowni.','gallery-examples-note'));
+     grid.append(section);group(section,examples);
+    }
     if(!matching.length&&!query.length)note.textContent='Nie ma jeszcze zdjęć w tej kategorii.';
    }
    function refreshFilters(){

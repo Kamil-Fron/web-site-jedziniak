@@ -15,7 +15,7 @@ export function newProject(db,category,title){
 }
 export async function uploadGroup(db,form,category,files,label){
  const target=form.get('destination');
- if(!target)return [];
+ if(!target||target==='inspiration')return [];
  let id=target,queries=[];
  if(target==='new'){
   const title=form.get('title')||label;

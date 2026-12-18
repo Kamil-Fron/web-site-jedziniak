@@ -366,7 +366,10 @@ async function handle(req,env){
    const len=Number(req.headers.get('Content-Length'));
    if(!len || len>4800000)return fail('Prześlij do 4,8 MB w jednej partii.',413);
    let b;try{b=await req.formData()}catch{return fail('Nieprawidłowe pliki.',400)}
-   const c=b.get('category'), fs=b.getAll('images');
+   const c=b.get('category'), fs=b.getAll('images'), destination=b.get('destination');
+   const inspiration=destination==='inspiration', description=b.get('inspirationDescription')??'';
+   if(inspiration&&(typeof description!=='string'||description.trim().length>130))return fail('Opis inspiracji może mieć do 130 znaków.',400);
+   const alt=inspiration?'Zdjęcie przykładowe: '+(description.trim()||labels[c]):labels[c];
    if(!cats.includes(c)||!fs.length||fs.length>6)return fail('Wybierz kategorię oraz od 1 do 6 zdjęć.',400);
    const made=[];
    for(const f of fs){
@@ -387,7 +390,7 @@ async function handle(req,env){
    const key=b.get('operation')??crypto.randomUUID();
    if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return fail('Błędny identyfikator zapisu.',400);
    const hashes=made.map(x=>x.hash);
-   const fingerprint=await digest(new TextEncoder().encode(JSON.stringify([c,b.get('destination'),b.get('title'),hashes])));
+   const fingerprint=await digest(new TextEncoder().encode(JSON.stringify([c,destination,b.get('title'),hashes,...(inspiration?[alt]:[])])));
    const previous=await receipt(db,key,fingerprint);
    if(previous)return previous;
    const duplicate=()=>db.prepare('SELECT 1 FROM image_keys WHERE digest IN (SELECT value FROM json_each(?))').bind(JSON.stringify(hashes)).first();
@@ -398,7 +401,7 @@ async function handle(req,env){
    const written=[];
    try {
      for(const x of made){await storage(env).put(x.file,x.bytes);written.push(x.file)}
-     const out=await db.batch([...made.map(x=>db.prepare('INSERT INTO photos(filename,category,alt,mime) VALUES(?,?,?,?) RETURNING id,filename,category,alt').bind(x.file,c,labels[c],x.mime)),...group,...inserts,
+     const out=await db.batch([...made.map(x=>db.prepare('INSERT INTO photos(filename,category,alt,mime) VALUES(?,?,?,?) RETURNING id,filename,category,alt').bind(x.file,c,alt,x.mime)),...group,...inserts,
        ...made.map(x=>db.prepare('INSERT INTO image_keys VALUES(?,?)').bind(x.file,x.hash)),
        db.prepare('INSERT INTO upload_receipts VALUES(?,?,?,?)').bind(key,fingerprint,JSON.stringify(made.map(x=>x.file)),Date.now())]);
      return json(out.slice(0,made.length).flatMap(x=>x.results).map(mapPhoto),201);
@@ -435,6 +438,11 @@ async function handle(req,env){
    const alt=textField(b.alt,160);
    if(!alt||/^zdjęcie przykładowe:/i.test(alt))return fail('Podaj opis zdjęcia.',400);
    op=db.prepare("UPDATE photos SET alt=? WHERE id=? AND lower(alt) NOT LIKE 'zdjęcie przykładowe:%' RETURNING id").bind(alt,b.ids[0]);
+  }
+  if(b.action==='describe-inspiration'&&b.ids.length===1){
+   const alt=textField(b.alt,130);
+   if(!alt)return fail('Podaj krótki opis inspiracji.',400);
+   op=db.prepare("UPDATE photos SET alt=? WHERE id=? AND lower(alt) LIKE 'zdjęcie przykładowe:%' AND filename NOT IN (SELECT filename FROM project_photos) RETURNING id").bind('Zdjęcie przykładowe: '+alt,b.ids[0]);
   }
   if(!op)return fail('Sprawdź operację.',400);
   const changed=await all(op);
