@@ -9,10 +9,10 @@
 .day-frame [data-project-image] span{position:absolute;bottom:16px;right:16px;background:#182a22cc;color:white;padding:10px 15px;font:14px Arial}
 .day-frame .project-intro{max-width:80%;pointer-events:none}
 .day-frame .project-actions>*{pointer-events:auto}
-#main .day-frame h1{font:500 clamp(54px,7vw,136px)/.99 "Cormorant Garamond",Georgia,serif;color:inherit;margin:18px 0 24px;letter-spacing:-.04em;text-wrap:balance}
+#main .day-frame h1{font:500 clamp(36px,4vw,68px)/1.04 "Cormorant Garamond",Georgia,serif;color:inherit;margin:12px 0 16px;letter-spacing:-.04em;text-wrap:balance}
 .day-frame i{display:block}
 .day-frame small{font:11px Arial;letter-spacing:.21em;text-transform:uppercase}
-#main .day-frame .project-intro p{font:17px/1.6 Arial;color:inherit;max-width:39ch}
+#main .day-frame .project-intro p{font:16px/1.5 Arial;color:inherit;max-width:39ch}
 .day-frame .project-actions{margin-top:24px;gap:14px;align-items:center}
 .day-frame .project-actions>*{border-radius:0;font:14px Arial;padding:16px 21px}
 .day-frame .cta{background:#faf7ef;color:#19372d}
@@ -28,7 +28,7 @@
  .day-frame [data-project-image]{position:relative;height:32svh;z-index:auto}
  .day-frame [data-project-image]:before{display:none}
  .day-frame .project-intro{max-width:100%;pointer-events:auto}
- #main .day-frame h1{font-size:12vw;margin:10px 0 14px}
+ #main .day-frame h1{font-size:clamp(30px,8.5vw,40px);margin:10px 0 14px}
  #main .day-frame .project-intro p{font-size:15px;margin:0}
  .day-frame .project-actions{gap:12px;margin:12px 0 0}
  .day-frame .project-actions>*{font-size:13px;padding:14px 12px}

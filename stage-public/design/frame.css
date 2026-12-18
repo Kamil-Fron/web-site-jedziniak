@@ -11,7 +11,7 @@ body:has(.ff[open]){overflow:hidden}
 .ff-bottom{bottom:7%;justify-content:space-between;align-items:end;gap:3vw;pointer-events:none}
 .ff-copy{min-width:0}
 .ff .ff-top :is(p,.v-caption){color:inherit;margin:0 auto 0 0;font:14px Arial;letter-spacing:.14em}
-.ff-stage .ff-title{font:500 clamp(40px,5vw,110px)/1.04 'Cormorant Garamond',Georgia,serif;letter-spacing:-.03em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.ff-stage .ff-title{font:500 clamp(26px,2.4vw,42px)/1.12 'Cormorant Garamond',Georgia,serif;letter-spacing:-.03em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .ff-copy small{font:11px Arial;letter-spacing:.19em;text-transform:uppercase;display:block;margin-bottom:12px}
 .ff .ff-stage button{background:none;color:inherit;border:0;padding:0;min-width:46px;height:46px;cursor:pointer;pointer-events:auto}
 .ff .ff-stage button:focus-visible{outline:2px solid white;outline-offset:-3px}
@@ -38,7 +38,7 @@ body:has(.ff[open]){overflow:hidden}
  .ff .ff-stage .v-frame img{object-fit:contain}
  .ff-top{top:max(8px,env(safe-area-inset-top))}
  .ff-bottom{bottom:calc(76px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;gap:8px;left:5%;right:5%}
- .ff-stage .ff-title{font-size:clamp(24px,6.8vw,32px);-webkit-line-clamp:1}
+ .ff-stage .ff-title{font-size:clamp(20px,5.2vw,24px);-webkit-line-clamp:1}
  .ff-copy small{margin-bottom:4px;font-size:10px}
  .ff .ff-stage .v-strip{max-width:100%;gap:10px}
  .ff .ff-stage .v-strip button{width:calc((100% - 30px)/4);height:clamp(48px,7vh,68px)}
@@ -50,7 +50,7 @@ body:has(.ff[open]){overflow:hidden}
 @media(max-height:500px){
  .ff .ff-stage .v-frame{inset:0;height:100%}
  .ff .ff-stage .v-frame img{object-fit:contain}
- .ff-stage .ff-title{font-size:24px}
+ .ff-stage .ff-title{font-size:20px}
  .ff-bottom{bottom:3%;background:#102015aa}
  .ff .ff-stage .v-strip button{height:44px}
 }

@@ -198,3 +198,7 @@ Lokalny Chrome z syntetycznym projektem, 320, 390 i 1366 px, przegląd zrzutów,
 TEST V2, zdjęcia publicznej realizacji oraz galerii. Na telefonach całe zdjęcie w dostępnym obszarze, powiększenie na żądanie. Miniatury, strzałki i gesty. Opcje zdjęcia prowadzą do dotychczasowych działań galerii. Tryb spotkania bez zmian. Bez migracji. Wycofanie przez poprzednie wdrożenie Workera z zasobami.
 
 Lokalny Chrome z syntetycznym projektem, 320, 390, 844 poziomo i 1366 px, miniatury, klawiatura, zoom, zamykanie i opcje galerii. Bez prób na urządzeniu fizycznym.
+
+## Typografia okładki i przeglądarki
+
+Zmniejszono podpis fotografii i nagłówek pojedynczej realizacji, zacieśniono odstępy na okładce. Lokalny Chrome 320, 390, 844 poziomo i 1366 px, długa nazwa, miniatury, zoom i opcje galerii. Przy 1366 px nagłówek 55 px i podpis 33 px, przy 390 px odpowiednio 33 i 20 px. Bez zmian kadrowania i danych.
