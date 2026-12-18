@@ -1134,7 +1134,17 @@ async function customerCard(task,day='',proposal='',eventKind=-1){
   current.setAttribute('aria-label','Status sprawy');
   const statusArea=el('div','','case-status');
   statusArea.append(current);
-  home.append(top,actions,sub,statusArea);
+  const steps=el('ol','','case-steps');
+  steps.setAttribute('role','list');
+  steps.setAttribute('aria-label','Postęp współpracy');
+  const phase=[0,0,0,1,2,2,3,4,4][n];
+  for(const [i,label] of ['Kontakt','Pomiar','Wycena','Montaż','Koniec'].entries()){
+   const step=el('li',label);
+   if(phase===i)step.setAttribute('aria-current','step');
+   else if(n!==8&&i<phase)step.classList.add('case-step-past');
+   steps.append(step);
+  }
+  home.append(top,actions,sub,statusArea,steps);
   stash.hidden=true;page.hidden=true;footer.hidden=true;
   stash.append(...f.children);
   footer.append(preview,msg,save);

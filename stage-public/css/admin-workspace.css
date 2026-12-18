@@ -326,6 +326,10 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .case-topline,.case-status,.case-footer,.case-pair{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .case-drawer .case-status{flex-wrap:wrap;margin:12px 0}
 .case-drawer select.case-badge{width:auto;max-width:100%;margin:0;cursor:pointer;font:600 1rem system-ui;min-height:44px;padding-right:24px}
+.case-home .case-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:6px 0 12px}
+.case-home .case-steps li{min-width:0;padding:5px 0 0;border-top:3px solid #dce1d8;text-align:center;font-size:.75rem;line-height:1.2;color:#486155}
+.case-home .case-steps .case-step-past{border-color:#9eb9a3}
+.case-home .case-steps [aria-current=step]{border-color:#194537;color:#194537;font-weight:750}
 .case-home .case-next{margin:14px 0}
 .case-home .case-links{margin:10px 0}
 .case-home .case-summary{margin:14px 0}

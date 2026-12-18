@@ -8,6 +8,8 @@ TEST V2 · Edytor i odczyt publiczny korzystają z site_settings.config.hero, pu
 
 # Postęp i miejsce wznowienia
 
+- 18.12 · Karta klienta ponownie pokazuje pasek „Kontakt → Pomiar → Wycena → Montaż → Koniec”, z bieżącym etapem według zapisanego statusu. Pasek jest informacyjny; „Następny krok” pozostaje główną akcją. Zamknięcie sprawy nie oznacza, że poprzednie etapy były wykonane.
+
 - 18.12 · Na stronie głównej oferta poprzedza „Wybrane realizacje”. Pozycja „Realizacje” została usunięta z menu głównej strony na komputerze i telefonie. Odsyłacze do galerii w treści oraz menu podstron pozostają dostępne.
 
 - 18.12 · Zgodnie z decyzją właściciela zatwierdzenie notatki w zapytaniu (także zapis pustego pola) aktualizuje również tę notatkę w „Moich inspiracjach”, jeśli pozycja nadal jest zapisana w albumie. Anulowanie nie zmienia żadnej wersji, a zapis nie wskrzesza usuniętej inspiracji ani nie zmienia dawnych prywatnych notatek.

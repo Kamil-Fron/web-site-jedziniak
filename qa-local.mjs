@@ -71,6 +71,15 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   const drawer=admin.locator('.case-drawer');
   const act=name=>drawer.getByRole('button',{name,exact:true}).click();
   const field=name=>drawer.locator('[name='+name+']');
+  const steps=drawer.getByRole('list',{name:'Postęp współpracy'});
+  const checkStep=async name=>{
+   await steps.waitFor();
+   assert.deepEqual(await steps.getByRole('listitem').allTextContents(),['Kontakt','Pomiar','Wycena','Montaż','Koniec']);
+   assert.equal(await steps.locator('[aria-current=step]').textContent(),name);
+   assert.equal(await steps.getByRole('button').count(),0);
+   assert(await drawer.getByText('Następny krok',{exact:true}).isVisible());
+   assert(await drawer.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  };
   async function save(expected){
    const done=admin.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/inquiries-v2'));
    await drawer.locator('[data-save-work]').click();
@@ -79,10 +88,14 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
    assert.equal(await field('status').inputValue(),expected);
    const [item]=await (await api.get('/api/admin/inquiries-v2?lead='+id)).json();
    assert.equal(item.status,expected);
+   await checkStep(({'Do kontaktu':'Kontakt','W trakcie rozmowy':'Kontakt','Umówiony pomiar':'Pomiar','Przygotowywana wycena':'Wycena','Wysłana wycena':'Wycena','W realizacji':'Montaż','Zakończone':'Koniec','Zamknięte':'Koniec'})[expected]);
   }
   const original=admin.viewportSize();
+  await admin.setViewportSize({width:360,height:800});
+  await checkStep('Kontakt');
   await admin.setViewportSize({width:1366,height:850});
   await drawer.locator('.case-badge').waitFor();
+  await checkStep('Kontakt');
   await admin.mouse.click(100,300);
   await drawer.waitFor({state:'detached'});
   await admin.locator('.command-card').filter({hasText:'KartaQA'}).click();
@@ -95,6 +108,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   await drawer.waitFor({state:'detached'});
   await admin.setViewportSize(original);
   await admin.locator('.command-card').filter({hasText:'KartaQA'}).click();
+  await checkStep('Kontakt');
   await act('Napisz');
   assert(await drawer.getByLabel('Treść odpowiedzi').isVisible());
   assert.equal(await drawer.locator('details:visible').count(),0);
@@ -122,6 +136,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   admin.once('dialog',d=>d.accept());await act('Cofnij');
   await drawer.getByText('Przywrócono poprzednie pola sprawy.').waitFor();
   assert.equal(await field('status').inputValue(),'W realizacji');
+  await checkStep('Montaż');
   await act('Rozmowa');await field('contact').fill('Nowy wpis');await save('W realizacji');
   await field('status').selectOption('Zamknięte');await save('Zamknięte');
   await admin.keyboard.press('Escape');
