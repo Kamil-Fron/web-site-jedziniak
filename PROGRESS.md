@@ -247,3 +247,7 @@ Serce we wspólnym menu otwiera ten sam album na bieżącej stronie: w galerii, 
 
 ## Pulpit · trzy widoki i szybkie działania
 Tablica, Plan dnia i Kalendarz są rozłączne. Najbliższe terminy znajdują się w Kalendarzu, a status połączeń w Ustawieniach. Menu + Dodaj prowadzi do sprawy, realizacji, pomiaru, posta, opinii i dostępności. Bez zmian bazy. npm ci --ignore-scripts i node check-local.mjs OK. Chrome z danymi demo 320/390/1366 px, wszystkie skróty, widoki i powrót z licznika do wyszukiwania. Bez fizycznego telefonu. Po CI sprawdzić widoki i dostęp na TEST V2.
+
+## TEST V2 · Inspiracje w zapytaniu to niezależna lista
+
+„Zapytaj o wybrane/zapisane” dopisuje pozycje bez duplikatów i zapisuje osobną kopię notatek oraz preferencji w tej karcie przeglądarki. Album pokazuje tylko pozycje jeszcze niedołączone; usuwanie z albumu nie usuwa pozycji z formularza. Z formularza można usunąć każdą pozycję osobno. Notatki i preferencje są wysyłane wyłącznie po zaznaczeniu dotychczasowej zgody. Po potwierdzonej wysyłce lista zapytania jest czyszczona, album pozostaje.

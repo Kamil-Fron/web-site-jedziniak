@@ -141,3 +141,7 @@ Nagłówki galerii i inspiracji porównane w Chrome (320, 390 i 1440 px): identy
 ## TEST V2 · Wspólny album inspiracji
 
 `node qa-v2-album.mjs`: Chrome, syntetyczny projekt w izolowanej bazie; otwieranie bez nawigacji z głównej, galerii, kategorii, realizacji, wizytówki i Kontaktu. Sprawdzono szerokości 390 i 1440 px, powrót fokusu, stan formularza, prywatne notatki, udostępnianie bez notatek, zgodność starszego linku i pusty album.
+
+## TEST V2 · Dopisywanie inspiracji do szkicu zapytania
+
+`node qa-v2-inquiry-inspirations.mjs`: Chrome, syntetyczna baza. Kolejne pozycje dopisują się bez przeładowania formularza i bez zastępowania poprzednich. Sprawdzono filtrowanie albumu, usuwanie z albumu niezależnie od formularza, odpięcie i ponowne dołączenie, zachowanie kopii mimo usunięcia zapisu w albumie, odświeżenie, zgodę na notatki oraz czyszczenie listy po potwierdzonym przyjęciu.

@@ -1,5 +1,27 @@
 (()=>{
  const key='viki.inspirations.1',saved={},selected=new Set();
+ const draft=new Map(),draftKey='viki.inquiry.inspirations.1';
+ const validId=id=>typeof id==='string'&&/^(?:f\d{1,15}|p[a-z0-9-]{1,100})$/.test(id);
+ const copy=value=>({note:typeof value?.note==='string'?value.note.slice(0,300):'',like:typeof value?.like==='string'?value.like.slice(0,150):''});
+ try{
+  const entries=JSON.parse(sessionStorage.getItem(draftKey));
+  if(Array.isArray(entries))for(const entry of entries.slice(0,30))if(Array.isArray(entry)&&validId(entry[0]))draft.set(entry[0],copy(entry[1]));
+ }catch{}
+ function persistDraft(){
+  try{if(draft.size)sessionStorage.setItem(draftKey,JSON.stringify([...draft]));else sessionStorage.removeItem(draftKey)}catch{}
+  window.dispatchEvent(new Event('viki-inquiry-inspirations'));
+ }
+ function attach(ids){
+  const added=[];
+  for(const id of ids)if(draft.size<30&&validId(id)&&!draft.has(id)){
+   draft.set(id,copy(saved[id]));selected.delete(id);added.push(id);
+  }
+  if(added.length)persistDraft();
+  return added;
+ }
+ function detach(id){if(draft.delete(id))persistDraft()}
+ function clearDraft(){draft.clear();persistDraft()}
+ const availableIds=()=>Object.keys(saved).filter(id=>!draft.has(id));
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
  const action=(title,fn)=>{const b=make('button',title);b.type='button';b.onclick=fn;return b};
  const image=a=>{const im=make('img');im.alt=a.alt;im.loading='lazy';im.decoding='async';im.src=a.src+'?size=small';return im};
@@ -94,7 +116,7 @@
   close.setAttribute('aria-label','Zamknij')
   title.append(shared?'Udostępnione ':'Moje ',make('i','inspiracje'))
   collection.replaceChildren(top,folio,bottom)
-  const ids=shared||Object.keys(saved);
+  const ids=shared||availableIds();
   top.append(title,make('span',String(ids.length).padStart(2,'0')),close)
   collection.dataset.columns=Math.min(3,Math.max(1,ids.length))
   if(!rows&&ids.length){
@@ -106,17 +128,28 @@
    close.focus({preventScroll:true});return;
   }
   const usable=ids.filter(find);
-  const inquire=action('',()=>{const chosen=usable.filter(id=>selected.has(id));location.assign(ask(chosen.length?chosen:usable))});
+  const inquire=action('',()=>{
+   const chosen=usable.filter(id=>selected.has(id));
+   const added=attach(chosen.length?chosen:usable);
+   if(!added.length){render(null);return}
+   collection.close();
+   if(document.querySelector('.contact-form')){
+    const target=new URL(location.href);target.hash='contact';
+    history.replaceState(history.state,'',target.pathname+target.search+target.hash);
+    document.querySelector('#contact')?.scrollIntoView();
+   }else location.assign(ask(added));
+  });
   inquire.className='cta';
   const syncInquiry=()=>{
    const n=usable.filter(id=>selected.has(id)).length
-   counter.textContent='Do zapytania: '+(n||usable.length)+' z '+usable.length
+   counter.textContent=draft.size>=30?'Limit 30 inspiracji w zapytaniu':'Do zapytania: '+Math.min(30-draft.size,n||usable.length)+' z '+usable.length
+   inquire.disabled=draft.size>=30;
    inquire.textContent=n?'Zapytaj o wybrane':'Zapytaj o zapisane'
   }
   syncInquiry();if(!shared&&usable.length)bottom.append(counter,inquire);
   if(!ids.length){
    const link=make('a','Zobacz realizacje');link.href='/galeria.html';
-   folio.append(make('p','Zapisz zdjęcie sercem, aby wrócić do niego później.'),link);
+   folio.append(make('p',!shared&&draft.size?'Brak nowych inspiracji do dołączenia. Dodane pozycje są w formularzu.':'Zapisz zdjęcie sercem, aby wrócić do niego później.'),link);
   }
   for(const id of ids){
    const a=find(id),card=make('article');
@@ -136,7 +169,7 @@
   if(!shared&&ids.length){
    const extra=make('div',null,'v-collection-extra');
    if(usable.length)extra.append(action('Udostępnij bez notatek',()=>share('/galeria.html#kolekcja='+usable.join(','))));
-   extra.append(action('Wyczyść',()=>{if(confirm('Usunąć wszystkie zapisane inspiracje i notatki?')){saved={};selected.clear();persist();render(null)}}));bottom.prepend(extra);
+   extra.append(action('Wyczyść',()=>{if(confirm('Wyczyścić album? Pozycje dołączone do zapytania pozostaną w formularzu.')){for(const id of Object.keys(saved))delete saved[id];selected.clear();persist();render(null)}}));bottom.prepend(extra);
   }
   bottom.hidden=!bottom.childElementCount;
   if(!collection.open)collection.showModal();
@@ -150,7 +183,7 @@
   view=shared;
   const token=++request;
   render(shared);
-  if(!rows&&(shared?.length||Object.keys(saved).length))loadRows().then(()=>{
+  if(!rows&&(shared?.length||availableIds().length))loadRows().then(()=>{
    if(collection.open&&request===token)render(view);
   },()=>{
    if(collection.open&&request===token)render(view,true);
@@ -172,5 +205,5 @@
    });
   }
  }
- window.vikiInspirations={saved,notes,persist,share,open,loadRows};
+ window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,detach,clearDraft,availableIds};
 })();

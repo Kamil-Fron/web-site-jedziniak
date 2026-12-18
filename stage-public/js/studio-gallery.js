@@ -43,9 +43,9 @@
  const warning=make('span');warning.setAttribute('role','status');
  bar.classList.add('gallery-tools');bar.hidden=true;
  if(!meeting){bar.append(openSaved,warning);const nav=document.querySelector('.studio-filters');nav?nav.after(bar):grid.before(bar)}document.body.append(dlg);
- if(!meeting){window.addEventListener('viki-saved',count);window.addEventListener('storage',count)}
+ if(!meeting){window.addEventListener('viki-saved',count);window.addEventListener('storage',count);window.addEventListener('viki-inquiry-inspirations',count)}
  let searchToggle;
- function count(){const n=Object.keys(saved).length;openSaved.textContent='Moje inspiracje ('+n+')';openSaved.hidden=!n;bar.hidden=!n&&!searchToggle&&!warning.textContent}
+ function count(){const n=Object.keys(saved).length;const available=album?.availableIds().length??n;openSaved.textContent=available?'Moje inspiracje ('+available+')':'Moje inspiracje';openSaved.hidden=!n;bar.hidden=!n&&!searchToggle&&!warning.textContent}
  function persist(){
   count();
   if(!album.persist())warning.textContent='Przeglądarka nie zapisała zmian na tym urządzeniu.';
