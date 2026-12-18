@@ -256,3 +256,6 @@ Tablica, Plan dnia i Kalendarz są rozłączne. Najbliższe terminy znajdują si
 Tablica, Plan dnia i Kalendarz otwierają wspólną kartę z następnym krokiem, etapem, rozmowami i historią. Zapis przypomnienia dla nowej sprawy, rozmowy lub umówionego i wykonanego pomiaru podpowiada status. Wysłanie wyceny, przyjęcie zamówienia i zakończenie montażu wymagają potwierdzenia oraz zapisu. Ręczna zmiana ma pierwszeństwo. Cofnij przywraca pola ostatniego zapisu w otwartej karcie przy zgodnej rewizji, z zachowaniem historii rozmów i prośby o opinię. Bez migracji i wysyłek.
 
 Lokalne npm ci --ignore-scripts i node check-local.mjs OK, także pełna ścieżka w qa-local. Chrome na danych syntetycznych 320/390/1366 px, konflikt dwóch kart i przeciąganie. Bez fizycznego telefonu. Przy integracji zmian z develop zsynchronizowano licznik po zapisaniu projektu z albumem. Test liczy jedno wspólne pobranie danych od wejścia do kontaktu do otwarcia albumu. Następny krok po CI to kontrola odczytu na TEST V2.
+
+## Karta klienta · tło
+Kliknięcie rozpoczęte i zakończone poza kartą uruchamia tę samą ochronę zmian co Zamknij i Escape. npm ci --ignore-scripts i node check-local.mjs OK, w tym anulowanie i potwierdzenie zamknięcia z notatką. Po CI sprawdzić odczyt na TEST V2. Bez zmian kalendarza.

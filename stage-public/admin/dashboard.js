@@ -968,6 +968,18 @@ async function customerCard(task,day='',proposal=''){
   if(!saving&&(!dirty||confirm('Zamknąć kartę bez zapisania zmian?')))dialog.close();
  }
  close.onclick=leave;
+ const outside=e=>{
+  const r=dialog.getBoundingClientRect();
+  return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);
+ };
+ let backdrop=false;
+ dialog.onpointerdown=e=>{backdrop=e.isPrimary&&e.button===0&&outside(e)};
+ dialog.onpointercancel=()=>{backdrop=false};
+ dialog.onclick=e=>{
+  const dismiss=backdrop&&outside(e);
+  backdrop=false;
+  if(dismiss)leave();
+ };
  dialog.oncancel=e=>{e.preventDefault();leave()};
  dialog.onclose=async()=>{
   dialog.remove();

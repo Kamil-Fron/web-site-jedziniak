@@ -79,6 +79,21 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
    const [item]=await (await api.get('/api/admin/inquiries-v2?lead='+id)).json();
    assert.equal(item.status,expected);
   }
+  const original=admin.viewportSize();
+  await admin.setViewportSize({width:1366,height:850});
+  await drawer.locator('.case-badge').waitFor();
+  await admin.mouse.click(100,300);
+  await drawer.waitFor({state:'detached'});
+  await admin.locator('.command-card').filter({hasText:'KartaQA'}).click();
+  await act('Notatka');await field('notes').fill('Niezapisana');
+  admin.once('dialog',d=>d.dismiss());
+  await admin.mouse.click(100,300);
+  assert.equal(await field('notes').inputValue(),'Niezapisana');
+  admin.once('dialog',d=>d.accept());
+  await admin.mouse.click(100,300);
+  await drawer.waitFor({state:'detached'});
+  await admin.setViewportSize(original);
+  await admin.locator('.command-card').filter({hasText:'KartaQA'}).click();
   await act('Przypomnij');await field('reminder').fill('2027-07-14');await save('Do kontaktu');
   await act('Rozmowa');await field('contact').fill('Pomiar w sobotę');await save('W trakcie rozmowy');
   await act('Umów pomiar');await field('day').fill('2027-07-17');await field('time').fill('10:30');await save('Umówiony pomiar');
