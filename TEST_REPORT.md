@@ -117,3 +117,7 @@ Drugi przebieg node check-local.mjs zakończył się pomyślnie: 13 testów Node
 5. Klient z polecenia: główna → galeria → projekt → formularz, trzy kliknięcia. Porównanie „Przed i po” na projekcie i obsługa powiększenia strzałkami / Escape. Projekt w formularzu dołączony z góry i odpinany jednym kliknięciem.
 
 Scenariusze używają Chrome/Chromium i danych syntetycznych w odrębnych bazach. Nie oznaczają odbioru na fizycznym iPhonie ani rzeczywistej dostawy e-mail, publikacji lub wysłania zapytania do pracowni.
+
+## TEST V2 · Menu i hierarchia nagłówków · 18.12.2026
+
+`node qa-v2-navigation.mjs` w Chrome: 320, 390, 800, 1280 i 1600 px. Sprawdzono rzeczywiste przejście O pracowni → Realizacje, kolejność wspólnego menu w wersji desktopowej i mobilnej, przełączenie Kuchnie → Salon, odnośnik z aktywnego slajdu, zgodność rozmiarów na desktopie, zachowany mobilny tytuł galerii, brak poziomego przewijania i dostępność wariantu porównawczego. Nie wysyłano formularzy ani nie modyfikowano danych na TEST V2 przez ten test.

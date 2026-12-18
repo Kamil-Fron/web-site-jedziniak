@@ -6,7 +6,7 @@ const editions=[
 const svg=path=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const arrow=svg('M2 12h19m-7-7 7 7-7 7')
 const brand='<a class="vm-brand" href="/">VIKI MEBLE<small>PRACOWNIA STOLARSKA</small></a>'
-const links='<a href="/galeria.html">Realizacje</a><a href="#offer">Oferta</a><a href="#about">Pracownia</a><a href="#contact">Kontakt</a>'
+const links='<a href="#offer">Oferta</a><a href="/galeria.html">Realizacje</a><a href="#about">Pracownia</a><a href="#contact">Kontakt</a>'
 const plan='<a class="vm-plan" href="#contact">Zaplanuj meble '+svg('M5 19 19 5M6 5h13v13')+'</a>'
 const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${links}</nav><div>
 <a class="vm-heart" aria-label="Moje inspiracje" href="/galeria.html#moje-inspiracje">${svg('M12 21 3 12C-3 5 7-1 12 6 17-1 27 5 21 12Z')}</a>${plan}

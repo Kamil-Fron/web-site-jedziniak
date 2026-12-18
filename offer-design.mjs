@@ -51,7 +51,7 @@ function section(n,items,live=false){
  :`<div class="of-tour">${pictures}<div class="of-lead" aria-live="polite">${map(({name,url,text},i)=>`<div data-slide="${i}" ${i?'hidden':''}><small>Oferta pracowni &nbsp; / &nbsp; ${number(i)} — ${number(items.length-1)}</small><h2>${name}</h2><p>${text}</p><a class="of-gallery" href="${url}">Zobacz w galerii ${arrow}</a></div>`)}</div>
  ${items.length===1?'':`<div class="of-controls"><button type="button" aria-label="Poprzednia kategoria" data-move="-1">${arrow}</button><button type="button" aria-label="Następna kategoria" data-move="1">${arrow}</button></div>
  <div class="of-tabs">${map(picker)}</div>`}</div>`
- return `<section id="offer" class="of-demo of-${n}" aria-label="Oferta">${content}
+ return `<section id="offer" class="of-demo of-${n}${live?' of-live':''}" aria-label="Oferta">${content}
  <div class="of-foot"><a href="/galeria.html">Cała galeria ${arrow}</a><span data-credit>${items[0].src?'':'Przykładowe aranżacje'}</span></div>
  ${live?'':`<nav aria-label="Porównanie wariantów"><a href="/design/oferta">Porównaj warianty</a>${variants.map(([name],i)=>`<a href="${link(i)}" aria-label="${name}" ${i+1===n?'aria-current="page"':''}>${number(i)}</a>`).join('')}</nav>`}</section>`
 }

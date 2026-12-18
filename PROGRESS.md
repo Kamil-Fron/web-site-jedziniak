@@ -208,3 +208,10 @@ Zmniejszono podpis fotografii i nagłówek pojedynczej realizacji, zacieśniono 
 Menu pokazuje czerwone serce przy niepustej kolekcji. W albumie i przy zdjęciu można zaznaczyć kilka detali oraz dopisać wspólną notatkę do danej inspiracji. Poprzednie pojedyncze wybory pozostają czytelne. Lista trafia do istniejącego pola like (do 150 znaków) po zgodzie na przekazanie notatek. Bez migracji. Wycofanie przez poprzednie wdrożenie z uwzględnieniem dawnego limitu 50 znaków.
 
 Lokalny Chrome 320, 390 i 1366 px, 9 zaznaczeń, przeładowanie, usuwanie, kolor serca, formularz i odczyt dwóch detali w panelu. Bez testu fizycznego telefonu.
+
+## TEST V2 · Menu i hierarchia nagłówków · 18.12.2026
+
+- Link w „O pracowni” nosi nazwę „Zobacz realizacje” i prowadzi do galerii.
+- W menu Immersive (desktop i telefon) Oferta znajduje się przed Realizacjami. Zmiana obejmuje wspólny nagłówek podstron.
+- Tytuł galerii na desktopie oraz nazwy kategorii w głównej Ofercie mają skalę nagłówka „O pracowni”. Mobilny tytuł galerii i demonstracje typografii pozostawiono bez zmian. W głównej Ofercie zmniejszono też nazwy kategorii na telefonie.
+- Układ galerii, mechanizm albumu, dane i integracje bez zmian.
