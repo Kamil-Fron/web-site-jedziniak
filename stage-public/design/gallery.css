@@ -1,0 +1,57 @@
+#main.gr{--paper:#f9f6ee;--fir:#19372d;--serif:"Cormorant Garamond",Georgia,serif;background:var(--paper);color:var(--fir);padding:clamp(28px,3vw,60px) 0 64px}
+#main.gr :is(.inside-hero,.inside-gallery){padding:0;margin:0 auto;width:90%;max-width:1640px;display:block}
+#main.gr .inside-hero>div{max-width:none;position:relative}
+.gr .gr-compare{display:flex;align-items:center;gap:6px;position:absolute;right:0;top:-12px;font:13px Arial,sans-serif}
+.gr-compare a{display:grid;place-items:center;min-height:44px;min-width:44px;text-decoration:none}
+.gr-compare a:is([aria-current],:hover){text-decoration:underline;text-underline-offset:5px}
+#main.gr :is(.breadcrumb,h1,h2,.gallery-project-link,figcaption,.gallery-project-title,.gr-compare a,.gallery-results-status,#gallery-state){color:inherit}
+#main.gr h1{font:500 clamp(54px,6.6vw,126px)/1 var(--serif);letter-spacing:-.05em;margin:20px 0 28px}
+#main.gr h2{font:500 clamp(26px,2.4vw,48px)/1.1 var(--serif);margin:18px 0}
+#main.gr .studio-filters{display:flex;flex-wrap:wrap;border-block:1px solid #839286;gap:0 clamp(16px,2.2vw,48px);margin:0 0 12px}
+#main.gr .studio-filters a{border:0;border-bottom:2px solid transparent;color:inherit;background:none;padding:14px 0;text-decoration:none}
+#main.gr .studio-filters a:is([aria-current=page],:hover){border-color:currentColor;font-weight:600}
+#main.gr .gallery-tools button{border-radius:0}
+#main.gr .studio-photos{gap:clamp(12px,1.8vw,36px);grid-template-columns:repeat(2,minmax(0,1fr))}
+#main.gr .studio-photos figure{min-width:0;margin:0;background:none}
+#main.gr .studio-photos figure>:first-child{display:block;overflow:hidden;border:0;background:none;width:100%;padding:0;text-align:left}
+#main.gr .studio-photos img{display:block;width:100%;height:auto;aspect-ratio:1.55;object-fit:cover;transition:filter .4s}
+#main.gr figure>:first-child:hover img{filter:brightness(.88)}
+#main.gr .studio-photos [data-save]{border-radius:50%;top:12px;right:12px}
+#main.gr :is(.gallery-project-title,figcaption){display:block;font:500 clamp(22px,2vw,38px)/1.12 var(--serif);padding:12px 0;overflow-wrap:anywhere}
+#main.gr-1 figure:nth-child(3n+1){grid-column:1/-1}
+#main.gr-1 figure:nth-child(3n+1) img{aspect-ratio:2.55;max-height:62svh}
+#main.gr-2{background:var(--fir);color:var(--paper)}
+#main.gr-2 h1{text-align:center;font-size:clamp(44px,5vw,90px)}
+#main.gr-2 .studio-filters{justify-content:center}
+#main.gr-2 .studio-photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;position:relative;scrollbar-width:thin;scrollbar-color:#d6d3bc #294739}
+#main.gr-2 figure{flex:0 0 82%;scroll-snap-align:start}
+#main.gr-2 figure:only-child{flex-basis:100%}
+#main.gr-2 .studio-photos figure img{height:clamp(340px,54svh,840px)}
+.gr-rail{display:flex;align-items:center;justify-content:end;gap:10px;font-size:14px}
+.gr-rail button{border-radius:50%;border:1px solid currentColor;width:44px;height:44px;background:none;color:inherit;font-size:22px;cursor:pointer}
+.gr-rail button:disabled{opacity:.45}
+#main.gr-2 .gallery-search{color:inherit}
+#main.gr-3{background:#e8ede4}
+#main.gr-3 h1{font-size:clamp(40px,4vw,72px)}
+#main.gr-3 .studio-photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#main.gr-3 .studio-photos figure img{aspect-ratio:1.25}
+#main.gr-3 :is(.gallery-project-title,figcaption){font:500 16px/1.35 Arial,sans-serif}
+#main.gr :focus-visible{outline:3px solid #b6873e;outline-offset:2px}
+@media(max-width:760px){
+ #main.gr{padding-top:12px}
+ .gr .gr-compare{position:static;justify-content:end;gap:2px}
+ .gr-compare a:first-child{margin-right:auto}
+ #main.gr .breadcrumb{display:none}
+ #main.gr h1{font-size:clamp(34px,9vw,60px);margin:12px 0 22px}
+ #main.gr .studio-filters{gap:0 12px;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between}
+ #main.gr .studio-filters a{font-size:13px;padding:6px 0;justify-content:center}
+ #main.gr-1 figure:nth-child(3n+1) img{aspect-ratio:1.2}
+ #main.gr-1 .studio-photos figure img{aspect-ratio:.86}
+ #main.gr-2 figure{flex-basis:90%}
+ #main.gr-2 .studio-photos figure img{height:45svh}
+ #main.gr-3 .studio-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #main.gr-3 .studio-photos figure img{aspect-ratio:.95}
+ #main.gr-3 :is(.gallery-project-title,figcaption){font-size:14px}
+ #main.gr .studio-photos [data-save]{top:5px;right:5px}
+}
+@media(prefers-reduced-motion:reduce){#main.gr figure img{transition:none}}

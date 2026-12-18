@@ -1,3 +1,4 @@
+import {galleryDesign} from './gallery-design.mjs';
 import {contactPage} from './contact-design.mjs';
 import {readHero,editHero,heroImage} from './hero-settings.mjs';
 import {materialPage,materialEditor} from './material-design.mjs';
@@ -505,6 +506,7 @@ async function handle(req,env){
  if(!['GET','HEAD'].includes(m))return fail('Niedozwolona metoda.',405);
  if(p==='/design'||p.startsWith('/design/')){
    if(env.STAGE_MODE!=='test')return fail('Nie znaleziono.',404);
+   if(/^\/design\/realizacje(?:-0[123])?\/?$/.test(p))return galleryDesign(env,req,p.replace(/\/$/,''));
    if(/^\/design\/kontakt(?:-0[123])?\/?$/.test(p))return contactPage(env,req,p.replace(/\/$/,''));
    if(/^\/design\/materialy(?:-0[123])?\/?$/.test(p))return materialPage(env,req,p.replace(/\/$/,''));
    if(/^\/design\/oferta(?:-0[123])?\/?$/.test(p))return offerPage(env,req,p.replace(/\/$/,''));

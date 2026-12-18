@@ -176,3 +176,7 @@ Bez migracji. Osobna wersja w site_settings, dostęp przez sesję admina. Lokaln
 Strona główna TEST V2 korzysta z istniejącego formularza w układzie 02. Realizacje → zdjęcie opublikowanej realizacji → Okładki → Ustaw jako tło Kontaktu lub Przywróć domyślne tło Kontaktu. Zalecany szeroki kadr. Ukrycie projektu przywraca domyślną fotografię. Bez migracji, slot contact w page_covers. Pozostałe sekcje i demonstracje bez zmian.
 
 Lokalne próby Chrome 320, 390 i 1366 px, telefon, załączniki, wybór i reset tła, odrzucenie ukrytego zdjęcia i powrót domyślnego kadru. Bez fizycznego telefonu. Wycofanie przez poprzednie wdrożenie Workera z zasobami.
+
+## Realizacje · trzy podglądy TEST V2
+
+/design/realizacje prowadzi do wariantów Album pracowni, Panorama i Katalog. Korzystają z galerii i jej filtrów, bez zmian widoku /galeria.html i stopki. Miniatury porównawcze przygotowano na 15 przykładowych ujęciach z powtórzeniami. Lokalny Chrome 320, 390 i 1366 px, filtr, przycisk inspiracji, zdjęcie, Escape, przesuwanie panoramy. Bez fizycznego telefonu. Do wyboru układ strony zbiorczej. Podstrony szczegółów pozostają wspólne.

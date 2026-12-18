@@ -1,4 +1,5 @@
 (()=>{
+ const layout=document.currentScript.dataset.layout;
  const category=document.currentScript.dataset.category;
  const meeting=document.currentScript.dataset.meeting==='true';
  const params=new URLSearchParams(location.hash.slice(1));
@@ -234,7 +235,9 @@
  };
  function tile(a){
   const fig=make('figure'),pic=image(a);
+  if(layout&&layout!=='3')pic.removeAttribute('sizes');
   pic.width=640;pic.height=450;pic.srcset=a.src+'?size=small 1x, '+a.src+' 2x';
+  if(layout&&layout!=='3')pic.removeAttribute('srcset');
   if(a.project){
    const link=make('a',null,'gallery-project-link');
    link.href='/realizacje/'+a.project.slug;
@@ -258,11 +261,28 @@
   function append(focus){
    const next=covers.slice(shown,shown+batch).map(tile);
    wrap.append(...next);
+   if(layout==='2')requestAnimationFrame(()=>wrap.onscroll?.());
    shown+=next.length;
    progress.textContent='Wyświetlono '+shown+' z '+covers.length;
    if(shown===covers.length)more.remove();
    more.textContent='Pokaż więcej';
    if(focus)next[0]?.querySelector('a,button')?.focus();
+  }
+  if(layout==='2'&&covers.length>1){
+   const rail=make('div',null,'gr-rail'),counter=make('span');
+   const step=()=>wrap.children[1].offsetLeft-wrap.children[0].offsetLeft;
+   const move=d=>wrap.scrollBy({left:d*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+   const prev=action('←',()=>move(-1)),next=action('→',()=>move(1));
+   prev.setAttribute('aria-label','Poprzedni kadr');next.setAttribute('aria-label','Następny kadr');
+   function sync(){
+    if(!wrap.children[1]||!step())return;
+    const end=wrap.scrollLeft+wrap.clientWidth>=wrap.scrollWidth-2;
+    prev.disabled=wrap.scrollLeft<2;next.disabled=end;
+    counter.textContent=(end?wrap.children.length:1+Math.round(wrap.scrollLeft/step()))+' / '+covers.length;
+   }
+   wrap.onscroll=sync;
+   new ResizeObserver(sync).observe(wrap);
+   rail.append(counter,prev,next);where.append(rail);
   }
   where.append(wrap);
   if(covers.length>batch){
@@ -299,7 +319,7 @@
    const nav=document.querySelector('.studio-filters'),filters=nav?[...nav.querySelectorAll('a')]:[];
    const keys=['',...Object.keys(names)];
    const galleryPage=!category;
-   const galleryUrl=key=>'/galeria.html'+(key?'?kategoria='+encodeURIComponent(key):'');
+   const galleryUrl=key=>(layout?location.pathname:'/galeria.html')+(key?'?kategoria='+encodeURIComponent(key):'');
    const readCategory=()=>{const key=new URLSearchParams(location.search).get('kategoria');return galleryPage&&Object.hasOwn(names,key)?key:category||''};
    let active=readCategory();
    const note=make('p',null,'gallery-results-status');note.setAttribute('role','status');
