@@ -295,3 +295,10 @@ Panel → Ustawienia → Dane testowe (DEMO). Dwa niezależne przełączniki ora
 
 ## TEST V2 · Krótkie efekty i informacja zwrotna w panelu
 Realizacje: przycisk dodawania pokazuje numer przygotowywanego zdjęcia, a podczas wysyłki stan bez fikcyjnych procentów. Wynik lub błąd jest pod przyciskiem; nieudany zapis nie usuwa wybranych plików. Przy dłuższym pierwszym wczytywaniu galerii pokazują się szkielety kafelków, a wyszukiwarka po tytule lub opisie zostaje widoczna. Pulpit: prowadnica aktywnego widoku przesuwa się między Tablicą, Planem dnia i Kalendarzem. Karta klienta: menu rozwija się od „···”; Escape zwraca fokus na przycisk. DEMO: animowana kontrolka zachowuje obsługę klawiaturą i osobny zapis. Ustawienie systemowe ograniczenia ruchu wyłącza efekty. Nie zmieniano usuwania, danych, kolejności publikacji ani Facebooka.
+
+## TEST V2 · Kontakt i szkic formularza
+Telefon i e-mail widoczne jednocześnie, bez wybierania kanału. Klient podaje co najmniej jedną poprawną metodę, obie są zapisywane, jeśli je poda. Przy braku kontaktu formularz pokazuje komunikat przy polach; API sprawdza to niezależnie.
+
+Wiadomość, dane kontaktowe, szczegóły projektu, zaznaczone inspiracje i do trzech przygotowanych zdjęć zostają w tej samej karcie po odświeżeniu i po dołączeniu kolejnej inspiracji. Zapisywany szkic jest lokalny dla karty, nie trafia do pracowni przed wysłaniem. Potwierdzenie przyjęcia czyści szkic, załączniki oraz wybór w wiadomości, ale nie usuwa albumu zapisanych inspiracji. Błąd lub brak potwierdzenia nie kasuje szkicu; ponowienie nie tworzy duplikatu. Zdjęcia trafiają do szkicu po przygotowaniu; jeśli przeglądarka nie pozwoli ich zachować lub odświeżenie nastąpi w trakcie, formularz prosi o ponowny wybór.
+
+Test Chrome w izolacji: brak kontaktu, e-mail, telefon, oba pola, utracona odpowiedź i ponowienie po odświeżeniu, dołączenie kolejnej inspiracji z galerii, przywrócenie kompletu pól i zdjęcia, osobna karta oraz pusty formularz po przyjęciu. Bez rzeczywistych wysyłek i bez zmian bazy.

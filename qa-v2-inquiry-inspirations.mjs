@@ -33,7 +33,7 @@ try{
   const r=await api.post('/api/upload',{headers,multipart:{category,images:{name:'demo.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}}})
   assert.equal(r.status(),201)
   const [a]=await r.json();const key='f'+a.id
-  fixtures.push({...a,key,like,note});saved[key]={like,note}
+  fixtures.push({...a,key,like,note,png});saved[key]={like,note}
  }
  await page.evaluate(saved=>localStorage.setItem('viki.inspirations.1',JSON.stringify(saved)),{[fixtures[0].key]:saved[fixtures[0].key]})
  await page.reload()
@@ -145,9 +145,38 @@ try{
  await selection.getByText('Salon',{exact:true}).waitFor()
  assert.deepEqual(await list(),['Kuchnia','Salon'])
  assert.equal(await consent.isChecked(),false)
- await message.fill('Próbna wiadomość o dwóch inspiracjach.')
- await form.locator('[name=name]').fill('QA szkic inspiracji')
- await form.locator('[name=email]').fill('qa-inspiracje@example.invalid')
+ const formValues={message:'Próbna wiadomość: proszę zachować wszystkie dane po przejściu do galerii.',name:'QA szkic inspiracji',email:'qa-inspiracje@example.invalid',phone:'000000079',category:'szafa',town:'Testowo',dimensions:'120 x 240 cm',requested:'Wiosną'};
+ await form.locator('#inquiry-details summary').click()
+ for(const [key,value] of Object.entries(formValues)){
+  const field=form.locator('[name='+key+']')
+  if(key==='category')await field.selectOption(value);else await field.fill(value)
+ }
+ const photoField=form.locator('[name=photos]');
+ await photoField.setInputFiles({name:'szkic.png',mimeType:'image/png',buffer:Buffer.from(fixtures[0].png,'base64')})
+ await form.getByText('Zdjęcia zachowane w tym szkicu.').waitFor()
+ const assertDraft=async()=>{
+  for(const [key,value] of Object.entries(formValues))assert.equal(await form.locator('[name='+key+']').inputValue(),value,key)
+  assert(await form.locator('#inquiry-details').evaluate(d=>d.open))
+  assert.equal(await photoField.evaluate(f=>f.files.length),1)
+ }
+ await page.goto('/galeria.html')
+ await page.evaluate(key=>{
+  const data=JSON.parse(localStorage.getItem('viki.inspirations.1'));data[key]={requestNote:'Nowe ujęcie po powrocie'};
+  localStorage.setItem('viki.inspirations.1',JSON.stringify(data))
+ },fixtures[2].key)
+ await open();await album.getByText('Łazienka',{exact:true}).waitFor()
+ await album.getByRole('button',{name:'Zapytaj o zapisane'}).click()
+ await selection.getByText('Łazienka',{exact:true}).waitFor()
+ assert.deepEqual(await list(),['Kuchnia','Salon','Łazienka'])
+ await assertDraft()
+ await page.reload()
+ await selection.getByText('Łazienka',{exact:true}).waitFor()
+ await assertDraft()
+ const isolatedPage=await visitors.newPage()
+ await isolatedPage.goto('/#contact')
+ assert.equal(await isolatedPage.locator('.contact-form [name=name]').inputValue(),'')
+ assert.equal(await isolatedPage.locator('.contact-form [name=message]').inputValue(),'')
+ await isolatedPage.close()
  const sent=page.waitForResponse(r=>r.url().endsWith('/api/v2/inquiry')&&r.request().method()==='POST')
  await form.getByRole('button',{name:/Wyślij zapytanie/}).click()
  assert.equal((await sent).status(),201)
@@ -155,7 +184,13 @@ try{
  const entries=await (await api.get('/api/admin/inquiries-v2')).json()
  const lead=entries.find(x=>x.name==='QA szkic inspiracji')
  assert.ok(lead)
- assert.deepEqual(lead.inspirations.map(({id,note,like})=>({id,note,like})),fixtures.slice(0,2).map(({id},i)=>({id,note:i===0?'Notatka poprawiona w formularzu':'',like:''})))
+ assert.deepEqual(lead.inspirations.map(({id,note,like})=>({id,note,like})),fixtures.slice(0,3).map(({id},i)=>({id,note:['Notatka poprawiona w formularzu','','Nowe ujęcie po powrocie'][i],like:''})))
+ assert.equal(lead.email,formValues.email);assert.equal(lead.phone,formValues.phone);assert.equal(lead.category,formValues.category)
+ assert.equal(lead.town,formValues.town);assert.equal(lead.dimensions,formValues.dimensions);assert.equal(lead.requested,formValues.requested);assert.equal(lead.files.length,1)
+ await page.reload()
+ for(const key of Object.keys(formValues))assert.equal(await form.locator('[name='+key+']').inputValue(),'',key)
+ assert.equal(await photoField.evaluate(f=>f.files.length),0)
+ assert(await selection.isHidden())
  await open();await album.getByText('Salon',{exact:true}).waitFor()
  const legacy=await visitors.request.post('/api/v2/inquiry',{headers,multipart:{
   requestId:randomUUID(),name:'QA stara wersja',email:'qa-stara@example.invalid',message:'Test starszego formularza z niedozwoloną notatką.',
@@ -165,7 +200,7 @@ try{
  const old=(await (await api.get('/api/admin/inquiries-v2')).json()).find(x=>x.name==='QA stara wersja')
  assert.equal(old.inspirations[0].note,'');assert.equal(old.inspirations[0].like,'Układ')
  assert.deepEqual(errors,[])
- console.log('OK Inspiracje w zapytaniu · dopisywanie, filtrowanie, usuwanie tylko w formularzu, niezmienny tekst, zapis w albumie i wiadomości, zgoda, odświeżenie i wysyłka')
+ console.log('OK Inspiracje w zapytaniu · dopisywanie, filtrowanie, usuwanie tylko w formularzu, niezmienny tekst, zachowanie wszystkich pól i zdjęcia po powrocie i odświeżeniu, osobna karta, czyszczenie po wysłaniu')
 }finally{
  await browser?.close()
  server.kill()

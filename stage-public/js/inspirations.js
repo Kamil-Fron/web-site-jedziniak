@@ -3,10 +3,14 @@
  const draft=new Map(),draftKey='viki.inquiry.inspirations.1';
  const validId=id=>typeof id==='string'&&/^(?:f\d{1,15}|p[a-z0-9-]{1,100})$/.test(id);
  const copy=value=>({like:typeof value?.like==='string'?value.like.slice(0,150):'',requestNote:typeof value?.requestNote==='string'?value.requestNote.slice(0,300):''});
- try{
-  const entries=JSON.parse(sessionStorage.getItem(draftKey));
-  if(Array.isArray(entries))for(const entry of entries.slice(0,30))if(Array.isArray(entry)&&validId(entry[0]))draft.set(entry[0],copy(entry[1]));
- }catch{}
+ function restoreDraft(){
+  try{
+   const entries=JSON.parse(sessionStorage.getItem(draftKey));
+   draft.clear();
+   if(Array.isArray(entries))for(const entry of entries.slice(0,30))if(Array.isArray(entry)&&validId(entry[0]))draft.set(entry[0],copy(entry[1]));
+  }catch{}
+ }
+ restoreDraft();
  function persistDraft(){
   try{if(draft.size)sessionStorage.setItem(draftKey,JSON.stringify([...draft]));else sessionStorage.removeItem(draftKey)}catch{}
   window.dispatchEvent(new Event('viki-inquiry-inspirations'));
@@ -222,5 +226,5 @@
    });
   }
  }
- window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,editDraft,detach,clearDraft,availableIds};
+ window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,editDraft,detach,clearDraft,restoreDraft,availableIds};
 })();

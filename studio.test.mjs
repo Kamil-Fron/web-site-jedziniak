@@ -41,14 +41,20 @@ test('Jawny przełącznik TEST udostępnia stronę, ale nie panel, załączniki 
   assert.equal((await call(path,publicTest)).status,401,path)
  }
 })
-test('Telefon zamiast e-maila wymaga wskazania metody',async()=>{
+test('Wystarczy poprawny telefon lub e-mail; oba mogą zostać zapisane',async()=>{
  const form=new FormData()
  for(const [k,v] of Object.entries({name:'Test',message:'Test formularza',phone:'+48000000000'}))form.set(k,v)
- assert((await collect(form)).error)
- form.set('preference','phone')
+ assert.equal((await collect(form)).preference,'phone')
  assert.equal((await collect(form)).email,'')
+ form.set('email','test@example.invalid')
+ const both=await collect(form)
+ assert.equal(both.phone,'+48000000000');assert.equal(both.email,'test@example.invalid');assert.equal(both.preference,'email')
  form.set('phone','??')
- assert((await collect(form)).error)
+ assert.match((await collect(form)).error,/numer telefonu/)
+ form.delete('phone')
+ assert.equal((await collect(form)).preference,'email')
+ form.delete('email')
+ assert.equal((await collect(form)).error,'Podaj telefon lub adres e-mail.')
  form.set('website','x'.repeat(600));assert((await collect(form)).ignored)
 })
 test('Awaria e-maila i blokada niewłaściwego odbiorcy',async()=>{

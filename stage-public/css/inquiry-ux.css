@@ -26,3 +26,8 @@
 .studio .viki-form .v-attachments img{display:block;width:94px;height:68px;object-fit:cover}
 .studio .viki-form .v-attachments button{font-size:.77rem;cursor:pointer}
 .studio .viki-form .form-note{font-size:.83rem;margin:0}
+.studio .viki-form .viki-contact-methods{padding:0;border:0;margin:0;min-width:0}
+.studio .viki-form .viki-contact-methods .viki-field-hint{margin:0 0 .45rem}
+.studio .viki-form .viki-contact-error{color:#8e302b;margin:.45rem 0 0;font-size:.88rem}
+.studio .viki-form :is(.viki-contact-error,#inquiry-photo-draft):empty{margin:0}
+.studio .viki-form :is([name=phone],[name=email])[aria-invalid=true]{border-color:#8e302b}

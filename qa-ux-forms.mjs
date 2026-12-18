@@ -31,10 +31,15 @@ try{
  }
  await page.setViewportSize({width:390,height:844})
  assert(await message.isVisible());assert(await form.locator('[name=photos]').isHidden())
- assert.equal(await form.locator('textarea:required,input:required,select:required').count(),3)
+ assert.equal(await form.locator('textarea:required,input:required,select:required').count(),2)
+ assert(await form.locator('[name=phone]').isVisible());assert(await form.locator('[name=email]').isVisible())
  assert.equal(await form.locator('[name=kind]').count(),0)
  const short='Czy wykonujecie szafę pod skosem?'
- await message.fill(short);await form.locator('[name=name]').fill('QA krótkie');await form.locator('[name=email]').fill('krotkie@example.invalid')
+ await message.fill(short);await form.locator('[name=name]').fill('QA krótkie')
+ await submit.click();await form.locator('#inquiry-contact-error').filter({hasText:'Podaj telefon lub adres e-mail.'}).waitFor()
+ assert.equal(await posted('QA krótkie'),undefined)
+ assert(await form.locator('[name=phone]:focus').count())
+ await form.locator('[name=email]').fill('krotkie@example.invalid')
  // Simulate a dropped confirmation. Retry uses the same ID and writes exactly once.
  let firstBody
  await page.route('**/api/v2/inquiry',async r=>{
@@ -46,13 +51,15 @@ try{
  await form.getByText('Brak potwierdzenia zapisu.',{exact:false}).waitFor()
  const first=(await posted('QA krótkie')).id
  assert(firstBody.includes(first));assert.equal(await message.inputValue(),short)
+ await page.reload();assert.equal(await message.inputValue(),short)
+ assert.equal(await form.locator('[name=email]').inputValue(),'krotkie@example.invalid')
  await submit.click()
  await form.getByText('Zapytanie zostało zapisane.',{exact:false}).waitFor()
  const simple=await posted('QA krótkie')
  assert.equal(simple.id,first);assert.equal(simple.kind,null);assert.equal(simple.email,'krotkie@example.invalid')
  assert.equal(simple.message,short);assert.equal(simple.files.length,0);assert.equal(simple.inspirations.length,0)
  assert.equal((await (await api.get(endpoint)).json()).filter(x=>x.name==='QA krótkie').length,1)
- console.log('PASS krótka wiadomość: 3 pola, brak wyboru trybu; utracona odpowiedź, zachowana treść i ponowienie bez duplikatu')
+ console.log('PASS krótka wiadomość: telefon lub e-mail, bez dodatkowego wyboru; utracona odpowiedź, zachowana treść i ponowienie bez duplikatu')
 
  const file=async(color,i)=>({
   name:'qa'+i+'.png',mimeType:'image/png',
@@ -89,8 +96,10 @@ try{
  await page.goto(href);await selection.getByText('Kuchnia QA',{exact:true}).waitFor()
  const rich='Proszę o wycenę kuchni z dużym blatem roboczym i ukrytym gniazdem. Potrzebuję miejsca na sprzęt w zabudowie i jednej wysokiej szafy. Chcę zachować wolne przejście przy drzwiach. W załączniku są wyłącznie wygenerowane szkice testowe.'
  await message.fill(rich);await form.locator('[name=name]').fill('QA rozbudowane')
- await form.locator('#contact-callback').check();await form.locator('[name=phone]').fill('000000000')
- assert(await form.locator('[name=email]').isDisabled());assert(await form.locator('[name=phone]').isVisible())
+ await form.locator('[name=phone]').fill('abc')
+ await submit.click();await form.locator('#inquiry-contact-error').filter({hasText:'Wpisz poprawny numer telefonu.'}).waitFor()
+ await form.locator('[name=phone]').fill('000000000')
+ assert(await form.locator('[name=email]').isEnabled());assert(await form.locator('[name=phone]').isVisible())
  await openDetails.click()
  await form.locator('[name=town]').fill('Testowo')
  await form.locator('[name=dimensions]').fill('360 × 240 × 270 cm')

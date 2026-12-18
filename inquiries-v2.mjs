@@ -16,10 +16,14 @@ export async function collect(form){
  if(form.get('website'))return {ignored:true};
  const name=clean(form.get('name'),100,2),email=clean(form.get('email'),200,5),message=clean(form.get('message'),3000,10),town=clean(form.get('town'),100);
  const category=clean(form.get('category'),50), list=['','kuchnia','szafa','salon','lazienka','inne'];
- const phone=clean(form.get('phone'),24),preference=form.get('preference')||'email',requested=clean(form.get('requested'),80);
- const digits=phone.replace(/[ ()-]/g,'');
- if(!['email','phone'].includes(preference)||((form.get('phone')||preference==='phone')&&!/^\+?\d{7,15}$/.test(digits)))return e('Podaj poprawny telefon lub wybierz e-mail.');
- if(!name||((preference==='email'||form.get('email'))&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email))||!message||!list.includes(category))return e('Sprawdź dane i treść wiadomości.');
+ const phone=clean(form.get('phone'),24),requested=clean(form.get('requested'),80);
+ const digits=phone.replace(/[ ()-]/g,''),preferred=form.get('preference');
+ if(!phone&&!email)return e('Podaj telefon lub adres e-mail.');
+ if(form.get('phone')&&!/^\+?\d{7,15}$/.test(digits))return e('Wpisz poprawny numer telefonu.');
+ if(form.get('email')&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email))return e('Wpisz poprawny adres e-mail.');
+ if(!name||!message||!list.includes(category))return e('Sprawdź dane i treść wiadomości.');
+ // Starsze formularze mogą nadal wskazywać kanał; bez wyboru obie dane są zachowywane.
+ const preference=phone&&(!email||preferred==='phone')?'phone':'email';
  const files=form.getAll('photos').filter(x=>typeof x==='string'||x.size!==0);
  if(files.length>3)return e('Możesz dodać do 3 zdjęć.');
  const attachments=[];
