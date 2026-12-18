@@ -83,6 +83,17 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await more.waitFor()
  const tiles=many.locator('.studio-photos figure')
  assert.equal(await tiles.count(),13)
+ assert.equal(await many.locator('.gr-compare').count(),0)
+ const originalSize=many.viewportSize()
+ for(const width of [320,390,760,1366]){
+  await many.setViewportSize({width,height:844})
+  const [a,b,c]=await tiles.evaluateAll(nodes=>nodes.slice(0,3).map(n=>n.getBoundingClientRect().toJSON()))
+  assert(b.top>=a.bottom)
+  if(width<=760)assert(c.top>=b.bottom&&c.left===a.left&&b.width===a.width)
+  else assert(c.top===b.top&&c.left>b.left)
+  assert(await many.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await many.setViewportSize(originalSize)
  await more.press('Enter')
  assert.equal(await tiles.count(),25)
  assert(await tiles.nth(12).locator('a').first().evaluate(x=>x===document.activeElement))

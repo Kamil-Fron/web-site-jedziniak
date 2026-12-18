@@ -112,7 +112,8 @@ async function handle(req,env){
    if(p==='/'||p==='/index.html'){
     return contactPage(env,req,'/');
    }
-   if(/^\/(galeria|kuchnia|sypialnia|salon|lazienka|inne|wizytowka)\.html$/.test(p)){
+   if(p==='/galeria.html')return galleryDesign(env,req,p);
+   if(/^\/(kuchnia|sypialnia|salon|lazienka|inne|wizytowka)\.html$/.test(p)){
     return withNavigation(await env.ASSETS.fetch(new Request(new URL(p,u),{method:m})));
    }
   }

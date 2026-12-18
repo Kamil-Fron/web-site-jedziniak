@@ -38,6 +38,8 @@
 #main.gr-3 :is(.gallery-project-title,figcaption){font:500 16px/1.35 Arial,sans-serif}
 #main.gr :focus-visible{outline:3px solid #b6873e;outline-offset:2px}
 @media(max-width:760px){
+ #main.gr-album .studio-photos{grid-template-columns:minmax(0,1fr);gap:22px}
+ #main.gr-album .studio-photos figure:nth-child(n) img{aspect-ratio:1.2;max-height:none}
  #main.gr{padding-top:12px}
  .gr .gr-compare{position:static;justify-content:end;gap:2px}
  .gr-compare a:first-child{margin-right:auto}

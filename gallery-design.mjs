@@ -13,13 +13,14 @@ const index=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta na
 export async function galleryDesign(env,req,path){
  let html=index
  if(path!=='/design/realizacje'){
-  const i=Number(path.at(-1))-1
+  const live=path==='/galeria.html'
+  const i=live?0:Number(path.at(-1))-1
   const page=await withNavigation(await env.ASSETS.fetch(new Request(new URL('/galeria.html',req.url))))
   if(!page.ok)return page
-  const nav=`<nav class="gr-compare" aria-label="Porównanie galerii"><a href="/design/realizacje">Porównaj warianty</a>${versions.map(([name],j)=>`<a href="${href(j)}" aria-label="${name}" ${i===j?'aria-current="page"':''}>0${j+1}</a>`).join('')}</nav>`
+  const nav=live?'':`<nav class="gr-compare" aria-label="Porównanie galerii"><a href="/design/realizacje">Porównaj warianty</a>${versions.map(([name],j)=>`<a href="${href(j)}" aria-label="${name}" ${i===j?'aria-current="page"':''}>0${j+1}</a>`).join('')}</nav>`
   html=(await page.text()).replace('<title>',`<title>${versions[i][0]} · `)
    .replace('</head>','<link rel="stylesheet" href="/design/gallery.css"></head>')
-   .replace('<main id="main">',`<main id="main" class="gr gr-${i+1}">`)
+   .replace('<main id="main">',`<main id="main" class="gr gr-${i+1}${live?' gr-album':''}">`)
    .replace('<h1>Realizacje</h1>',`<h1>Realizacje <i>pracowni</i></h1>${nav}`)
    .replace('data-category=""','data-category="" data-layout="'+(i+1)+'"')
  }

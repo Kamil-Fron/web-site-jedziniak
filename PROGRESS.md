@@ -180,3 +180,9 @@ Lokalne próby Chrome 320, 390 i 1366 px, telefon, załączniki, wybór i reset 
 ## Realizacje · trzy podglądy TEST V2
 
 /design/realizacje prowadzi do wariantów Album pracowni, Panorama i Katalog. Korzystają z galerii i jej filtrów, bez zmian widoku /galeria.html i stopki. Miniatury porównawcze przygotowano na 15 przykładowych ujęciach z powtórzeniami. Lokalny Chrome 320, 390 i 1366 px, filtr, przycisk inspiracji, zdjęcie, Escape, przesuwanie panoramy. Bez fizycznego telefonu. Do wyboru układ strony zbiorczej. Podstrony szczegółów pozostają wspólne.
+
+## Realizacje · zatwierdzony Album pracowni
+
+Na TEST V2 /galeria.html korzysta z wariantu 01 bez przełącznika. Do 760 px włącznie jedna kolumna, wyżej układ albumowy. Zmiana dotyczy wyłącznie strony zbiorczej. Wzorce demonstracyjne, kategorie, szczegóły i stopka bez zmian. Bez migracji. Powrót przez poprzednie wdrożenie Workera z zasobami.
+
+Testy Chrome z danymi syntetycznymi. Geometria 320, 390, 760 i 1366 px, filtrowanie, inspiracje, zamknięcie zdjęcia i zachowanie kategorii. Bez fizycznego telefonu.
