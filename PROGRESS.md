@@ -186,3 +186,9 @@ Lokalne próby Chrome 320, 390 i 1366 px, telefon, załączniki, wybór i reset 
 Na TEST V2 /galeria.html korzysta z wariantu 01 bez przełącznika. Do 760 px włącznie jedna kolumna, wyżej układ albumowy. Zmiana dotyczy wyłącznie strony zbiorczej. Wzorce demonstracyjne, kategorie, szczegóły i stopka bez zmian. Bez migracji. Powrót przez poprzednie wdrożenie Workera z zasobami.
 
 Testy Chrome z danymi syntetycznymi. Geometria 320, 390, 760 i 1366 px, filtrowanie, inspiracje, zamknięcie zdjęcia i zachowanie kategorii. Bez fizycznego telefonu.
+
+## Pojedyncza realizacja · W świetle dnia
+
+Na TEST V2 /realizacje/{slug} korzysta z wariantu 02 na komputerze i układu Album wnętrza do 760 px. Okładka jest pierwszym zdjęciem przeglądarki. Pozostałe ujęcia są w trzech kolumnach. Zachowano zapis inspiracji, zapytanie, detale, porównanie i opis. Bez migracji. Wycofanie przez poprzednie wdrożenie Workera z zasobami.
+
+Lokalny Chrome z syntetycznym projektem, 320, 390 i 1366 px, przegląd zrzutów, otwarcie okładki i trzeciego ujęcia, licznik oraz Escape. Bez fizycznego telefonu.
