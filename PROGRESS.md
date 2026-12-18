@@ -160,3 +160,9 @@ Bez migracji. Ustawienia z kontrolą rewizji, odczyt wyłącznie publicznych zdj
 ## Materiały i detale · trzy podglądy TEST V2
 
 /design/materialy zawiera Próbnik, Tryptyk i W środku kuchni. Widoki /design/materialy-01 do -03 korzystają z aktualnej strony, podmieniając tylko sekcję #materialy-viki. Wykorzystują dotychczasowe wizualizacje HERO jako przykłady, bez przypisywania im produktów. W Chrome sprawdzono 320, 390 i 1366 px, zmianę opisu, klawiaturę, przejście do kontaktu i zachowanie pierwotnej sekcji na /. Dla punktów 03 zastosowano wspólny kadr. Wybór docelowej wersji pozostaje otwarty.
+
+## Materiały i detale · wybrany wariant 03 W środku kuchni
+
+TEST V2 korzysta z wariantu 03 na / i /index.html. Ustawienia → Materiały i detale → Wybierz zdjęcie z publicznej galerii → wybierz numer i dotknij kadru lub użyj suwaków → uzupełnij nazwy i opisy → Zapisz materiały i detale. Przywróć wzór 03 wymaga zapisania. Niedostępne zdjęcie powoduje powrót do przykładu. Zachowano trzy demonstracje.
+
+Bez migracji. Osobna wersja w site_settings, dostęp przez sesję admina. Lokalny Chrome z danymi testowymi, zmiana zdjęcia i opisu, położenie punktu na 320, 390 i 1366 px, klawiatura i konflikt wersji. Bez prób na fizycznym iPhonie. Powrót przez poprzednie wdrożenie Workera z zasobami.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Panel VikiMeble</title><link rel="stylesheet" href="/css/admin-workspace.css"><script defer src="/js/qrcode.js"></script><script defer src="/admin/dashboard.js?v=studio2"></script><link rel="stylesheet" href="/admin/hero.css"><script defer src="/admin/hero.js"></script><link rel="manifest" href="/panel.webmanifest"><link rel="apple-touch-icon" href="/images/panel-192.png"><meta name="theme-color" content="#214634"></head>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Panel VikiMeble</title><link rel="stylesheet" href="/css/admin-workspace.css"><script defer src="/js/qrcode.js"></script><script defer src="/admin/dashboard.js?v=studio2"></script><link rel="stylesheet" href="/admin/hero.css"><script defer src="/admin/hero.js"></script><script defer src="/admin/material.js"></script><link rel="stylesheet" href="/admin/material.css"><link rel="manifest" href="/panel.webmanifest"><link rel="apple-touch-icon" href="/images/panel-192.png"><meta name="theme-color" content="#214634"></head>
 <body><a class="skip" href="#main">Przejdź do treści</a><header class="top"><div class="shell top-row"><a class="brand" href="/admin/dashboard.html">VIKI<span>MEBLE</span><small>PANEL PRACOWNI</small></a><div class="top-links"><a href="/">Zobacz stronę</a><button type="button" class="secondary" id="logout">Wyloguj</button></div></div></header>
 <main id="main" class="shell"><div class="intro"><span class="tag">Wersja testowa</span><div class="guide-heading"><h1>Panel pracowni</h1><button type="button" class="secondary" id="guide-open" aria-controls="guide" aria-expanded="false">Przewodnik</button></div><p>Używaj tylko danych testowych.</p></div>
 <nav class="switch" aria-label="Sekcje panelu"><a href="#pulpit">Pulpit</a><a href="#galeria">Realizacje</a><a href="#zgloszenia">Zapytania</a><a href="#publikacje">Publikacje</a><a href="#opinie">Opinie</a><a href="#statystyki">Statystyki</a><a href="#ustawienia">Ustawienia</a></nav>
@@ -49,7 +49,17 @@
 </form>
 <p id="hero-status" role="status"></p>
 <dialog id="hero-modal" aria-label="Podgląd pierwszego ekranu"><button type="button" autofocus>Zamknij podgląd</button><div><iframe title="Podgląd przed zapisem"></iframe></div></dialog>
-</details><div class="columns">
+</details>
+<details id="material-editor" class="card"><summary>Materiały i detale · zdjęcie i punkty</summary>
+<p>Wybierz zdjęcie kuchni z publicznej galerii. Nowe zdjęcia dodasz w Realizacjach. Sprawdź kadr i opisy przed zapisem.</p>
+<form id="material-form"><fieldset disabled>
+<div class="actions"><button type="button" class="secondary" id="mt-gallery">Wybierz zdjęcie</button><button type="button" class="secondary" id="mt-reset">Przywróć wzór 03</button></div>
+<div id="mt-images" hidden></div>
+<p>Wybierz numer, a następnie dotknij zdjęcia w miejscu, które chcesz opisać.</p>
+<div id="mt-preview"><img alt="Podgląd kadru"><button type="button">01</button><button type="button">02</button><button type="button">03</button></div>
+<div id="mt-fields"></div>
+<button type="submit">Zapisz materiały i detale</button>
+</fieldset></form><p role="status" id="mt-status"></p></details><div class="columns">
 <article class="card"><h2>Dane pracowni</h2><p>Dane publiczne zmienią się na tym podglądzie po zapisaniu. Nie zmienią obecnej strony pod innym adresem.</p>
 <form id="settings-form"><fieldset disabled id="settings-fields"><legend>Kontakt na stronie</legend>
 <label>Dostępność przy formularzu<select name="availability"><option value="">Ukryta</option><option>Przyjmuję zamówienia</option><option>Ograniczona dostępność</option><option>Wstrzymane zapisy</option><option>Termin ustalany indywidualnie</option></select></label>

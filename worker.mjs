@@ -1,5 +1,5 @@
 import {readHero,editHero,heroImage} from './hero-settings.mjs';
-import {materialPage} from './material-design.mjs';
+import {materialPage,materialEditor} from './material-design.mjs';
 import {offerPage} from './offer-design.mjs';
 import {designPage,withNavigation} from './design.mjs';
 import {retryDelivery,saveWork,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
@@ -91,6 +91,14 @@ async function handle(req,env){
   return env.STAGE_MODE==='test'&&p.startsWith('/realizacje/')?withNavigation(result):result;
  }
  if(env.STAGE_MODE==='test'){
+  if(p==='/api/admin/materials'){
+   if(!await isAdmin())return deny();
+   if(m==='GET')return json(await materialEditor(db));
+   if(m!=='PUT')return fail('Niedozwolona metoda.',405);
+   let data;try{data=await body(req,6000)}catch{return fail('Sprawdź dane punktów.',400)}
+   const out=await materialEditor(db,data||{});
+   return out.error?fail(out.error,409):json(out);
+  }
   if(p==='/api/admin/hero'){
    if(!await isAdmin())return deny();
    if(!['GET','POST','PUT'].includes(m))return fail('Niedozwolona metoda.',405);
@@ -100,7 +108,7 @@ async function handle(req,env){
   if(m==='GET'||m==='HEAD'){
    if(p.startsWith('/hero-image/'))return heroImage(db,p.slice(12),u.searchParams.get('small')==='1'?'.small':u.searchParams.get('mobile')==='1'?'.mobile':'',m==='HEAD');
    if(p==='/'||p==='/index.html'){
-    return offerPage(env,req,'/');
+    return materialPage(env,req,'/');
    }
    if(/^\/(galeria|kuchnia|sypialnia|salon|lazienka|inne|wizytowka)\.html$/.test(p)){
     return withNavigation(await env.ASSETS.fetch(new Request(new URL(p,u),{method:m})));
