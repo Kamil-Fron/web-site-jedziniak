@@ -818,7 +818,18 @@ function editor(item){
   l.lastChild.required=false;advanced.append(l);
  }
  const selected=p.id?photos.filter(x=>x.project?.id===p.id).sort((a,b)=>a.project.position-b.project.position):[item];
- const points=p.points||[],details=el('details'),compare=el('select'),left=el('select'),right=el('select'),target=el('select'),canvas=el('img'),markers=el('div');
+ const points=(p.points||[]).map(x=>({...x})),details=el('details'),compare=el('select'),left=el('select'),right=el('select'),target=el('select'),canvas=el('img');
+ const scene=el('div','','project-pin-scene'),photoButton=button('','project-pin-image'),markers=el('div','','project-pins');
+ const editPoint=el('div','','project-pin-edit'),pointField=el('label'),pointTitle=el('span'),pointText=el('input');
+ const deletePoint=button('Usuń punkt','secondary'),pointStatus=el('p','','hint');
+ pointStatus.setAttribute('role','status');
+ pointText.type='text';pointText.maxLength=120;pointText.placeholder='Np. frezowany uchwyt';
+ pointField.append(pointTitle,pointText);editPoint.append(pointField,deletePoint);
+ editPoint.hidden=true;
+ photoButton.setAttribute('aria-label','Dodaj punkt na zdjęciu');
+ photoButton.append(canvas);scene.append(photoButton,markers);
+ let active=null,draft=null;
+ const currentPhoto=()=>Number(target.value);
  details.append(el('summary','Detale i porównanie'));
  for(const label of ['Bez porównania','Przed i po','Projekt i realizacja','Otwarta i zamknięta','Światło włączone i wyłączone'])compare.add(new Option(label,label));
  compare.setAttribute('aria-label','Rodzaj porównania');
@@ -832,24 +843,64 @@ function editor(item){
   if(left.value===right.value&&right.length>1)right.selectedIndex=left.selectedIndex===0?1:0;
  };
  compare.onchange();
- canvas.className='detail-target';canvas.alt='Wskaż detal na zdjęciu';
- function renderPoints(){
-  canvas.src=selected.find(x=>x.id===Number(target.value)).src;
-  markers.replaceChildren();
-  for(const point of points.filter(x=>x.photo===Number(target.value))){
-   const remove=button('Usuń punkt · '+point.label,'secondary');
-   remove.onclick=()=>{points.splice(points.indexOf(point),1);renderPoints()};markers.append(remove);
-  }
+ canvas.className='detail-target';canvas.alt='Podgląd zdjęcia do oznaczenia';
+ function shownPoints(){
+  return (draft?[...points,draft]:points).filter(x=>x.photo===currentPhoto());
  }
- target.onchange=renderPoints;
- canvas.onclick=e=>{
+ function renderPins(){
+  markers.replaceChildren();
+  shownPoints().forEach((point,i)=>{
+   const pin=button(String(i+1),'project-pin');
+   pin.style.setProperty('--pin-x',point.x+'%');pin.style.setProperty('--pin-y',point.y+'%');
+   pin.setAttribute('aria-label','Edytuj punkt '+(i+1)+(point.label?': '+point.label:''));
+   pin.setAttribute('aria-pressed',String(point===active));
+   pin.onclick=()=>{
+    if(point!==draft)draft=null;
+    active=point;pointStatus.textContent='';renderPins();showPoint(true);
+   };
+   markers.append(pin);
+  });
+ }
+ function showPoint(focus=false){
+  const n=shownPoints().indexOf(active);
+  editPoint.hidden=n<0;
+  if(n<0)return;
+  pointTitle.textContent='Opis punktu '+(n+1);
+  pointText.value=active.label;
+  if(focus){pointText.focus({preventScroll:true});pointText.scrollIntoView({block:'nearest'});}
+ }
+ function renderPoints(){
+  const photo=selected.find(x=>x.id===currentPhoto());
+  if(photo&&canvas.getAttribute('src')!==photo.src)canvas.src=photo.src;
+  renderPins();showPoint();
+ }
+ target.onchange=()=>{active=draft=null;pointStatus.textContent='';renderPoints()};
+ photoButton.onclick=e=>{
   const r=canvas.getBoundingClientRect();
-  const label=prompt('Co widać w tym miejscu? Do 120 znaków.')?.trim();
-  if(label){
-   points.push({photo:Number(target.value),x:100*(e.clientX-r.left)/r.width,y:100*(e.clientY-r.top)/r.height,label});renderPoints();
-  }
+  if(!canvas.naturalWidth||!r.width||!r.height){pointStatus.textContent='Poczekaj, aż zdjęcie się wczyta.';return}
+  if(!draft&&points.filter(p=>selected.some(a=>a.id===p.photo)).length>=24){pointStatus.textContent='Możesz oznaczyć maksymalnie 24 detale na realizację.';return}
+  const percent=n=>Math.min(100,Math.max(0,n*100));
+  const x=e.detail?percent((e.clientX-r.left)/r.width):50;
+  const y=e.detail?percent((e.clientY-r.top)/r.height):50;
+  active=draft={photo:currentPhoto(),x,y,label:''};pointStatus.textContent='';
+  renderPins();showPoint(true);
  };
- details.append(el('p','Dotknij detalu na zdjęciu, aby go opisać.'),canvas,markers);
+ pointText.oninput=()=>{
+  active.label=pointText.value;
+  if(active===draft&&active.label.trim()){points.push(draft);draft=null;}
+  const n=shownPoints().indexOf(active);
+  markers.children[n]?.setAttribute('aria-label','Edytuj punkt '+(n+1)+(active.label.trim()?': '+active.label.trim():''));
+  pointStatus.textContent='';
+ };
+ pointText.onkeydown=e=>{
+  if(e.key==='Enter'){e.preventDefault();markers.children[shownPoints().indexOf(active)]?.focus()}
+ };
+ deletePoint.onclick=()=>{
+  if(active===draft)draft=null;else points.splice(points.indexOf(active),1);
+  active=null;pointStatus.textContent='Usunięto punkt z edycji. Zapisz realizację, aby zachować zmianę.';
+  renderPins();showPoint();photoButton.focus();
+ };
+ details.append(el('p','Dotknij miejsca na zdjęciu, aby dodać punkt. Wybierz numer, aby edytować opis.','hint'),scene,editPoint,pointStatus);
  function draw(){
   for(const [s,id] of [[left,p.compare?.left],[right,p.compare?.right],[target,null]]){
    const keep=s.value||String(id);
@@ -891,9 +942,15 @@ function editor(item){
  f.append(details,check,el('small','W szkicu wszystkie wybrane zdjęcia znikną z galerii. Dołączaj tylko własne realizacje.'),note,save);
  dlg.append(f);document.body.append(dlg);draw();dlg.showModal();
  f.onsubmit=async e=>{
-  e.preventDefault();save.disabled=true;
+  e.preventDefault();
+  const invalid=[...points,...(draft?[draft]:[])].find(point=>selected.some(a=>a.id===point.photo)&&!point.label.trim());
+  if(invalid){
+   details.open=true;target.value=String(invalid.photo);active=invalid;renderPoints();
+   pointStatus.textContent='Wpisz opis punktu albo go usuń.';showPoint(true);return;
+  }
+  save.disabled=true;
   try{
-   await send('/api/admin/projects','POST',{...Object.fromEntries(new FormData(f)),category:item.category,id:p.id,revision:p.revision,remove,points:points.filter(x=>selected.some(a=>a.id===x.photo)),compare:compare.selectedIndex?{label:compare.value,left:Number(left.value),right:Number(right.value)}:null,featured:featured.checked,featuredHome:featuredHome.checked,published:published.checked,ids:selected.map(x=>x.id)});
+   await send('/api/admin/projects','POST',{...Object.fromEntries(new FormData(f)),category:item.category,id:p.id,revision:p.revision,remove,points:points.filter(x=>selected.some(a=>a.id===x.photo)).map(x=>({...x,label:x.label.trim()})),compare:compare.selectedIndex?{label:compare.value,left:Number(left.value),right:Number(right.value)}:null,featured:featured.checked,featuredHome:featuredHome.checked,published:published.checked,ids:selected.map(x=>x.id)});
    dlg.close();await loadGallery();flash('Zapisano realizację.');
   }catch(err){if(dlg.open)note.textContent=err.message;else flash('Zapisano. Odśwież panel.',true)}
   finally{save.disabled=false}

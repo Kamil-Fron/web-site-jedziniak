@@ -30,6 +30,8 @@ To lokalna wersja testowa. Wpisuj dane próbne. Nie publikuj postów i nie rozda
 
 W zapytaniu otwórz **Zaplanuj pomiar**, podaj polską datę i godzinę, czas w minutach oraz miejsce. Wybierz status **Umówiony pomiar** i zapisz. Rozwiń ponownie sprawę. Pobierz ICS do kalendarza albo przygotuj wydarzenie Google. Przed przekazaniem adresu i opisu sprawdź ich treść. Zmiany w panelu nie aktualizują wcześniej pobranego pliku.
 
+W **Realizacje → Edytuj → Detale i porównanie** wybierz zdjęcie, dotknij miejsca i wpisz opis. Dotknij numerka, aby poprawić lub usunąć punkt, a na końcu zapisz realizację. W galerii klienci zobaczą opis po najechaniu, dotknięciu lub przejściu klawiszem Tab.
+
 Na spotkanie wybierz **Realizacje → Prezentacja na spotkanie**. Zaznacz prace i otwórz pokaz. Zostaw panel otwarty. W pokazie wybieraj zdjęcia, zakończ i przekaż wybór. Wróć do panelu, otwórz właściwe zapytanie, dodaj wybór do notatki i zapisz. Nie oddawaj klientowi odblokowanego urządzenia z dostępną sesją panelu.
 
 ## Publikacje i dostępność

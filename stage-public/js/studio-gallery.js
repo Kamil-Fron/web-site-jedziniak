@@ -99,13 +99,42 @@
   if(p){
    const points=p.points?.filter(x=>x.photo===a.id)||[];
    if(points.length){
-    const detail=make('details'),canvas=make('div',null,'v-points'),note=make('p');
-    detail.append(make('summary','Detale na zdjęciu ('+points.length+')'),canvas,note);
-    canvas.append(image(a));note.setAttribute('aria-live','polite');
+    const detail=make('details'),canvas=make('div',null,'v-points'),note=make('p',null,'v-point-note');
+    const hint=make('p','Wskaż numer lub go dotknij, aby zobaczyć opis.','v-point-hint');
+    note.hidden=true;note.setAttribute('aria-live','polite');
+    detail.append(make('summary','Detale na zdjęciu ('+points.length+')'),hint,canvas);
+    canvas.append(image(a),note);
+    let pinned=-1,hovered=-1,focused=-1;
+    const pins=[];
+    function displayPoint(){
+     const active=hovered>=0?hovered:focused>=0?focused:pinned;
+     note.hidden=active<0;
+     if(active>=0){note.textContent=points[active].label;note.classList.toggle('at-top',points[active].y>=65)}
+     else note.textContent='';
+     pins.forEach((pin,i)=>{pin.setAttribute('aria-pressed',String(i===pinned));pin.classList.toggle('active',i===active)});
+    }
+    function clearPoint(){
+     pinned=hovered=focused=-1;displayPoint();
+    }
     points.forEach(({x,y,label},i)=>{
-     const b=action(String(i+1),()=>note.textContent=label);
-     b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label','Detal '+(i+1)+': '+label);canvas.append(b);
-    });more.append(detail);
+     const b=action(String(i+1),()=>{
+      const toggle=pinned===i;
+      pinned=toggle?-1:i;hovered=focused=-1;displayPoint();
+     });
+     b.style.setProperty('--pin-x',x+'%');b.style.setProperty('--pin-y',y+'%');
+     b.setAttribute('aria-label','Detal '+(i+1)+': '+label);b.setAttribute('aria-pressed','false');
+     b.onpointerenter=e=>{if(e.pointerType==='mouse'){hovered=i;displayPoint()}};
+     b.onpointerleave=()=>{if(hovered===i){hovered=-1;displayPoint()}};
+     b.onfocus=()=>{if(b.matches(':focus-visible')){focused=i;displayPoint()}};
+     b.onblur=()=>{if(focused===i){focused=-1;displayPoint()}};
+     pins.push(b);canvas.append(b);
+    });
+    canvas.firstChild.onclick=clearPoint;
+    detail.ontoggle=()=>{if(!detail.open)clearPoint()};
+    detail.onkeydown=e=>{
+     if(e.key==='Escape'&&!note.hidden){e.preventDefault();e.stopPropagation();clearPoint()}
+    };
+    more.append(detail);
    }
    if(p.compare){
     const left=items.find(a=>a.id===p.compare.left),right=items.find(a=>a.id===p.compare.right);
