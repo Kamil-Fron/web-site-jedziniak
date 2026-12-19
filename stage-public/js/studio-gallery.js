@@ -124,11 +124,12 @@
      b.style.setProperty('--pin-x',x+'%');b.style.setProperty('--pin-y',y+'%');
      b.setAttribute('aria-label','Detal '+(i+1)+': '+label);b.setAttribute('aria-pressed','false');
      b.onpointerenter=e=>{if(e.pointerType==='mouse'){hovered=i;displayPoint()}};
-     b.onpointerleave=()=>{if(hovered===i){hovered=-1;displayPoint()}};
      b.onfocus=()=>{if(b.matches(':focus-visible')){focused=i;displayPoint()}};
      b.onblur=()=>{if(focused===i){focused=-1;displayPoint()}};
      pins.push(b);canvas.append(b);
     });
+    // Allow the pointer to cross the photo on its way from the pin to the description.
+    canvas.onpointerleave=e=>{if(e.pointerType==='mouse'&&hovered>=0){hovered=-1;displayPoint()}};
     canvas.firstChild.onclick=clearPoint;
     detail.ontoggle=()=>{if(!detail.open)clearPoint()};
     detail.onkeydown=e=>{

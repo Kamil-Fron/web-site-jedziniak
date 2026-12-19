@@ -6,6 +6,7 @@ import {randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {chromium} from 'playwright'
+import {imageDimensions} from './image-dimensions.mjs'
 
 const dir=mkdtempSync(join(tmpdir(),'viki-hero-')),password=randomUUID()
 const server=spawn(process.execPath,['stage-local.mjs'],{env:{...process.env,VIKI_LOCAL_DATA_DIR:dir,VIKI_PORT:'0',VIKI_LOCAL_PASSWORD:password,VIKI_SHOW_LOCAL_PASSWORD:'0'},stdio:['ignore','pipe','inherit']})
@@ -29,19 +30,27 @@ try{
  const saved=async()=>await (await api.get(url)).json()
  const original=await saved()
  assert.equal(original.slides.length,3)
+ await publicPage.goto('/')
+ const preset=publicPage.locator('.vm-art picture')
+ assert.deepEqual(await preset.locator('source').evaluate(x=>[Number(x.getAttribute('width')),Number(x.getAttribute('height'))]),[800,918])
+ assert.equal(await preset.locator('img').getAttribute('fetchpriority'),'high')
+ assert.notEqual(await preset.locator('img').getAttribute('loading'),'lazy')
  const body=s=>({headers,multipart:{state:JSON.stringify(s)}})
  assert.equal((await api.put(url,body({...original,seconds:1}))).status(),400)
  assert.equal((await api.put(url,body({...original,slides:[{id:777,crop:original.slides[0].crop}]}))).status(),400)
- const file=async(color)=>{
-  const raw=await p.evaluate(color=>{
-   const c=document.createElement('canvas');c.width=800;c.height=500
+ const file=async(color,width=800,height=500,mime='image/png')=>{
+  const raw=await p.evaluate(({color,width,height,mime})=>{
+   const c=document.createElement('canvas');c.width=width;c.height=height
    const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,800,500)
    g.fillStyle='white';g.fillRect(80,60,40,40)
-   return c.toDataURL().split(',')[1]
-  },color)
-  return {name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(raw,'base64')}
+   return c.toDataURL(mime).split(',')[1]
+  },{color,width,height,mime})
+  return {name:'synthetic.'+mime.split('/')[1],mimeType:mime,buffer:Buffer.from(raw,'base64')}
  }
  const img=await file('#739878')
+ assert.deepEqual(imageDimensions(img.buffer),[800,500])
+ for(const mime of ['image/jpeg','image/webp'])assert.deepEqual(imageDimensions((await file('#739878',601,379,mime)).buffer),[601,379])
+ assert.equal(imageDimensions(img.buffer.slice(0,18)),null)
  assert.equal((await api.post('/api/upload',{headers,multipart:{category:'kuchnia',images:img}})).status(),201)
  await admin.addInitScript(()=>localStorage.setItem('viki.guide.done.1','1'))
  await p.goto('/admin/dashboard.html#ustawienia')
@@ -54,7 +63,7 @@ try{
  for(let i=0;i<2;i++)await form.getByText('Usuń z pokazu').last().click()
  await p.click('#hero-library')
  await p.locator('#hero-choices div button').first().click()
- await p.setInputFiles('#hero-file',await file('#603429'))
+ await p.setInputFiles('#hero-file',await file('#603429',1200,750))
  await form.locator('[maxlength="150"]').fill('Przykładowa wyspa')
  await form.getByText('Ustaw jako początkowy').last().click()
  await form.getByText('Wcześniej').last().click()
@@ -93,12 +102,15 @@ try{
  assert.equal(gallery.length,1)
  await publicPage.goto('/')
  assert.equal(await publicPage.locator('.vm-art img').getAttribute('alt'),'Przykładowa wyspa')
- assert.equal(await publicPage.locator('.vm-art img').evaluate(x=>x.naturalWidth),800)
+ assert.equal(await publicPage.locator('.vm-art img').evaluate(x=>x.naturalWidth),960)
+ assert.deepEqual(await publicPage.locator('.vm-art picture > img').evaluate(x=>[Number(x.getAttribute('width')),Number(x.getAttribute('height'))]),[1200,750])
+ assert.deepEqual(await publicPage.locator('.vm-art picture > source').evaluate(x=>[Number(x.getAttribute('width')),Number(x.getAttribute('height'))]),[960,600])
  assert.match(await publicPage.locator('.vm-art img').evaluate(x=>x.currentSrc),/mobile=1/)
  assert.equal(await publicPage.locator('.vm-copy p').textContent(),'Dąb & światło')
  await publicPage.click('[data-play]')
  await publicPage.click('[data-index="3"]')
  await publicPage.waitForFunction(()=>document.querySelector('.vm-art img').src.includes('/images/'))
+ assert.deepEqual(await publicPage.locator('.vm-art picture > img').evaluate(x=>[Number(x.getAttribute('width')),Number(x.getAttribute('height'))]),[800,500])
  const carousel=publicPage.locator('.vm-hero')
  const prev=carousel.getByRole('button',{name:'Poprzedni kadr',exact:true})
  const next=carousel.getByRole('button',{name:'Następny kadr',exact:true})

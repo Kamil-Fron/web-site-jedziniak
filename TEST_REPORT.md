@@ -156,3 +156,7 @@ W izolowanym Chrome sprawdzono zmianę detali pojedynczej inspiracji, zachowanie
 ## TEST V2 · Strzałki głównej karuzeli
 
 Rozszerzony test Chrome qa-hero.mjs sprawdza widoczne nawigowanie w obie strony, przejście między skrajnymi kadrami, Enter, klawisze kierunkowe i miniatury. Kontrolki mieszczą się przy 320, 390 i 1440 px, a strzałki i miniatury nie pojawiają się przy jednym kadrze. Powrót do pierwszego kadru nie pozostawia go ukrytego przed czytnikiem ekranu. Test w osobnej bazie, bez zmian zdjęć ani ustawień w podglądzie.
+
+## TEST V2 · Opisy detali i wymiary pierwszego ekranu
+
+Lokalny Chrome: przejście kursorem od numeru do opisu, utrzymanie i zamknięcie opisu klawiszem Escape bez zamykania galerii, opuszczenie zdjęcia, fokus i przełączanie dotykiem. Test na syntetycznej realizacji. qa-hero.mjs: wymiary dla wersji mobilnej, osobnego JPEG i zdjęcia z galerii, weryfikacja nagłówków JPEG, PNG i WebP oraz zachowanie pierwszeństwa ładowania pierwszego kadru. Gdy wymiary starszego pliku nie są dostępne, pierwsza sekcja używa proporcji ramki 16:9. Nie mierzono LCP w terenie.

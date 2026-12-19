@@ -1,5 +1,6 @@
 import {visiblePhoto} from './demo-visibility.mjs';
 import {preview} from './design.mjs'
+import {imageDimensions} from './image-dimensions.mjs'
 
 const initial={
  title:'Meble, z którymi',accent:'dobrze się mieszka.',
@@ -13,13 +14,16 @@ const slot="SELECT photo FROM page_covers WHERE slot='home'"
 const invalid=message=>{throw new RangeError(message)}
 async function resolve(db,state,hideDemo=false){
  const ids=state.slides.filter(s=>s.id).map(s=>s.id)
- const photos=ids.length?(await db.prepare("SELECT id,alt,filename,slug FROM public_photos WHERE id IN (SELECT value FROM json_each(?))"+(hideDemo?' AND '+visiblePhoto():'')).bind(JSON.stringify(ids)).all()).results:[]
+ const photos=ids.length?(await db.prepare("SELECT id,alt,filename,slug,substr((SELECT data FROM photo_bytes WHERE photo_bytes.filename=public_photos.filename),1,32768) AS header FROM public_photos WHERE id IN (SELECT value FROM json_each(?))"+(hideDemo?' AND '+visiblePhoto():'')).bind(JSON.stringify(ids)).all()).results:[]
+ const legacy=state.slides.filter(s=>s.file&&(!s.dimensions||!s.mobileDimensions)).flatMap(s=>['hero/'+s.file,'hero/'+s.file+'.mobile'])
+ const headers=legacy.length?(await db.prepare('SELECT filename,substr(data,1,32768) AS header FROM photo_bytes WHERE filename IN (SELECT value FROM json_each(?))').bind(JSON.stringify(legacy)).all()).results:[]
+ const sizeOf=name=>imageDimensions(headers.find(h=>h.filename===name)?.header)
  const slides=[]
  for(const s of state.slides){
   if(s.demo)slides.push({...s,src:'/design/'+s.demo+'-1200.webp'})
   else if(s.file){
    const src='/hero-image/'+s.file
-   slides.push({...s,src,thumb:src+'?small=1',mobile:src+'?mobile=1'})
+   slides.push({...s,src,thumb:src+'?small=1',mobile:src+'?mobile=1',dimensions:s.dimensions||sizeOf('hero/'+s.file),mobileDimensions:s.mobileDimensions||sizeOf('hero/'+s.file+'.mobile')})
   }else if(s.pending){
    const src='/hero-preview/'+s.pending
    slides.push({...s,src,thumb:src})
@@ -27,7 +31,7 @@ async function resolve(db,state,hideDemo=false){
    const row=photos.find(x=>x.id===s.id)
    if(row){
     const src='/images/'+row.filename
-    slides.push({...s,src,thumb:src+'?size=small',alt:row.alt,slug:row.slug})
+    slides.push({...s,src,thumb:src+'?size=small',alt:row.alt,slug:row.slug,dimensions:imageDimensions(row.header)})
    }
   }
  }
@@ -69,7 +73,10 @@ function validate(input,current){
   let row
   if([1,2,3].includes(s.demo))row={demo:s.demo,crop}
   else if(Number.isSafeInteger(s.id)&&s.id>0)row={id:s.id,crop}
-  else if(current.files.includes(s.file))row={file:s.file,alt:text(s.alt,150),crop}
+  else if(current.files.includes(s.file)){
+   const saved=current.slides.find(x=>x.file===s.file)
+   row={file:s.file,alt:text(s.alt,150),crop,dimensions:saved?.dimensions||undefined,mobileDimensions:saved?.mobileDimensions||undefined}
+  }
   else if(typeof s.pending==='string'&&keyPattern.test(s.pending))row={pending:s.pending,alt:text(s.alt,150),crop}
   else invalid('Wybierz ponownie dostępne zdjęcie.')
   const key=Object.keys(row)[0]+Object.values(row)[0]
@@ -102,6 +109,8 @@ export async function editHero(req,db,imageType){
     if(!f?.size||f.size>(ext==='.small'?48000:ext==='.mobile'?220000:750000)||f.type!=='image/jpeg')invalid('Nieprawidłowy plik zdjęcia.')
     const bytes=await f.arrayBuffer()
     if(imageType(bytes)?.[0]!=='image/jpeg'||new DataView(bytes).getUint16(bytes.byteLength-2)!==0xffd9)invalid('Nieprawidłowy obraz JPEG.')
+    if(!ext)s.dimensions=imageDimensions(bytes)||undefined
+    if(ext==='.mobile')s.mobileDimensions=imageDimensions(bytes)||undefined
     files.push(['hero/'+id+ext,bytes])
    }
    delete s.pending

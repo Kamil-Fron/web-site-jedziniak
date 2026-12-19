@@ -149,7 +149,7 @@ html:has(dialog[open]){overflow:hidden}
 .studio-lightbox :is(.v-points,.v-compare) img{width:100%;height:auto;display:block;max-height:none}
 .studio-lightbox .v-points button{position:absolute;left:clamp(22px,var(--pin-x),calc(100% - 22px));top:clamp(22px,var(--pin-y),calc(100% - 22px));transform:translate(-50%,-50%);border-radius:50%;width:44px;height:44px;padding:0;background:#fffdf7;color:#173c31;font-weight:700}
 .studio-lightbox .v-points button.active{background:#173c31;color:#fffdf7;border-color:#fffdf7;z-index:1}
-.studio-lightbox .v-point-note{position:absolute;inset:auto 8px 8px;z-index:2;margin:0 auto;width:max-content;max-width:calc(100% - 16px);padding:8px 13px;border-radius:8px;background:#173c31;color:#fffdf7;text-align:center;overflow-wrap:anywhere;pointer-events:none}
+.studio-lightbox .v-point-note{position:absolute;inset:auto 8px 8px;z-index:2;margin:0 auto;width:max-content;max-width:calc(100% - 16px);padding:8px 13px;border-radius:8px;background:#173c31;color:#fffdf7;text-align:center;overflow-wrap:anywhere}
 .studio-lightbox .v-point-note.at-top{inset:8px 8px auto}
 .studio-lightbox .v-point-hint{margin:4px 0 8px;font-size:.88rem}
 .studio-lightbox .v-compare img+img{position:absolute;inset:0;height:100%;object-fit:cover}

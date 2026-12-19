@@ -17,7 +17,8 @@ const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${link
 <nav>${links}<a href="#process">Jak pracujemy</a>${plan}</nav></dialog>`
 const albumScript='<script defer src="/js/inspirations.js?v=notes7"></script>'
 const css='<link rel="preload" href="/design/cg3.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design/type.css"><link rel="stylesheet" href="/design/hero.css?v=hero-arrows1"><link rel="stylesheet" href="/design/mobile.css?v=hero-arrows1">'
-const pic=(i)=>`<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
+const pic=(i)=>`<picture><source media="(max-width: 760px) and (orientation: portrait)" width="800" height="918" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
+const dimensions=pair=>Array.isArray(pair)&&pair.length===2&&pair.every(n=>Number.isSafeInteger(n)&&n>0&&n<=65535)?' width="'+pair[0]+'" height="'+pair[1]+'"':''
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function frame(slide,first){
  if(!slide)return ''
@@ -25,8 +26,8 @@ function frame(slide,first){
  const style='--x:'+x+'%;--y:'+y+'%;--z:'+z/100+';--mx:'+mx+'%;--my:'+my+'%;--mz:'+mz/100
  if(slide.demo)return pic(slide.demo).replace('<picture>',slide.crop.join(',')==='70,50,100,42,50,100'?'<picture>':'<picture style="'+style+'">')
    .replace('fetchpriority="high"','').replace('<img ',first?'<img fetchpriority="high" ':'<img ')
- const mobile=slide.mobile?'<source media="(max-width:760px) and (orientation:portrait)" srcset="'+escape(slide.mobile)+'">':''
- return '<picture data-slug="'+escape(slide.slug||'')+'" style="'+style+'">'+mobile+'<img src="'+escape(slide.src)+'" alt="'+escape(slide.alt)+'" '+(first?'fetchpriority="high"':'')+'></picture>'
+ const mobile=slide.mobile?'<source media="(max-width:760px) and (orientation:portrait)" srcset="'+escape(slide.mobile)+'"'+dimensions(slide.mobileDimensions)+'>':''
+ return '<picture data-slug="'+escape(slide.slug||'')+'" style="'+style+'">'+mobile+'<img'+(dimensions(slide.dimensions)||' width="1600" height="900"')+' src="'+escape(slide.src)+'" alt="'+escape(slide.alt)+'" '+(first?'fetchpriority="high"':'')+'></picture>'
 }
 export function hero(n,state){
  const items=state?.slides
