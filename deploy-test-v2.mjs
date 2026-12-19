@@ -22,7 +22,7 @@ if(!dry){
  if(git('branch','--show-current')!=='develop'||git('status','--porcelain'))throw Error('Deploy only from a clean develop branch.')
  const remote=git('remote','get-url','origin')
  if(remote!=='https://github.com/Kamil-Fron/web-site-jedziniak.git')throw Error('Unexpected origin repository.')
- const sha=git('ls-remote','--exit-code','origin','refs/heads/develop').split(/\\s+/)[0]
+ const sha=git('ls-remote','--exit-code','origin','refs/heads/develop').split(/\s+/)[0]
  if(sha!==git('rev-parse','HEAD'))throw Error('Local HEAD does not match GitHub develop.')
  // Read the named D1 resource and compare its ID before replacing the Worker version.
  const info=JSON.parse(execFileSync(process.execPath,[wrangler,'d1','info',target,'--config','.v2.json','--json'],{cwd:root,encoding:'utf8'}))
