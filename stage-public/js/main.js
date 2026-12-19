@@ -347,7 +347,8 @@ function setupContact(form,btn){
     const field=form.elements[key],value=stored?.values?.[key];
     field.value=typeof value==='string'?(key==='category'?validCategory(value):value.slice(0,field.maxLength)):'';
    }
-   details.open=stored?.details===true;
+   // The navigation intent takes precedence over a previously collapsed quick inquiry.
+   details.open=location.hash==='#zaplanuj'||stored?.details===true;
    photos.value='';photoStatus.textContent=stored?.hadPhotos?'Wybierz zdjęcia ponownie.':'';
    if(Array.isArray(savedPhotos)&&savedPhotos.length){
     try{
@@ -526,6 +527,7 @@ function setupContact(form,btn){
    form.reset();details.open=false;consent.checked=false;consentFor='';categoryTouched=false;fixedCategory='';missing='';
    photoStatus.textContent='';markContactError();preview();
    const u=new URL(location.href);u.searchParams.delete('zabudowa');u.searchParams.delete('wybor');
+   if(u.hash==='#zaplanuj')u.hash='#contact';
    history.replaceState(history.state,'',u.pathname+u.search+u.hash);
    album.clearDraft();
    return true;

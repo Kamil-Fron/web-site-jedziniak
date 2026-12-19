@@ -315,3 +315,6 @@ Ręczne „Dodaj sprawę po rozmowie” zapisuje status „W trakcie rozmowy”,
 
 ## Galeria – poprawki robocze
 Karta z opisem, punkty na zdjęciu i chmurki, wymiana kadru oraz ponowienie po błędzie. Lokalnie Chrome 320/390/1366, test opóźnienia i błędu, qa-local zaliczył punkty, dotyk, Escape, kontakt i filtry. Pierwsza pełna regresja zatrzymała się na teście dawnego odsyłacza. Po poprawkach przed publikacją powtórzyć node check-local.mjs, sprawdzić develop i CI. Bez wdrożenia.
+
+## Dymki detali · lokalnie
+Korekta położenia po zoomie i przewijaniu, przejście kursorem do opisu i ochrona fokusu. Zachowany zapasowy widok punktów. npm ci --ignore-scripts offline OK. node qa-photo-pins.mjs OK w Chrome 390/1366 px, syntetyczny dotyk, klawiatura, Escape i zoom. check-local.mjs przeszedł detale w qa-flow, ale zakończył się kodem 1 po CSV, bez końcowego wyniku samouczka (prawdopodobny limit 240 s). Do sprawdzenia osobno qa-local.mjs. Bez fizycznego telefonu, push i wdrożenia.

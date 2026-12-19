@@ -4,6 +4,8 @@
 
 Jedynym wspólnym podglądem do pracy jest vikimeble-podglad-v2.bobekam.workers.dev. Do wdrożenia używaj tylko npm run deploy:test z lokalną, ignorowaną konfiguracją .v2.json. Najpierw wykonaj npm run deploy:test -- --dry-run. Nie wdrażaj przez samą komendę wrangler deploy ani przez konfiguracje ze starych folderów. Starsze Workery i bazy pozostają nietknięte.
 
+Lokalnie odtwarzaj problem i testuj na osobnych danych syntetycznych. GitHub zapisuje sprawdzone etapy i uruchamia testy, ale zwykły push nie wdraża strony. Na TEST V2 publikuj dopiero sprawdzoną partię, po zgodzie na jej zakres. Nie włączaj automatycznego wdrażania na push.
+
 ## Zatwierdzony kierunek wizualny · 17.12.2026
 
 Właściciel wybrał **03 — Immersive Premium**. Wzorzec to /design/hero-03. Na TEST V2 strona główna korzysta z tego samego szablonu, typografii, stylów i sterowania. Zachowuj układ, proporcje, wersję mobilną oraz wszystkie trzy demonstracje do końca przebudowy. Kolejne sekcje wymagają odrębnego projektu. Nie publikuj wizualizacji AI jako prac wykonanych przez pracownię.

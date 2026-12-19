@@ -84,3 +84,5 @@ body:has(.ff[open]){overflow:hidden}
 .ff .ff-stage [role=status] button{background:#fffaf0;color:#15372e;padding:12px;height:auto}
 @media(max-width:760px) and (orientation:portrait){.ff .ff-stage .v-frame:has(.photo-pins):not(.zoom){inset:72px 0 225px}}
 @media(max-height:520px) and (orientation:landscape){.ff .ff-stage .v-frame:has(.photo-pins):not(.zoom){inset:0 27% 0 0}}
+
+.photo-bubble{box-sizing:border-box}

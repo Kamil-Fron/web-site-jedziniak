@@ -103,14 +103,16 @@ window.vikiPins=(host,img,points)=>{
   pins.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===pinned)))
   note.hidden=i<0
   if(i<0)return
-  note.textContent=points[i].label
+  if(note.textContent!==points[i].label)note.textContent=points[i].label
   const b=pins[i],x=b.offsetLeft,y=b.offsetTop
-  const left=Math.max(4,Math.min(x-note.offsetWidth/2,layer.clientWidth-note.offsetWidth-4))
-  const below=y<note.offsetHeight+32
+  const sx=host.scrollLeft,sy=host.scrollTop
+  const clamp=(n,min,max)=>Math.max(min,Math.min(n,max))
+  const left=clamp(x-note.offsetWidth/2,sx+4,sx+host.clientWidth-note.offsetWidth-4)
+  const above=y-26-note.offsetHeight,below=above<sy+4
   note.classList.toggle('below',below)
   note.style.left=left+'px'
-  note.style.setProperty('--tip',(x-left)+'px')
-  note.style.top=(below?y+26:y-26-note.offsetHeight)+'px'
+  note.style.setProperty('--tip',clamp(x-left,12,note.offsetWidth-12)+'px')
+  note.style.top=clamp(below?y+26:above,sy+4,sy+host.clientHeight-note.offsetHeight-4)+'px'
  }
  const pins=points.map(({label},i)=>{
   const b=document.createElement('button')
@@ -140,11 +142,19 @@ window.vikiPins=(host,img,points)=>{
  const observer=new ResizeObserver(layout)
  observer.observe(img)
  img.addEventListener('load',layout,{once:true})
- host.onpointerleave=()=>show(pinned)
- host.onpointermove=e=>{if(e.pointerType==="mouse"&&!layer.contains(e.target)&&active!==pinned&&active>=0){
-  const r=note.getBoundingClientRect()
-  if(e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-30||e.clientY>r.bottom+30)show(pinned)
- }}
+ // Keep the text available while crossing the gap and while tab focus stays on a pin.
+ const onScroll=()=>{
+  if(active<0)return
+  const b=pins[active],x=b.offsetLeft-host.scrollLeft,y=b.offsetTop-host.scrollTop
+  if(x<0||y<0||x>host.clientWidth||y>host.clientHeight)show(pinned=-1)
+  else show(active)
+ }
+ host.addEventListener('scroll',onScroll)
+ host.onpointerleave=e=>{
+  if(e.pointerType!=='mouse')return
+  const focused=pins.findIndex(b=>b.matches(':focus-visible'))
+  show(focused>=0&&active>=0?focused:pinned)
+ }
  const scope=host.closest('dialog')||document
  const escape=e=>{
   if(e.key==='Escape'&&active>=0&&(scope!==document||!document.querySelector('dialog[open]'))){e.stopPropagation();e.preventDefault();show(pinned=-1)}

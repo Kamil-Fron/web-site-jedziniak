@@ -27,7 +27,8 @@ jobs:
           VIKI_CHROMIUM: "1"
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/develop' && vars.STAGING_ENABLED == 'true'
+    # Push checks code; only an explicitly started workflow can publish a finished batch.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' && vars.STAGING_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     environment: staging-v2

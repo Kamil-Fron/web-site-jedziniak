@@ -140,7 +140,19 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   admin.once('dialog',d=>d.accept());await reminder.click();
   await drawer.getByRole('heading',{name:'Przypomnienie',exact:true}).waitFor();
   assert.equal(await field('reminder').inputValue(),'');
-  assert(await drawer.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  const checkReminderWidth=async()=>{
+   const size=await drawer.evaluate(d=>({scroll:d.scrollWidth,client:d.clientWidth,header:d.querySelector('.case-head').scrollWidth}));
+   assert(size.scroll<=size.client+1,`Karta przypomnienia 320 px: ${JSON.stringify(size)}`);
+  };
+  await checkReminderWidth();
+  // Sprawdź również klasyczny pasek przewijania i szersze metryki fontu systemowego.
+  const narrowWidth=await admin.addStyleTag({content:`
+   .case-drawer{scrollbar-gutter:stable}
+   .case-drawer::-webkit-scrollbar{width:17px}
+   .case-head button.secondary{letter-spacing:.07em}
+  `});
+  await checkReminderWidth();
+  await narrowWidth.evaluate(style=>style.remove());
   await admin.setViewportSize(original);
   await act('← Wstecz');
   await act('Przypomnienie');await field('reminder').fill('2027-07-14');await save('W trakcie rozmowy');

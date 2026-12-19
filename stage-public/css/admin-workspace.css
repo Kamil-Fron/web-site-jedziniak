@@ -366,6 +366,7 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 }
 @media(max-width:365px){
  .case-head:has(button:first-child:not([hidden]))>span{display:none}
+ .case-head{flex-wrap:wrap}
  .case-drawer .case-head button{font-size:.83rem;padding-inline:7px;min-height:44px}
 }
 .case-drawer .case-option{border:0;border-bottom:1px solid #dce1d8;border-radius:0;background:none;color:inherit;width:100%;padding:14px 0;display:flex;gap:10px;justify-content:space-between;align-items:center;white-space:normal;text-align:left}

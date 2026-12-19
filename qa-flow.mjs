@@ -266,6 +266,7 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await client.goto('/galeria.html?realizacja='+encodeURIComponent(rows[0].project.slug))
  await viewer.locator('[data-zoom]').waitFor()
  await viewer.locator('.photo-pins button').waitFor()
+ assert.equal(await viewer.locator('.v-more .v-points').count(),0)
  const viewerPin=client.locator('.photo-pins button')
  const caption=client.locator('.photo-bubble')
  assert.equal(await caption.isVisible(),false)
