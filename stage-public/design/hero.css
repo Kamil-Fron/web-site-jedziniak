@@ -96,6 +96,9 @@ html:has(#vm-dialog[open]){overflow:hidden}
 .vm-3 .vm-control{gap:10px}
 .vm-3 .vm-control button{padding:4px;border:1px solid transparent;transition:border-color .25s,transform .25s}
 .vm-3 .vm-control button[aria-pressed=true]{border-color:white;transform:translateY(-5px)}
+.vm-3 .vm-control-arrows :is([data-prev],[data-next]){flex:0 0 44px;border:1px solid #ffffffb3;border-radius:50%;background:#181510b8;color:#fff}
+.vm-3 .vm-control-arrows :is([data-prev],[data-next]):hover{background:#181510;opacity:1}
+.vm-3 .vm-control-arrows :is([data-prev],[data-next]) svg{width:19px;height:19px}
 .vm-3 .vm-control img{width:78px;height:48px;object-fit:cover}
 .vm-3 .vm-art picture.in{animation:vm-depth 1.1s ease-out}
 @keyframes vm-fade{from{opacity:0}to{opacity:1}}

@@ -5,6 +5,8 @@ const editions=[
 ]
 const svg=path=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const arrow=svg('M2 12h19m-7-7 7 7-7 7')
+const prev=`<button type="button" data-prev aria-label="Poprzedni kadr">${arrow}</button>`
+const next=`<button type="button" data-next aria-label="Następny kadr">${arrow}</button>`
 const brand='<a class="vm-brand" href="/">VIKI MEBLE<small>PRACOWNIA STOLARSKA</small></a>'
 const links='<a href="#offer">Oferta</a><a href="/galeria.html">Realizacje</a><a href="#about">Pracownia</a><a href="#contact">Kontakt</a>'
 const plan='<a class="vm-plan" href="#contact">Zaplanuj meble '+svg('M5 19 19 5M6 5h13v13')+'</a>'
@@ -14,7 +16,7 @@ const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${link
 <dialog id="vm-dialog" aria-label="Menu główne"><button autofocus aria-label="Zamknij menu">${svg('M4 4l16 16M20 4 4 20')}</button>
 <nav>${links}<a href="#process">Jak pracujemy</a>${plan}</nav></dialog>`
 const albumScript='<script defer src="/js/inspirations.js?v=notes7"></script>'
-const css='<link rel="preload" href="/design/cg3.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design/type.css"><link rel="stylesheet" href="/design/hero.css?v=notes4"><link rel="stylesheet" href="/design/mobile.css">'
+const css='<link rel="preload" href="/design/cg3.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design/type.css"><link rel="stylesheet" href="/design/hero.css?v=hero-arrows1"><link rel="stylesheet" href="/design/mobile.css?v=hero-arrows1">'
 const pic=(i)=>`<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function frame(slide,first){
@@ -32,6 +34,7 @@ export function hero(n,state){
  const start=state?.start||0
  const art=items?frame(first,true)+'<template>'+items.filter((_,i)=>i!==start).map(s=>frame(s,false)).join('')+'</template>':pic(1)+'<template>'+pic(2)+pic(3)+'</template>'
  const badge=items?.some(s=>s.demo)?'TEST · Inspiracje AI':'Wersja testowa'
+ const arrows=n===3&&items?.length!==1
  const playing=n===1||(state?.auto&&items.length>1)
  return `<section data-start="${start}" data-delay="${state?.seconds||8}" class="vm-hero" aria-label="Inspiracje kuchenne" aria-roledescription="karuzela">
  <div class="vm-art">${art}</div>
@@ -40,9 +43,11 @@ export function hero(n,state){
  <p>${escape(state?.description??"Projektujemy i wykonujemy meble na wymiar, dopasowane do Twojego wnętrza i codziennych potrzeb.")}</p>
  <div class="vm-links"><a href="/galeria.html">Zobacz realizacje ${arrow}</a><a href="#contact">Porozmawiajmy</a></div></div>
  <div class="vm-foot"><span aria-label="Wersja testowa VikiMeble">${items?badge:"TEST · Inspiracje AI"}${items?.some(s=>s.slug)?'<a class="vm-origin" '+(state.coverSlug?'href="/realizacje/'+escape(state.coverSlug)+'"':'hidden')+'>Zobacz projekt</a>':''}</span>
- <div class="vm-control" role="group" aria-label="Wybór kadru">
+ <div class="vm-control${arrows?' vm-control-arrows':''}" role="group" aria-label="Wybór kadru">
+ ${arrows?prev:''}
  ${n===3?(items?.length===1?[]:[1,2,3].slice(0,items?.length??3)).map(i=>`<button data-index="${i}" aria-label="Kadr ${i}" aria-pressed="${i===start+1}"><img width="88" height="54" src="${escape(items?.[i-1]?.thumb||"/design/"+(items?.[i-1]?.demo||i)+"-160.webp")}" alt=""></button>`).join(''):`<div class="vm-counter"><b>01</b><i></i>03</div>
- <button data-prev aria-label="Poprzedni kadr">${arrow}</button><button data-next aria-label="Następny kadr">${arrow}</button>`}
+ ${prev}${next}`}
+ ${arrows?next:''}
  ${playing?`<button data-play aria-label="Zatrzymaj pokaz">${svg('M8 5v14M16 5v14')}${svg('M6 4v16l13-8Z')}</button>`:''}</div>
  <a href="#offer" aria-label="Przejdź do oferty">${svg('M12 2v20M5 15l7 7 7-7')}</a></div>
  <span class="vm-msg" role="status"></span></section>`
@@ -62,7 +67,7 @@ export async function designPage(env,req,path,state){
   if(start<0||end<=start)return new Response('Podgląd niedostępny',{status:503})
   const head=source.slice(0,start).replace('initial-scale=1','initial-scale=1, viewport-fit=cover')
     .replace('<title>',`<title>${editions[n-1][0]} · `)
-    .replace('</head>',`${css}<script src="/design/hero.js" defer></script></head>`)
+    .replace('</head>',`${css}<script src="/design/hero.js?v=hero-arrows1" defer></script></head>`)
     .replace('studio home-page',`studio home-page vm vm-${n}`)
   html=head+'<a class="skip-main" href="#main">Przejdź do treści</a>'+nav+'<main id="main">'+hero(n,state)+source.slice(end)
  }
@@ -72,7 +77,7 @@ export async function designPage(env,req,path,state){
 const innerNav=nav.replaceAll(plan,plan.replace('#contact','/index.html#zaplanuj'))
  .replaceAll('href="#','href="/index.html#').replace('<nav>','<nav aria-label="Menu mobilne">')
  .replace('class="vm-brand" href="/"','class="vm-brand" href="/index.html"')
-const assets=css+'<script src="/design/hero.js" defer></script>'
+const assets=css+'<script src="/design/hero.js?v=hero-arrows1" defer></script>'
 export function preview(state){
  return '<!doctype html><html lang="pl"><head><meta charset="utf-8"><link rel="stylesheet" href="/css/studio.css">'+assets+'</head><body class="studio home-page vm vm-3">'+nav+'<main>'+hero(3,state)+'</main></body></html>'
 }

@@ -49,6 +49,8 @@
  .vm-3 .vm-copy p{display:none}
  .vm-3 .vm-links{flex-direction:column;gap:7px}
  .vm-3 .vm-control img{width:64px;height:40px}
+ .vm-3 .vm-control-arrows{gap:3px}
+ .vm-3 .vm-control-arrows img{width:clamp(34px,calc((88vw - 180px)/3),64px)}
 }
 @media(max-width:360px){
  .vm .vm-links{gap:4vw}
@@ -63,4 +65,4 @@
  .vm :is(.vm-nav,.vm-hero,#vm-dialog),.vm :is(.vm-nav,.vm-hero,#vm-dialog) *,.vm :is(.vm-nav,.vm-hero) *:after{animation:none!important;transition:none!important}
 }
 
-@media(max-width:370px){.vm-3 .vm-control:has([data-play]) img{width:50px}}
+@media(max-width:370px){.vm-3 .vm-control:not(.vm-control-arrows):has([data-play]) img{width:50px}}

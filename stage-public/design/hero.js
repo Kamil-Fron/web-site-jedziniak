@@ -64,6 +64,7 @@
   const target=slides[next].cloneNode(true)
   target.className=''
   target.hidden=false
+  target.removeAttribute('aria-hidden')
   target.style.visibility='hidden'
   art.append(target)
   const img=target.querySelector('img')

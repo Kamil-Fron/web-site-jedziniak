@@ -152,3 +152,7 @@ Nagłówki galerii i inspiracji porównane w Chrome (320, 390 i 1440 px): identy
 ## TEST V2 · Edycja detali i notatek w zapytaniu
 
 W izolowanym Chrome sprawdzono zmianę detali pojedynczej inspiracji, zachowanie innych pozycji i albumu, listę przypisaną do zdjęcia bez zmiany wysokości okna edycję i czyszczenie nowej notatki, jej automatyczne dołączenie przy wysłaniu oraz zachowanie odrębnej zgody na przekazanie preferencji. Symulacja starego formularza z polem note potwierdziła usunięcie go po stronie serwera.
+
+## TEST V2 · Strzałki głównej karuzeli
+
+Rozszerzony test Chrome qa-hero.mjs sprawdza widoczne nawigowanie w obie strony, przejście między skrajnymi kadrami, Enter, klawisze kierunkowe i miniatury. Kontrolki mieszczą się przy 320, 390 i 1440 px, a strzałki i miniatury nie pojawiają się przy jednym kadrze. Powrót do pierwszego kadru nie pozostawia go ukrytego przed czytnikiem ekranu. Test w osobnej bazie, bez zmian zdjęć ani ustawień w podglądzie.

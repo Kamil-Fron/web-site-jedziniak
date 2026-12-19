@@ -8,6 +8,8 @@ TEST V2 · Edytor i odczyt publiczny korzystają z site_settings.config.hero, pu
 
 # Postęp i miejsce wznowienia
 
+- 19.12 · Główna karuzela w wariancie Immersive Premium ma strzałki obok miniatur. Nie są pokazywane przy jednym kadrze. Gesty, klawiatura i ustawienia pokazu zostają bez zmian.
+
 - 18.12 · Karta klienta ponownie pokazuje pasek „Kontakt → Pomiar → Wycena → Montaż → Koniec”, z bieżącym etapem według zapisanego statusu. Pasek jest informacyjny; „Następny krok” pozostaje główną akcją. Zamknięcie sprawy nie oznacza, że poprzednie etapy były wykonane.
 
 - 18.12 · Na stronie głównej oferta poprzedza „Wybrane realizacje”. Pozycja „Realizacje” została usunięta z menu głównej strony na komputerze i telefonie. Odsyłacze do galerii w treści oraz menu podstron pozostają dostępne.
