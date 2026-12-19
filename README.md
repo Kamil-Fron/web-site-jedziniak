@@ -8,6 +8,10 @@ Właściciel wybrał **03 — Immersive Premium**. Wzorzec to /design/hero-03. N
 
 Aktualna aplikacja to Cloudflare Worker z D1 i Workers Static Assets. Historyczny GitHub Pages i Express pozostają w historii main oraz na archiwum/github-pages-2025. Ta gałąź nie służy do publikacji produkcyjnej.
 
+## Wspólny warsztat TEST V2
+
+Na komputerze właściciela otwieramy C:/Users/Dom/Documents/VikiMeble na gałęzi develop, zarówno w Codexie, jak i w Antigravity. Publikujemy wyłącznie na [TEST V2](https://vikimeble-podglad-v2.bobekam.workers.dev/), korzystając z lokalnego pliku .v2.json (bez sekretów w Git). Najpierw npm run deploy:test -- --dry-run, następnie npm run deploy:test, tylko po testach i zsynchronizowaniu develop z GitHubem. Nie uruchamiamy migracji przy tym kroku.
+
 ## Pierwsze uruchomienie
 
 Użyj Node 24, npm i Chrome. Z katalogu świeżego klonu develop wykonaj poniższe polecenia.

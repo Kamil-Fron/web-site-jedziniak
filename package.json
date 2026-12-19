@@ -7,7 +7,8 @@
   },
   "scripts": {
     "test": "node check-local.mjs",
-    "start": "node stage-local.mjs"
+    "start": "node stage-local.mjs",
+    "deploy:test": "node deploy-test-v2.mjs"
   },
   "devDependencies": {
     "playwright": "1.66.0",

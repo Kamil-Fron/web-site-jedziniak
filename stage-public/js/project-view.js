@@ -30,11 +30,25 @@
  const prev=dlg.querySelector('[data-prev]'),next=dlg.querySelector('[data-next]'),close=dlg.querySelector('[data-close]'),img=dlg.querySelector('img');
  prev.hidden=next.hidden=photos.length===1;
  let pos=0,from;
+ const frame=dlg.querySelector('.v-frame'),state=document.createElement('div')
+ state.setAttribute('role','status')
+ frame.after(state)
+ const details=a=>JSON.parse(a.dataset.pins||'[]')
+ if(window.vikiPins)for(const a of photos){
+  const points=details(a)
+  if(!points.length)continue
+  const host=document.createElement('div')
+  host.className='detail-photo'
+  a.before(host);host.append(a)
+  window.vikiPins(host,a.querySelector('img'),points)
+ }
  const display=window.vikiFrame?.(dlg,photos,show);
  function show(i){
   pos=(i+photos.length)%photos.length;const a=photos[pos];
   display?.(pos,photos.length,document.querySelector('main h1').textContent,document.querySelector('.day-frame small')?.textContent);
-  img.alt=a.querySelector('img').alt;img.src=a.href;
+  const alt=a.querySelector('img').alt
+  if(window.vikiLoadPhoto)window.vikiLoadPhoto(frame,a.href,alt,details(a),state,()=>show(pos))
+  else{img.alt=alt;img.src=a.href}
   dlg.querySelector('.project-photo-count').textContent=(pos+1)+' z '+photos.length;
  }
  photos.forEach((a,i)=>a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();from=a;show(i);if(!dlg.open)dlg.showModal();close.focus()}));
@@ -42,6 +56,6 @@
  dlg.onclose=()=>from?.focus({preventScroll:true});
  dlg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(pos+(e.key==='ArrowLeft'?-1:1))}});
  let start;
- img.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null;
- img.ontouchend=e=>{if(!start||img.parentElement.classList.contains('zoom'))return;const t=e.changedTouches[0],x=t.clientX-start.clientX;if(Math.abs(x)>Math.max(45,Math.abs(t.clientY-start.clientY)*1.5))show(pos+(x<0?1:-1));start=null};
+ frame.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null;
+ frame.ontouchend=e=>{if(!start||frame.classList.contains('zoom'))return;const t=e.changedTouches[0],x=t.clientX-start.clientX;if(Math.abs(x)>Math.max(45,Math.abs(t.clientY-start.clientY)*1.5))show(pos+(x<0?1:-1));start=null};
 })();

@@ -16,6 +16,7 @@ window.vikiFrame=(dlg,photos,show)=>{
  close.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4L20 20M20 4L4 20"/></svg>'
  let strip=q('.v-strip')
  if(photos){
+  stage.append(q("[role=status]"))
   strip=document.createElement('div')
   strip.className='v-strip'
   if(photos.length>1)photos.forEach((a,j)=>{
@@ -63,4 +64,101 @@ window.vikiFrame=(dlg,photos,show)=>{
    if(active)strip.scrollLeft=active.offsetLeft-(strip.clientWidth-active.offsetWidth)/2
   })
  }
+}
+
+// A new image node prevents the browser painting the previous resource during a slow load.
+window.vikiLoadPhoto=(frame,url,alt,points,state,retry)=>{
+ const img=new Image()
+ img.alt=alt
+ img.onclick=frame.querySelector('img')?.onclick
+ frame.clearPins?.()
+ frame.replaceChildren(img)
+ state.textContent='Ładowanie zdjęcia…'
+ img.onload=()=>{
+  if(img.parentNode!==frame)return
+  state.textContent=''
+  window.vikiPins(frame,img,points)
+ }
+ img.onerror=()=>{
+  if(img.parentNode!==frame)return
+  img.style.visibility='hidden'
+  const button=document.createElement('button')
+  button.textContent='Nie udało się wczytać zdjęcia. Spróbuj ponownie'
+  button.onclick=retry
+  state.replaceChildren(button)
+ }
+ img.src=url
+}
+window.vikiPins=(host,img,points)=>{
+ if(!points?.length)return
+ const layer=document.createElement('div'),note=document.createElement('div')
+ layer.className='photo-pins'
+ note.className='photo-bubble'
+ note.hidden=true
+ note.setAttribute('aria-live','polite')
+ host.append(layer)
+ let pinned=-1,active=-1
+ function show(i){
+  active=i
+  pins.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===pinned)))
+  note.hidden=i<0
+  if(i<0)return
+  note.textContent=points[i].label
+  const b=pins[i],x=b.offsetLeft,y=b.offsetTop
+  const left=Math.max(4,Math.min(x-note.offsetWidth/2,layer.clientWidth-note.offsetWidth-4))
+  const below=y<note.offsetHeight+32
+  note.classList.toggle('below',below)
+  note.style.left=left+'px'
+  note.style.setProperty('--tip',(x-left)+'px')
+  note.style.top=(below?y+26:y-26-note.offsetHeight)+'px'
+ }
+ const pins=points.map(({label},i)=>{
+  const b=document.createElement('button')
+  b.type='button'
+  b.textContent='+'
+  b.setAttribute('aria-label','Detal '+(i+1)+': '+label)
+  b.onpointerenter=e=>{if(e.pointerType==='mouse')show(i)}
+  b.onfocus=()=>{if(b.matches(':focus-visible'))show(i)}
+  b.onblur=()=>show(pinned)
+  b.onclick=()=>show(pinned=pinned===i?-1:i)
+  layer.append(b)
+  return b
+ })
+ layer.append(note)
+ function layout(){
+  if(!layer.isConnected){observer.disconnect();return}
+  if(!img.naturalWidth||!img.width)return
+  const scale=Math.min(img.clientWidth/img.naturalWidth,img.clientHeight/img.naturalHeight)
+  const w=scale*img.naturalWidth,h=scale*img.naturalHeight
+  pins.forEach((b,i)=>{
+   const {x,y}=points[i]
+   b.style.left=Math.max(21,Math.min(img.clientWidth-21,img.clientWidth/2+w*(x/100-.5)))+'px'
+   b.style.top=Math.max(21,Math.min(img.clientHeight-21,img.clientHeight/2+h*(y/100-.5)))+'px'
+  })
+  show(active)
+ }
+ const observer=new ResizeObserver(layout)
+ observer.observe(img)
+ img.addEventListener('load',layout,{once:true})
+ host.onpointerleave=()=>show(pinned)
+ host.onpointermove=e=>{if(e.pointerType==="mouse"&&!layer.contains(e.target)&&active!==pinned&&active>=0){
+  const r=note.getBoundingClientRect()
+  if(e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-30||e.clientY>r.bottom+30)show(pinned)
+ }}
+ const scope=host.closest('dialog')||document
+ const escape=e=>{
+  if(e.key==='Escape'&&active>=0&&(scope!==document||!document.querySelector('dialog[open]'))){e.stopPropagation();e.preventDefault();show(pinned=-1)}
+ }
+ const dismiss=e=>{
+  if(active>=0&&!layer.contains(e.target)){e.preventDefault();e.stopPropagation();show(pinned=-1)}
+ }
+ scope.addEventListener('keydown',escape,true)
+ host.addEventListener('click',dismiss,true)
+ host.clearPins=()=>{
+  observer.disconnect()
+  host.removeEventListener('click',dismiss,true)
+  scope.removeEventListener("keydown",escape,true)
+  host.onpointerleave=host.onpointermove=null
+ }
+ layout()
 }

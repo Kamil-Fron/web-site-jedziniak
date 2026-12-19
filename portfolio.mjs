@@ -46,7 +46,7 @@ export async function portfolio(env,url,head){
  const categoryName={kuchnia:'Kuchnie',salon:'Salon',sypialnia:'Szafy i garderoby',lazienka:'Łazienki',inne:'Inne zabudowy'}[p.category]||'Realizacja'
  const words=p.title.trim().split(/\s+/)
  const headline=words.length>1?escape(words.shift())+' <i>'+escape(words.join(' '))+'</i>':escape(p.title)
- const pictures=results.map((x,i)=>`<a data-project-image href="/images/${escape(x.filename)}" aria-label="Powiększ zdjęcie ${i+1}"><img width="720" height="480" src="/images/${escape(x.filename)}${i?'?size=small':''}" alt="${escape(x.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'}></a>`)
+ const pictures=results.map((x,i)=>`<a data-project-image data-pins="${escape(JSON.stringify((d.points||[]).filter(point=>point.photo===x.id)))}" href="/images/${escape(x.filename)}" aria-label="Powiększ zdjęcie ${i+1}"><img width="720" height="480" src="/images/${escape(x.filename)}${i?'?size=small':''}" alt="${escape(x.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'}></a>`)
  if(daylight)pictures[0]=pictures[0].replace('</a>','<span aria-hidden="true">⤢　 1 / '+pictures.length+'</span></a>')
  const tiles=daylight?pictures.slice(1):pictures
  const album=tiles.length?`<section class="day-album" aria-labelledby="project-photos-title"><h2 id="project-photos-title">Zdjęcia realizacji</h2><div class="project-photos">${tiles.join('')}</div></section>`:''
@@ -68,7 +68,7 @@ export async function portfolio(env,url,head){
   <div class="project-intro">${daylight?'<small>'+escape(categoryName)+'</small>':''}<h1>${daylight?headline:escape(p.title)}</h1>${d.summary?'<p>'+escape(d.summary)+'</p>':''}
  <div class="project-actions"><a class="cta" href="/index.html?wybor=p${encodeURIComponent(slug)}#contact">Zapytaj o podobne meble</a><button type="button" class="secondary" data-save-project="p${escape(slug)}" hidden>Zapisz inspirację</button></div><p data-project-feedback role="status"></p></div>
  ${daylight?'</div>'+album:''}
- ${Array.isArray(d.points)&&results.some(x=>x.id===d.points[0]?.photo)?'<p><a href="/galeria.html?realizacja='+encodeURIComponent(slug)+'&amp;foto='+encodeURIComponent(d.points[0].photo)+'">Obejrzyj detale na zdjęciach</a></p>':''}
+ ${Array.isArray(d.points)&&results.some(x=>x.id===d.points[0]?.photo)?(daylight?'<noscript>':'')+'<p><a href="/galeria.html?realizacja='+encodeURIComponent(slug)+'&amp;foto='+encodeURIComponent(d.points[0].photo)+'">Obejrzyj detale na zdjęciach</a></p>'+(daylight?'</noscript>':''):''}
  ${compare}
  ${daylight?'':album}
 

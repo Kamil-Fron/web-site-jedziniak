@@ -75,9 +75,12 @@
  function show(){
   const a=items[pos],p=a.project;
   if(!meeting)window.vikiEvent('Zdjęcie',a.id);zoom(false);state.textContent='Ładowanie zdjęcia…';
+  if(window.vikiLoadPhoto)window.vikiLoadPhoto(frame,a.src,a.alt,p?.points?.filter(x=>x.photo===a.id),state,show);
+  else{
   im.onload=()=>state.textContent='';
   im.onerror=()=>state.replaceChildren(action('Nie udało się wczytać. Spróbuj ponownie',show));
   im.alt=a.alt;im.src=a.src;
+  }
   q('.v-caption').textContent=(isInspiration(a)?'Inspiracja aranżacyjna · ':'')+photoTitle(a)+' · '+(pos+1)+' z '+items.length;
   q('[data-prev]').disabled=q('[data-next]').disabled=items.length<2;
   const strip=q('.v-strip');
@@ -98,7 +101,7 @@
   preference();more.replaceChildren();
   if(p){
    const points=p.points?.filter(x=>x.photo===a.id)||[];
-   if(points.length){
+   if(points.length&&!window.vikiLoadPhoto){
     const detail=make('details'),canvas=make('div',null,'v-points'),note=make('p',null,'v-point-note');
     const hint=make('p','Wskaż numer lub go dotknij, aby zobaczyć opis.','v-point-hint');
     note.hidden=true;note.setAttribute('aria-live','polite');

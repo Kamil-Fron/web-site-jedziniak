@@ -1,3 +1,9 @@
+## Wspólny warsztat TEST V2 · 20.12.2026
+
+Źródło kodu to gałąź develop w repozytorium Kamil-Fron/web-site-jedziniak. Na komputerze właściciela otwieraj bezpośrednio C:/Users/Dom/Documents/VikiMeble, nie starsze kopie VikiMeble-test ani VikiMeble-v3. Codex i Antigravity mają korzystać z tego samego katalogu, ale nie powinny zapisywać zmian jednocześnie. Przed edycją sprawdź stan Git i nie nadpisuj zmian drugiego narzędzia.
+
+Jedynym wspólnym podglądem do pracy jest vikimeble-podglad-v2.bobekam.workers.dev. Do wdrożenia używaj tylko npm run deploy:test z lokalną, ignorowaną konfiguracją .v2.json. Najpierw wykonaj npm run deploy:test -- --dry-run. Nie wdrażaj przez samą komendę wrangler deploy ani przez konfiguracje ze starych folderów. Starsze Workery i bazy pozostają nietknięte.
+
 ## Zatwierdzony kierunek wizualny · 17.12.2026
 
 Właściciel wybrał **03 — Immersive Premium**. Wzorzec to /design/hero-03. Na TEST V2 strona główna korzysta z tego samego szablonu, typografii, stylów i sterowania. Zachowuj układ, proporcje, wersję mobilną oraz wszystkie trzy demonstracje do końca przebudowy. Kolejne sekcje wymagają odrębnego projektu. Nie publikuj wizualizacji AI jako prac wykonanych przez pracownię.
