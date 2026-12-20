@@ -8,10 +8,33 @@ let photos=[],previews=[],galleryLoading=0,galleryLoaded=false;
 const flash=(message,error=false)=>{feed.dataset.kind=error?'error':'ok';feed.textContent=message};
 const button=(txt,cls)=>{const b=el('button',txt,cls);b.type='button';return b};
 const busy=async(b,f)=>{b.disabled=true;try{await f()}catch(e){if(!e.session)flash(e.message||'Operacja się nie powiodła.',true)}finally{b.disabled=false}};
+let sessionEvents,leavingPanel=false,checkingSession=false;
+try{
+ sessionEvents=new BroadcastChannel('viki.panel.session');
+ sessionEvents.onmessage=event=>{if(event.data==='logout')leavePanel()};
+}catch{} // A returning tab also checks the session directly.
+function leavePanel(notify=false){
+ if(leavingPanel)return;
+ leavingPanel=true;
+ document.documentElement.hidden=true;
+ try{sessionStorage.removeItem('viki.upload');sessionStorage.removeItem('viki.form')}catch{}
+ if(notify)sessionEvents?.postMessage('logout');
+ location.replace('/login');
+}
+async function checkSession(){
+ if(document.hidden||checkingSession||leavingPanel)return;
+ checkingSession=true;
+ try{await api('/api/session/keep-alive',{cache:'no-store'})}
+ catch{} // Only a confirmed 401 ends the session. A network failure must keep the draft.
+ finally{checkingSession=false}
+}
+window.addEventListener('focus',checkSession);
+document.addEventListener('visibilitychange',checkSession);
+window.addEventListener('online',checkSession);
 async function api(url,options={}){
  let response;
  try{response=await fetch(url,{credentials:'same-origin',...options})}catch{throw Error('Brak połączenia. Spróbuj ponownie.')}
- if(response.status===401){location.replace('/login');throw Object.assign(Error('Sesja wygasła.'),{session:true})}
+ if(response.status===401){leavePanel();throw Object.assign(Error('Sesja wygasła.'),{session:true})}
  const json=await response.json().catch(()=>null);
  if(!response.ok)throw Error(json?.errors?.join(' ')||json?.error||(response.status===429?'Za dużo prób. Spróbuj później.':'Operacja się nie powiodła. Spróbuj ponownie.'));
  return json;
@@ -32,7 +55,7 @@ function openPanel(){
  flash('');panelReady=loaders[id]().catch(e=>{if(!e.session)flash(e.message,true)});
 }
 window.addEventListener('hashchange',openPanel);
-q('#logout').onclick=e=>busy(e.currentTarget,async()=>{await api('/api/logout',{method:'POST'});try{sessionStorage.removeItem('viki.upload');sessionStorage.removeItem('viki.form')}catch{}location.replace('/login')});
+q('#logout').onclick=e=>busy(e.currentTarget,async()=>{await api('/api/logout',{method:'POST'});leavePanel(true)});
 Object.entries(cats).forEach(([key,label])=>filter.add(new Option(label,key)));
 filter.onchange=()=>renderGallery();
 const gallerySearch=q('#gallery-search');gallerySearch.oninput=()=>renderGallery();
