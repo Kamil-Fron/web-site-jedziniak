@@ -186,9 +186,11 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  }
  await client.getByRole('link',{name:'Wszystkie',exact:true}).first().click()
  await search.fill('kuchnią')
- assert.equal(await client.locator('.studio-photos .gallery-project-link').getAttribute('href'),path)
+ const resultLink=new URL(await client.locator('.studio-photos .gallery-project-link').getAttribute('href'),base)
+ assert.equal(resultLink.pathname,path)
+ assert.equal(resultLink.searchParams.get('szukaj'),'kuchnią')
  await client.locator('.studio-photos .gallery-project-link').click()
- await client.waitForURL('**'+path)
+ await client.waitForURL(u=>u.pathname===path&&u.searchParams.get('szukaj')==='kuchnią')
  await client.goBack()
  await search.waitFor()
  assert.equal(await search.inputValue(),'kuchnią')
