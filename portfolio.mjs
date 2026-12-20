@@ -1,3 +1,4 @@
+import {publicSite as isPublicSite} from './release-profile.mjs';
 // Keep these public landmarks aligned with galeria.html (site layout, not project data).
 const siteHeader=`<header class="studio-header"><div class="wrap studio-nav"><a class="brand" href="/index.html"><span><i>VIKI</i> MEBLE</span><small>PRACOWNIA STOLARSKA</small><span class="brand-home">Strona główna</span></a><nav class="full-nav" aria-label="Menu główne"><a href="/index.html#offer">Oferta</a><a href="/galeria.html">Realizacje</a><a href="/index.html#process">Jak pracujemy</a><a href="/index.html#about">O pracowni</a></nav><details class="small-nav"><summary>Menu</summary><nav aria-label="Menu mobilne"><a href="/index.html#offer">Oferta</a><a href="/galeria.html">Realizacje</a><a href="/index.html#process">Jak pracujemy</a><a href="/index.html#about">O pracowni</a><a href="/index.html#contact" data-mobile-contact>Kontakt</a></nav></details><a class="cta cta-small" href="/index.html#contact">Omów projekt <span aria-hidden="true">↗</span></a></div></header>`;
 const siteFooter=`<footer class="studio-footer viki-footer"><div class="wrap viki-footer-inner"><div class="viki-footer-top"><div><a class="brand" href="/index.html"><span><i>VIKI</i> MEBLE</span><small>PRACOWNIA STOLARSKA</small><span class="brand-home">Strona główna</span></a><p class="viki-footer-description">Meble na wymiar, od pomiaru po montaż.</p></div><nav aria-label="Na skróty"><p class="viki-footer-kicker">Na skróty</p><ul><li><a href="/index.html#offer">Oferta</a></li><li><a href="/galeria.html">Realizacje</a></li><li><a href="/index.html#process">Jak pracujemy</a></li></ul></nav><div><p class="viki-footer-kicker">Kontakt</p><p><span data-viki-contact>Piotr Jedziniak</span><br><span data-viki-location>Głobikowa, okolice Dębicy</span></p><p data-viki-area hidden></p><ul data-viki-links></ul><ul><li><a href="/index.html#contact">Napisz do pracowni <span aria-hidden="true">↗</span></a></li></ul></div></div><div class="viki-footer-bottom"><p>© <span data-viki-company>VikiMeble</span></p><a href="/login">Panel administracyjny</a></div></div></footer>`;
@@ -13,8 +14,8 @@ const projectLabels={town:'Miejscowość',year:'Rok',colors:'Kolory',style:'Styl
 
 export async function portfolio(env,url,head){
  const db=env.DB,path=url.pathname;
- const origin=env.STAGE_MODE==='production'?env.PUBLIC_ORIGIN:null;
- const publicSite=!!origin&&origin===url.origin&&origin.startsWith('https://');
+ const origin=env.PUBLIC_ORIGIN;
+ const publicSite=isPublicSite(env,url);
  const root=publicSite?origin:url.origin;
  const send=(text,type,status=200)=>new Response(head?null:text,{status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'private, no-store',...(!publicSite&&{'X-Robots-Tag':'noindex, nofollow'})}});
  const missing=()=>send('Nie znaleziono realizacji.','text/plain',404);
@@ -42,7 +43,7 @@ export async function portfolio(env,url,head){
  const facts=Object.entries(projectLabels).filter(([key])=>d[key]).map(([key,label])=>'<div><dt>'+escape(label)+'</dt><dd>'+escape(d[key])+'</dd></div>').join('');
  const before=results.find(x=>x.id===d.compare?.left),after=results.find(x=>x.id===d.compare?.right),pair=comparisonLabels[d.compare?.label];
  const compare=before&&after&&pair?`<section class="project-comparison" aria-labelledby="project-comparison-title"><h2 id="project-comparison-title">${escape(d.compare.label)}</h2><div class="project-pair">${[before,after].map((x,i)=>`<figure><img width="600" height="400" loading="lazy" src="/images/${escape(x.filename)}?size=small" alt="${escape(x.alt)}"><figcaption>${escape(pair[i])}</figcaption></figure>`).join('')}</div></section>`:'';
- const daylight=env.STAGE_MODE==='test'
+ const daylight=env.STAGE_MODE==='test'||env.STAGE_MODE==='production'
  const categories={kuchnia:'Kuchnie',salon:'Salon',sypialnia:'Szafy i garderoby',lazienka:'Łazienki',inne:'Inne zabudowy'}
  const categoryName=categories[p.category]||'Realizacja'
  const galleryCategory=url.searchParams.get('kategoria'),gallerySearch=(url.searchParams.get('szukaj')||'').slice(0,100)

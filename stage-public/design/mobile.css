@@ -40,6 +40,7 @@
  .vm-2 .vm-hero{padding:0 0 calc(var(--edge) + 10px);display:flex;flex-direction:column;align-items:stretch}
  .vm-2 .vm-art{position:relative;margin:calc(var(--bar) + env(safe-area-inset-top)) 0 0 var(--pad);width:auto;height:auto;flex:1 0 max(215px,51svh);inset:auto}
  .vm-2 .vm-foot{position:relative;inset:auto;margin:-65px 4vw 0 10vw;color:white;order:1}
+ .vm-2 .vm-foot>span{background:#29231d;box-shadow:0 0 0 5px #29231d}
  .vm-2 .vm-copy{order:2;padding:44px var(--pad) 0}
  .vm-2 .vm-copy h1{padding:0;margin:.22em 0}
  .vm-2 .vm-art:after{background:linear-gradient(0deg,#100d0abb,transparent 35%)}

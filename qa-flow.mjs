@@ -622,6 +622,11 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await admin.click('a[href="#galeria"]')
  await admin.locator('#showcase summary').click()
  await admin.locator('#show-projects input').first().check()
+ await admin.locator('#gallery-search').fill('brak-wyniku-qa')
+ assert(await admin.locator('#show-projects input').first().isChecked())
+ await admin.locator('#clear-gallery').click()
+ assert.equal(await admin.locator('#gallery-search').inputValue(),'')
+ assert(await admin.locator('#show-projects input').first().isChecked())
  const opened=ctx.waitForEvent('page',{timeout:15000})
  await admin.getByText('Otwórz pokaz').click()
  const show=await opened

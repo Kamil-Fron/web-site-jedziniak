@@ -16,28 +16,60 @@
 
 .work-form{border-block:1px solid var(--line);margin:14px 0;padding:14px 0}
 .work-form summary{cursor:pointer;padding:12px 0}
+.login .password-field{display:flex;align-items:center;gap:6px}
+.login .password-field input{min-width:0;flex:1;margin:0}
+.login .password-field button{margin:0;min-width:5rem}
+.login button[type=submit]{width:100%}
+.login #caps-lock{color:var(--danger);margin:6px 0}
 #inbox .entry[hidden]{display:none}
 #inbox select,#inbox input{max-width:100%}
 #inbox .inbox-list-item{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:start;padding:6px;background:var(--card);scroll-margin-top:106px}
 #inbox .inbox-open-case{justify-content:space-between;gap:8px;text-align:left;background:transparent;color:var(--ink);border-color:transparent;padding:8px;min-width:0}
 #inbox .inbox-open-case:hover{background:#edf3ec}
 #inbox .inbox-case-copy{min-width:0;flex:1;overflow-wrap:anywhere}
-#inbox .inbox-case-copy .admin-row-detail{margin:2px 0 0}
+#inbox .inbox-case-copy .admin-row-detail{display:block;color:var(--mute);font-size:.875rem;line-height:1.35;margin:3px 0 0}
 #inbox .inbox-case-status{font-size:.77rem;max-width:42%;overflow-wrap:anywhere}
 #inbox .inbox-advanced[open]{grid-column:1/-1;border-top:1px solid var(--line);padding:4px 8px}
 #inbox .inbox-advanced>summary{display:grid;place-items:center;min-width:44px;padding:4px 8px;border-radius:8px;color:var(--brand);cursor:pointer;font-weight:700;list-style:none}
 #inbox .inbox-advanced>summary::-webkit-details-marker{display:none}
 #inbox .inbox-advanced>summary:hover{background:#edf3ec}
 #inbox .inbox-advanced[open]>summary{justify-content:start}
-#inbox .inbox-toolbar{display:grid;gap:12px;margin-block:12px}
+#inbox .inbox-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-block:8px 14px}
+#inbox .inbox-toolbar>:is(.inbox-quick-filters,input,.inbox-result){grid-column:1/-1}
+#inbox .inbox-options{min-width:0;margin:0}
+#inbox .inbox-options[open]{grid-column:1/-1}
+#inbox .inbox-reset{align-self:start;justify-self:start}
+#inbox .inbox-result:empty{display:none}
+#inbox-count{margin:0;font-size:.875rem}
+#inbox[aria-busy=true]{cursor:progress}
 #inbox .inbox-quick-filters{display:flex;flex-wrap:wrap;gap:8px}
 #inbox .inbox-quick-filters button[aria-pressed=true]{color:white;background:var(--brand)}
-#inbox .inbox-filter-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:8px;align-items:end}
+#inbox .inbox-filter-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
 #inbox .inbox-filter-fields label,#inbox .inbox-result{margin:0}
 #inbox .inbox-result{font-size:.875rem}
-@media(max-width:520px){
- #inbox .inbox-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
- #inbox .inbox-reset{grid-column:1/-1;justify-self:start}
+@media(max-width:620px){
+ #main .intro{padding-top:10px}
+ #main .intro p{margin:0;font-size:.81rem}
+ #main .intro .guide-heading{margin:2px 0}
+ #main .intro h1,#main .intro #guide-open{margin:0}
+ #main .intro+.switch{margin-top:5px}
+ #inbox .inbox-list-item{align-items:start;gap:2px}
+ #inbox .inbox-open-case{gap:4px;padding:5px 3px}
+ #inbox .inbox-case-status{padding:4px 6px}
+ #inbox .inbox-advanced>summary{padding-inline:4px}
+ #inbox .inbox-quick-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #inbox .inbox-quick-filters button,#inbox .inbox-reset{padding-inline:6px;font-size:.875rem}
+ #inbox .inbox-options summary{font-size:.875rem;overflow-wrap:anywhere}
+ #zgloszenia .card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:4px}
+ #zgloszenia .card-head h2{font-size:1.05rem}
+ #refresh-inbox{font-size:.875rem;padding-inline:8px}
+ #gallery-library .filter{width:100%;max-width:none}
+ #gallery-library .portfolio-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #gallery-library .portfolio-filters button{padding-inline:5px;font-size:.875rem}
+}
+@media(min-width:380px) and (max-width:620px){
+ #inbox .inbox-quick-filters{grid-template-columns:1fr .75fr 1.27fr 1.04fr;gap:3px}
+ #inbox .inbox-quick-filters button{font-size:.82rem;padding-inline:1px}
 }
 
 

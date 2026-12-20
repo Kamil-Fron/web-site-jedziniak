@@ -22,7 +22,7 @@
    const text='Polecam pracownię '+s.companyName+'. Zobacz realizacje i kontakt '+url;
    try{await navigator.clipboard.writeText(text);q('[role=status]').textContent='Wiadomość skopiowana.'}catch{prompt('Skopiuj wiadomość',text)}
   };
-  print.className=copy.className='cta';q('#recommend').after(copy,print);
+  print.className=copy.className='secondary';q('#recommend').after(copy,print);
   q('#recommend').hidden=false;
   q('#recommend').onclick=async()=>{
    try{if(navigator.share)return await navigator.share({title:s.companyName,url})}catch(e){if(e.name==='AbortError')return}
@@ -30,12 +30,17 @@
   };
   const code=qrcode(0,'M');code.addData(url);code.make();
   q('#qr').insertAdjacentHTML('afterbegin',code.createSvgTag(5));
+  q('#qr svg').setAttribute('aria-hidden','true');
   q('[role=status]').textContent='';
   const photos=await fetch('/api/gallery');if(!photos.ok)throw Error();
   const list=(await photos.json()).filter(x=>x.project?.position===0);
   for(const a of list.sort((a,b)=>Number(!!b.project.featured)-Number(!!a.project.featured)).slice(0,3)){
    const link=add(a.project.title,'/galeria.html?realizacja='+a.project.slug,q('.studio-photos'));
-   const im=new Image();im.src=a.src;im.alt=a.alt;link.prepend(im);
+   const im=new Image();im.src=a.src+'?size=small';im.alt='';im.loading='lazy';im.decoding='async';link.prepend(im);
   }
- }catch{q('[role=status]').textContent='Nie udało się pobrać wszystkich danych. Odśwież stronę.'}
+ }catch{
+  q('#card-status').textContent='Nie udało się pobrać wszystkich danych.';
+  const retry=document.createElement('button');retry.className='secondary';retry.textContent='Spróbuj ponownie';
+  retry.onclick=()=>location.reload();q('#card-status').after(retry);
+ }
 })();

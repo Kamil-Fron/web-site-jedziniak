@@ -7,12 +7,14 @@
 <link rel="stylesheet" href="/css/studio.css">
 <script defer src="/js/qrcode.js"></script><script defer src="/js/card.js"></script>
 <style>@media print{body.studio{background:white}.v-card{padding:8mm;border:1px solid #214634;text-align:center;max-width:145mm;margin:auto}.v-card button,.v-card nav a:not([href^="tel"]):not([href^="mailto"]),.v-card p:has(a),.studio-photos,#message-card{display:none!important}.v-card #qr svg{width:36mm;height:36mm}.v-card h1{font-size:24pt}}</style></head><body class="studio"><main class="wrap studio-section v-card">
-<a href="/"><img src="/images/logo.svg" width="240" height="60" alt="VikiMeble"></a>
+<div class="card-intro">
+<a class="print-brand" href="/"><img src="/images/logo.svg" width="240" height="60" alt="VikiMeble"></a>
 <p class="kicker">Meble na wymiar</p><h1>Pracownia stolarska</h1>
 <p class="intro" id="contact-name"></p><nav class="v-actions" aria-label="Kontakt"></nav>
+<p id="card-status" role="status">Pobieranie danych…</p>
+<div class="card-share"><button hidden id="recommend" class="secondary">Poleć pracownię</button></div>
+</div>
+<figure id="qr"><figcaption>Zeskanuj kod, aby otworzyć wizytówkę na telefonie.</figcaption></figure>
 <div class="studio-photos"></div>
-<p role="status">Pobieranie danych…</p>
-<button hidden id="recommend" class="cta">Poleć pracownię</button>
-<p><a href="/">Przejdź do strony pracowni</a></p>
-<figure id="qr"><figcaption>Wizytówka podglądu · dostęp zależy od sieci i zabezpieczeń podglądu</figcaption></figure>
+<p class="card-return"><a href="/">Przejdź do strony pracowni</a></p>
 </main></body></html>

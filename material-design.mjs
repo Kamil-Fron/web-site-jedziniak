@@ -31,8 +31,8 @@ async function load(db,hideDemo=false){
  const photo=await db.prepare('SELECT filename,alt FROM public_photos WHERE id=?'+(hideDemo?' AND '+visiblePhoto():'')).bind(model.id).first()
  return photo?{...model,src:'/images/'+encodeURIComponent(photo.filename),alt:photo.alt||'Kuchnia'}:{...base,version:model.version,unavailable:true}
 }
-export async function materialEditor(db,data){
- if(data===undefined)return {model:await load(db),base}
+export async function materialEditor(db,data,hideDemo=false){
+ if(data===undefined)return {model:await load(db,hideDemo),base}
  const {id,version,points}=data
  const valid=(v,max)=>typeof v==='string'&&v.trim()&&v.length<=max
  if(!(id===null||Number.isSafeInteger(id)&&id>0)||typeof version!=='string'||!Array.isArray(points)||points.length!==3||
@@ -42,7 +42,7 @@ export async function materialEditor(db,data){
   return {error:'Rozsuń punkty, aby nie nachodziły na siebie na telefonie.'}
  const next={id,version:crypto.randomUUID(),points:points.map(({name,text,x,y})=>({name:name.trim(),text:text.trim(),x,y}))}
  const saved=await db.prepare(`INSERT INTO site_settings(id,revision,config)
-  SELECT 1,1,json_object('materials',json(?)) WHERE (? IS NULL OR EXISTS(SELECT 1 FROM public_photos WHERE id=?))
+  SELECT 1,1,json_object('materials',json(?)) WHERE (? IS NULL OR EXISTS(SELECT 1 FROM public_photos WHERE id=?${hideDemo?' AND '+visiblePhoto():''}))
   AND (?='' OR EXISTS(SELECT 1 FROM site_settings WHERE id=1))
   ON CONFLICT(id) DO UPDATE SET config=json_set(site_settings.config,'$.materials',json_extract(excluded.config,'$.materials'))
   WHERE coalesce(json_extract(site_settings.config,'$.materials.version'),'')=? RETURNING id`)

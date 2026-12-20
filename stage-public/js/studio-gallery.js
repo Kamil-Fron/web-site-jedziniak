@@ -308,7 +308,10 @@
     const slugs=(params.get('projekty')||'').split(',').slice(0,20);
     const channel=params.get('sesja');
     items=slugs.flatMap(slug=>rows.filter(a=>a.project&&a.project.slug===slug).sort((a,b)=>a.project.position-b.project.position));
-    if(!items.length||!/^[a-f0-9-]{36}$/.test(channel)){status.textContent='Brak dostępnych realizacji.';return}
+    if(!items.length||!/^[a-f0-9-]{36}$/.test(channel)){
+     status.textContent='Pokaz jest niedostępny. Otwórz nowy pokaz z panelu pracowni lub zobacz publiczną galerię.';
+     const link=make('a','Zobacz realizacje','cta');link.href='/galeria.html';grid.append(link);return;
+    }
     const bus=new BroadcastChannel(channel);
     const finish=action('Przekaż wybór do panelu',()=>{
      bus.postMessage([...picks]);status.textContent='Czekam na potwierdzenie z panelu…';
@@ -340,7 +343,8 @@
     search.oninput();
    });
    clearSearch.className='secondary';clearSearch.hidden=true;
-   grid.before(label,note,clearSearch);
+   const fallback=make('a',null,'secondary');fallback.hidden=true;
+   grid.before(label,note,clearSearch,fallback);
    if(rows.length>12||rows.some(x=>x.project)){
     searchToggle=action('Szukaj',()=>{label.hidden=!label.hidden;searchToggle.setAttribute('aria-expanded',String(!label.hidden));if(!label.hidden)search.focus();else{search.value='';search.oninput()}});
     searchToggle.setAttribute('aria-controls',label.id);searchToggle.setAttribute('aria-expanded','false');bar.append(searchToggle);
@@ -364,7 +368,13 @@
      section.append(heading,make('p','Pomysły na Twoje wnętrze. To nie są realizacje naszej pracowni.','gallery-examples-note'));
      grid.append(section);group(section,examples);
     }
-    if(!matching.length&&!query.length)note.textContent='Nie ma jeszcze zdjęć w tej kategorii.';
+    fallback.hidden=!!(matching.length||query.length);
+    if(!fallback.hidden){
+     const other=active&&rows.length;
+     note.textContent=other?'W tej kategorii nie ma jeszcze zdjęć.':'Przygotowujemy zdjęcia do galerii.';
+     fallback.textContent=other?'Zobacz wszystkie realizacje':'Zapytaj o meble';
+     fallback.href=other?'/galeria.html':'/index.html'+(active?'?zabudowa='+encodeURIComponent(active):'')+'#contact';
+    }
    }
    function refreshFilters(){
     filters.forEach((a,i)=>{

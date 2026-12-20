@@ -4,6 +4,7 @@ import {readHero,editHero,heroImage} from './hero-settings.mjs';
 import {materialPage,materialEditor} from './material-design.mjs';
 import {offerPage} from './offer-design.mjs';
 import {designPage,withNavigation} from './design.mjs';
+import {publicSite,releasePage} from './release-profile.mjs';
 import {retryDelivery,saveWork,fittingVisits,markInquiryOpened,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
 import {warsawDay,readSettings,writeSettings,publicSettings} from './site-settings.mjs';
@@ -89,14 +90,15 @@ async function handle(req,env){
  const isAdmin=async()=>!!sessionId&&!!await db.prepare('SELECT id FROM sessions WHERE id=? AND expires>?').bind(sessionId,now()).first();
  const deny=()=>fail('Zaloguj się do panelu.',401);
  let demoState;
- const demo=()=>demoState??=(env.STAGE_MODE==='test'?readDemo(db):Promise.resolve({projects:true,inquiries:true}));
+ const production=env.STAGE_MODE==='production';
+ const demo=()=>demoState??=(env.STAGE_MODE==='test'?readDemo(db):Promise.resolve({projects:!production,inquiries:!production}));
  const photoFilter=async(alias='')=>(await demo()).projects?'':' AND '+visiblePhoto(alias);
  const leadFilter=async()=>(await demo()).inquiries?'':' AND '+visibleLead();
 
  if(['GET','HEAD'].includes(m)&&(p.startsWith('/realizacje/')||p==='/sitemap.xml'||p==='/robots.txt')){
   if(p.startsWith('/realizacje/'+demoSlugPrefix)&&!(await demo()).projects)return new Response(m==='HEAD'?null:'Nie znaleziono realizacji.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
   const result=await portfolio(env,u,m==='HEAD');
-  return env.STAGE_MODE==='test'&&p.startsWith('/realizacje/')?withNavigation(result):result;
+  return (env.STAGE_MODE==='test'||production)&&p.startsWith('/realizacje/')?withNavigation(result):result;
  }
  if(p==='/api/admin/demo-visibility'){
    if(!await isAdmin())return deny();
@@ -107,20 +109,20 @@ async function handle(req,env){
    const saved=await writeDemo(db,data);
    return saved===null?fail('Sprawdź ustawienia DEMO.',400):saved===false?fail('Widoczność zmieniono w innym oknie. Wczytaj ustawienia ponownie.',409):json(saved);
   }
- if(env.STAGE_MODE==='test'){
+ if(env.STAGE_MODE==='test'||production){
   if(p==='/api/admin/materials'){
    if(!await isAdmin())return deny();
-   if(m==='GET')return json(await materialEditor(db));
+   if(m==='GET')return json(await materialEditor(db,undefined,production));
    if(m!=='PUT')return fail('Niedozwolona metoda.',405);
    let data;try{data=await body(req,6000)}catch{return fail('Sprawdź dane punktów.',400)}
-   const out=await materialEditor(db,data||{});
+   const out=await materialEditor(db,data||{},production);
    return out.error?fail(out.error,409):json(out);
   }
   if(p==='/api/admin/hero'){
    if(!await isAdmin())return deny();
    if(!['GET','POST','PUT'].includes(m))return fail('Niedozwolona metoda.',405);
    if(m!=='GET'&&!await cap(env,req,'hero',60,900))return fail('Odczekaj chwilę przed kolejną zmianą.',429);
-   return editHero(req,db,imageType);
+   return editHero(req,db,imageType,production);
   }
   if(m==='GET'||m==='HEAD'){
    if(p.startsWith('/hero-image/'))return heroImage(db,p.slice(12),u.searchParams.get('small')==='1'?'.small':u.searchParams.get('mobile')==='1'?'.mobile':'',m==='HEAD');
@@ -539,6 +541,7 @@ async function handle(req,env){
  if(p.startsWith('/api/'))return fail('Nie znaleziono.',404);
  if(!['GET','HEAD'].includes(m))return fail('Niedozwolona metoda.',405);
  if(p==='/design'||p.startsWith('/design/')){
+   if(production&&/^\/design\/[a-z0-9-]+\.(?:css|js|woff2|webp)$/.test(p)&&!p.includes('view-'))return env.ASSETS.fetch(req);
    if(env.STAGE_MODE!=='test')return fail('Nie znaleziono.',404);
    if(/^\/design\/realizacje(?:-0[123])?\/?$/.test(p))return galleryDesign(env,req,p.replace(/\/$/,''));
    if(/^\/design\/kontakt(?:-0[123])?\/?$/.test(p))return contactPage(env,req,p.replace(/\/$/,''));
@@ -553,11 +556,23 @@ async function handle(req,env){
  return env.ASSETS.fetch(req);
 }
 export default {async fetch(req,env){
- let r;try{r=await handle(req,env)}catch(e){console.error('Błąd obsługi żądania');r=fail('Nie udało się wykonać operacji.',500)}
+ const url=new URL(req.url);
+ let r;try{
+  r=await handle(req,env);
+  if(env.STAGE_MODE==='production')r=await releasePage(r,url,env);
+ }catch(e){console.error('Błąd obsługi żądania');r=fail('Nie udało się wykonać operacji.',500)}
  const h=new Headers(r.headers);
- if(new URL(req.url).pathname.startsWith('/admin/'))h.set('Cache-Control','private, no-store');
+ const path=url.pathname;
+ const panel=path==='/login'||path==='/admin'||path.startsWith('/admin/');
+ if(panel||path.startsWith('/api/admin/')||['/api/login','/api/logout','/api/session/keep-alive'].includes(path)){
+  h.set('Cache-Control','private, no-store');
+ }
+ if(panel&&h.get('Content-Type')?.includes('text/html')){
+  h.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+ }
  h.set('X-Content-Type-Options','nosniff');h.set('Referrer-Policy','same-origin');h.set('X-Frame-Options','DENY');
- if(env.STAGE_MODE!=='production'){h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','private, no-store');}
+ if(!publicSite(env,url)){h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','private, no-store');}
+ if(panel||path.startsWith('/api/'))h.set('X-Robots-Tag','noindex, nofollow');
  return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});
 }};
 

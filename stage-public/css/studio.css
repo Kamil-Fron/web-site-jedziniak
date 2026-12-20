@@ -137,6 +137,32 @@ html:has(dialog[open]){overflow:hidden}
 .v-card h1{font-size:clamp(2rem,7vw,4rem);overflow-wrap:anywhere}
 .v-card #qr{margin:24px 0}
 .v-card svg{max-width:100%;height:auto}
+.v-card .card-share{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}
+.v-card .v-actions a,.v-card .card-share button{overflow-wrap:anywhere;max-width:100%;text-align:center}
+.v-card .v-actions a[download]{font-weight:700;min-height:48px}
+.v-card #card-status:empty,.v-card .studio-photos:empty,.v-card #qr:not(:has(svg)){display:none}
+.v-card #qr svg{display:block;margin:auto}
+.v-card #qr figcaption{position:static;background:transparent;padding:0;font-size:.875rem;line-height:1.45;color:var(--sub);margin:10px auto 0;max-width:26ch;text-align:center}
+.v-card .card-return a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+@media screen{
+ .v-card .print-brand{display:none}
+ .studio .v-card{max-width:980px;display:grid;grid-template-columns:minmax(0,1fr) 230px;column-gap:32px;align-items:start}
+ .v-card .card-intro{min-width:0;overflow-wrap:anywhere}
+ .v-card .card-share{padding-top:16px;border-top:1px solid var(--line)}
+ .v-card #qr{margin:0;padding:16px;background:#fff;border:1px solid var(--line)}
+ .v-card .studio-photos,.v-card .card-return{grid-column:1/-1}
+ .v-card .studio-photos a{overflow-wrap:anywhere}
+ .v-card .studio-photos img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin-bottom:6px}
+}
+@media screen and (max-width:760px){
+ .studio .v-card{grid-template-columns:minmax(0,1fr);padding-block:26px}
+ .v-card .v-actions a,.v-card .card-share button{flex:1 1 46%}
+ .v-card .v-actions a[download]{flex-basis:100%}
+ .v-card #qr{margin:8px auto 18px;width:min(100%,290px)}
+}
+@media print{
+ body.studio:has(.v-card) :is(.vm-nav,.studio-footer,.vm-foot,.card-share,.card-return){display:none!important}
+}
 .studio .testimonial-quote{font:1.16rem/1.5 Georgia,serif;overflow-wrap:anywhere;margin:12px 0}
 .studio .testimonial-author{font-size:.9rem;font-weight:600}
 .studio .testimonial-rating{letter-spacing:.14em;color:#735328}

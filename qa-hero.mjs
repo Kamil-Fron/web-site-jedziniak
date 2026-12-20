@@ -9,7 +9,8 @@ import {chromium} from 'playwright'
 import {imageDimensions} from './image-dimensions.mjs'
 
 const dir=mkdtempSync(join(tmpdir(),'viki-hero-')),password=randomUUID()
-const server=spawn(process.execPath,['stage-local.mjs'],{env:{...process.env,VIKI_LOCAL_DATA_DIR:dir,VIKI_PORT:'0',VIKI_LOCAL_PASSWORD:password,VIKI_SHOW_LOCAL_PASSWORD:'0'},stdio:['ignore','pipe','inherit']})
+const rehearsal=process.argv.includes('--qa-release')
+const server=spawn(process.execPath,['stage-local.mjs',...(rehearsal?['--qa-release']:[])],{env:{...process.env,VIKI_LOCAL_DATA_DIR:dir,VIKI_PORT:'0',VIKI_LOCAL_PASSWORD:password,VIKI_SHOW_LOCAL_PASSWORD:'0'},stdio:['ignore','pipe','inherit']})
 let browser
 try{
  const baseURL=(await once(server.stdout,'data'))[0].toString().trim().split(' ')[1]

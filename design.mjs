@@ -30,12 +30,13 @@ function frame(slide,first){
  const mobile=slide.mobile?'<source media="(max-width:760px) and (orientation:portrait)" srcset="'+escape(slide.mobile)+'"'+dimensions(slide.mobileDimensions)+'>':''
  return '<picture data-slug="'+escape(slide.slug||'')+'" style="'+style+'">'+mobile+'<img'+(dimensions(slide.dimensions)||' width="1600" height="900"')+' src="'+escape(slide.src)+'" alt="'+escape(slide.alt)+'" '+(first?'fetchpriority="high"':'')+'></picture>'
 }
-export function hero(n,state){
+export function hero(n,state,production=false){
  const items=state?.slides
  const first=items?.[state.start]
  const start=state?.start||0
  const art=items?frame(first,true)+'<template>'+items.filter((_,i)=>i!==start).map(s=>frame(s,false)).join('')+'</template>':pic(1)+'<template>'+pic(2)+pic(3)+'</template>'
- const badge=items?.some(s=>s.demo)?'TEST · Inspiracje AI':'Wersja testowa'
+ const examples=!items||items.some(s=>s.demo)
+ const badge=production?(examples?'Inspiracje AI':''):(examples?'TEST · Inspiracje AI':'Wersja testowa')
  const arrows=n===3&&items?.length!==1
  const playing=n===1||(state?.auto&&items.length>1)
  return `<section data-start="${start}" data-delay="${state?.seconds||8}" class="vm-hero" aria-label="Inspiracje kuchenne" aria-roledescription="karuzela">
@@ -44,7 +45,7 @@ export function hero(n,state){
  <h1>${escape(state?.title??"Meble, z którymi")} <em>${escape(state?.accent??"dobrze się mieszka.")}</em></h1>
  <p>${escape(state?.description??"Projektujemy i wykonujemy meble na wymiar, dopasowane do Twojego wnętrza i codziennych potrzeb.")}</p>
  <div class="vm-links"><a href="/galeria.html">Zobacz realizacje ${arrow}</a><a href="#contact">Porozmawiajmy</a></div></div>
- <div class="vm-foot"><span aria-label="Wersja testowa VikiMeble">${items?badge:"TEST · Inspiracje AI"}${items?.some(s=>s.slug)?'<a class="vm-origin" '+(state.coverSlug?'href="/realizacje/'+escape(state.coverSlug)+'"':'hidden')+'>Zobacz projekt</a>':''}</span>
+ <div class="vm-foot"><span${production?'':' aria-label="Wersja testowa VikiMeble"'}>${badge}${items?.some(s=>s.slug)?'<a class="vm-origin" '+(state.coverSlug?'href="/realizacje/'+escape(state.coverSlug)+'"':'hidden')+'>Zobacz projekt</a>':''}</span>
  <div class="vm-control${arrows?' vm-control-arrows':''}" role="group" aria-label="Wybór kadru">
  ${arrows?prev:''}
  ${n===3?(items?.length===1?[]:[1,2,3].slice(0,items?.length??3)).map(i=>`<button data-index="${i}" aria-label="Kadr ${i}" aria-pressed="${i===start+1}"><img width="88" height="54" src="${escape(items?.[i-1]?.thumb||"/design/"+(items?.[i-1]?.demo||i)+"-160.webp")}" alt=""></button>`).join(''):`<div class="vm-counter"><b>01</b><i></i>03</div>
@@ -71,7 +72,7 @@ export async function designPage(env,req,path,state){
     .replace('<title>',`<title>${editions[n-1][0]} · `)
     .replace('</head>',`${css}<script src="/design/hero.js?v=plan-focus1" defer></script></head>`)
     .replace('studio home-page',`studio home-page vm vm-${n}`)
-  html=head+'<a class="skip-main" href="#main">Przejdź do treści</a>'+nav+'<main id="main">'+hero(n,state)+source.slice(end)
+  html=head+'<a class="skip-main" href="#main">Przejdź do treści</a>'+nav+'<main id="main">'+hero(n,state,env.STAGE_MODE==='production')+source.slice(end)
  }
  return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'}})
 }
@@ -80,8 +81,8 @@ const innerNav=nav.replaceAll(plan,plan.replace('#zaplanuj','/index.html#zaplanu
  .replaceAll('href="#','href="/index.html#').replace('<nav>','<nav aria-label="Menu mobilne">')
  .replace('class="vm-brand" href="/"','class="vm-brand" href="/index.html"')
 const assets=css+'<script src="/design/hero.js?v=plan-focus1" defer></script>'
-export function preview(state){
- return '<!doctype html><html lang="pl"><head><meta charset="utf-8"><link rel="stylesheet" href="/css/studio.css">'+assets+'</head><body class="studio home-page vm vm-3">'+nav+'<main>'+hero(3,state)+'</main></body></html>'
+export function preview(state,production=false){
+ return '<!doctype html><html lang="pl"><head><meta charset="utf-8"><link rel="stylesheet" href="/css/studio.css">'+assets+'</head><body class="studio home-page vm vm-3">'+nav+'<main>'+hero(3,state,production)+'</main></body></html>'
 }
 export async function withNavigation(response){
  if(!response.ok||!response.body)return response

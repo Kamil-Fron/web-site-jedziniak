@@ -376,6 +376,12 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
  db.exec('COMMIT')
  db.close()
  await admin.goto('/admin/dashboard.html#zgloszenia')
+ const legacyMore=admin.getByRole('button',{name:'Wczytaj starsze wiadomości z dawnego formularza'});
+ await legacyMore.click()
+ await admin.locator('.inbox-results > details.entry').nth(199).waitFor({state:'attached'})
+ await legacyMore.click()
+ await legacyMore.waitFor({state:'hidden'})
+ assert.equal(await admin.locator('.inbox-results > details.entry').count(),205)
  await admin.getByPlaceholder('Szukaj w zgłoszeniach').fill('GrupaQA')
  admin.once('dialog',d=>d.accept())
  const pending=admin.waitForEvent('download')
@@ -394,6 +400,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
  await filter('Nowe').focus();
  await admin.keyboard.press('Enter');
  assert.equal(await filter('Nowe').getAttribute('aria-pressed'),'true');
+ if(await select.isHidden())await admin.locator('.inbox-options summary').click();
  assert.equal(await select.inputValue(),'Nowe');
  assert(await row('new').isVisible());
  assert(await row('contact').isHidden());

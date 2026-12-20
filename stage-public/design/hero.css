@@ -85,6 +85,7 @@ html:has(#vm-dialog[open]){overflow:hidden}
 .vm-2 .vm-links a:first-child{background:var(--pine);color:white;padding:13px 1.1vw;gap:1vw}
 .vm-2 .vm-links a:first-child:hover{background:#345647}
 .vm-2 .vm-foot :is(.vm-control,a){color:white}
+.vm-2 .vm-control{background:#29231d;box-shadow:0 0 0 4px #29231d}
 .vm-3 .vm-art:after{background:linear-gradient(#130f0abd,transparent 26%,#160f08b8 51%,#130f0875 70%,#100c09c7)}
 .vm-3 .vm-copy{text-align:center;margin:auto}
 .vm-3 .vm-copy h1{font-size:min(8vw,14svh);line-height:.91}

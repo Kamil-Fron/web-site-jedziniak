@@ -1,14 +1,20 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Logowanie | Panel VikiMeble</title><link rel="stylesheet" href="/css/admin-workspace.css"><link rel="manifest" href="/panel.webmanifest"><link rel="apple-touch-icon" href="/images/panel-192.png"><meta name="theme-color" content="#214634"></head>
 <body><header class="top"><div class="shell top-row"><a class="brand" href="/">VIKI<span>MEBLE</span><small>PANEL PRACOWNI</small></a><div class="top-links"><a href="/">Wróć do strony</a></div></div></header>
-<main class="shell login"><article class="card"><span class="tag">Wersja testowa</span><h1>Zaloguj się do panelu</h1><p>Hasło administratora jest inne niż hasło do podglądu strony.</p>
-<form id="login-form" method="post" action="/api/login"><label>Login<input name="username" autocomplete="username" value="admin" required autocapitalize="none"></label><label>Hasło<input name="password" type="password" autocomplete="current-password" required></label><p class="notice" role="status" aria-live="polite" id="login-status"></p><button type="submit">Zaloguj się</button></form></article></main>
-<script>
-const form=document.querySelector('#login-form'), statusLine=document.querySelector('#login-status'), submit=form.querySelector('button');
-form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;statusLine.textContent='Logowanie…';statusLine.dataset.kind='';
-try{const r=await fetch('/api/login',{method:'POST',body:new URLSearchParams(new FormData(form)),credentials:'same-origin'});
-if(r.ok){location.replace('/admin/dashboard.html');return}
-statusLine.dataset.kind='error';statusLine.textContent=r.status===401?'Nieprawidłowy login lub hasło.':r.status===429?'Za dużo prób logowania. Spróbuj później.':'Logowanie nie powiodło się. Spróbuj ponownie.';
-}catch{statusLine.dataset.kind='error';statusLine.textContent='Brak połączenia. Spróbuj ponownie.'}
-finally{submit.disabled=false}});
-</script></body></html>
+<main class="shell login"><article class="card">
+ <span class="tag">Wersja testowa</span>
+ <h1>Zaloguj się do panelu</h1>
+ <p>Użyj danych administratora pracowni.</p>
+ <form id="login-form" method="post" action="/api/login">
+  <label>Login<input name="username" autocomplete="username" value="admin" required autocapitalize="none" spellcheck="false"></label>
+  <label for="password">Hasło</label>
+  <div class="password-field">
+   <input id="password" name="password" type="password" autocomplete="current-password" required>
+   <button id="show-password" class="secondary" type="button" aria-controls="password" aria-label="Pokaż hasło" hidden>Pokaż</button>
+  </div>
+  <p id="caps-lock" role="status" hidden>Włączony jest Caps Lock.</p>
+  <p class="notice" role="status" id="login-status"></p>
+  <button type="submit">Zaloguj się</button>
+ </form>
+</article></main>
+<script src="/js/panel-login.js"></script></body></html>

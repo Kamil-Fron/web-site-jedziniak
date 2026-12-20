@@ -86,8 +86,8 @@ function validate(input,current){
  })
  return {title:text(input.title,42),accent:text(input.accent,42,true),description:text(input.description,180,true),auto:input.auto,seconds:input.seconds,start:input.start,slides,version:crypto.randomUUID()}
 }
-export async function editHero(req,db,imageType){
- const current=await readHero(db)
+export async function editHero(req,db,imageType,production=false){
+ const current=await readHero(db,production)
  if(req.method==='GET')return Response.json({...current,files:undefined,defaults:initial})
  const size=Number(req.headers.get('Content-Length'))
  if(!size||size>3200000)return Response.json({error:'Zbyt duża partia zdjęć.'},{status:413})
@@ -98,9 +98,9 @@ export async function editHero(req,db,imageType){
  if(input?.version!==current.version||input.cover!==current.cover)return conflict()
  try{
   const state=validate(input,current)
-  const resolved=await resolve(db,state)
+  const resolved=await resolve(db,state,production)
   if(resolved.slides.length!==state.slides.length||state.slides.some(s=>s.id&&!resolved.slides.some(x=>x.id===s.id)))invalid('Jedno ze zdjęć nie jest już publiczne.')
-  if(req.method==='POST')return Response.json({html:preview(resolved)})
+  if(req.method==='POST')return Response.json({html:preview(resolved,production)})
   const files=[]
   for(const s of state.slides)if(s.pending){
    const id=crypto.randomUUID()

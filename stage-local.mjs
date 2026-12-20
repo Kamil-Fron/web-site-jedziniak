@@ -4,12 +4,15 @@ import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
+import {tmpdir} from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync, backup } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import worker from './worker.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
-const dir=process.env.VIKI_LOCAL_DATA_DIR||path.join(root,'.local-stage');
+// Never use the normal local database or Cloudflare bindings for the release rehearsal.
+const rehearsal=process.argv.includes('--qa-release');
+const dir=rehearsal?await fs.mkdtemp(path.join(tmpdir(),'viki-release-')):process.env.VIKI_LOCAL_DATA_DIR||path.join(root,'.local-stage');
 const media=path.join(dir,'media');
 await fs.mkdir(media,{recursive:true});
 const dbPath=path.join(dir,'test.sqlite');
@@ -62,7 +65,7 @@ const assets=async(req)=>{
 };
 const admin=process.env.VIKI_LOCAL_PASSWORD||randomBytes(18).toString('hex');
 const env={
- LOCAL_DEV:'true',STAGE_MODE:'test',ADMIN_PASSWORD:admin,RATE_SECRET:randomBytes(32).toString('hex'),
+ LOCAL_DEV:'true',STAGE_MODE:rehearsal?'production':'test',ADMIN_PASSWORD:admin,RATE_SECRET:randomBytes(32).toString('hex'),
  DB:{prepare:prep,batch:async stmts=>{db.exec('BEGIN');try {const results=[];for(const s of stmts)results.push(await s.all());db.exec('COMMIT');return results;}catch(e){db.exec('ROLLBACK');throw e}}},
  ASSETS:{fetch:assets}
 };
