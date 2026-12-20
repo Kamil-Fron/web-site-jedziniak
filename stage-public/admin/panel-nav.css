@@ -6,6 +6,6 @@
  .switch .switch-more[data-current],.switch .switch-more[aria-expanded=true]{background:var(--card);border-color:var(--line)}
  .switch .switch-extra{display:none}
  .switch .switch-more[aria-expanded=true]+.switch-extra{display:grid;position:absolute;right:0;top:100%;width:min(235px,100%);background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 25px #182f2426;padding:4px;z-index:4}
- .switch .switch-extra>a{display:flex;align-items:center;min-height:44px;padding:5px 12px;border-radius:6px}
+ .switch .switch-extra>a{grid-column:1;display:flex;align-items:center;min-height:44px;padding:5px 12px;border-radius:6px}
  .switch .switch-extra>a[aria-current]{background:#e5eee5;border-color:var(--line);margin:0}
 }

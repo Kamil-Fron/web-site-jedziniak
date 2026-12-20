@@ -28,6 +28,8 @@ try{
    assert.equal(await nav.getByRole('link').count(),3)
    assert((await more.boundingBox()).height>=44)
    await more.focus();await page.keyboard.press('Enter');await settings.waitFor()
+   const menuRows=await nav.locator('.switch-extra a').evaluateAll(nodes=>nodes.map(x=>Math.round(x.getBoundingClientRect().top)))
+   assert.equal(new Set(menuRows).size,4,'each action needs a separate row')
    await settings.focus();await page.keyboard.press('Escape');
    assert.equal(await more.getAttribute('aria-expanded'),'false')
    assert(await more.evaluate(x=>x===document.activeElement))
