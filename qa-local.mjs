@@ -40,9 +40,14 @@ await admin.selectOption('#upload-category','kuchnia')
 if(!before)await admin.selectOption('#destination','new')
 await admin.setInputFiles('#upload-form input[type=file]',files)
 if(!before){
- await admin.locator('#preview summary').first().click()
- await admin.locator('#preview button').first().click()
- await admin.waitForFunction(()=>document.querySelector('#preview canvas').height>document.querySelector('#preview canvas').width)
+ const firstPhoto=admin.locator('#preview > div').first()
+ await firstPhoto.locator('summary').click()
+ await firstPhoto.getByRole('button',{name:'Obróć',exact:true}).click()
+ assert.equal(await admin.locator('#preview canvas').count(),files.length)
+ await admin.waitForFunction(name=>{
+  const canvas=document.querySelector('#preview canvas')
+  return canvas?.getAttribute('aria-label')===name && canvas.height>canvas.width
+ },files[0].name)
 }
 await admin.locator('#upload-form button[type=submit]').click()
 await admin.waitForSelector(before?'#gallery-list .photo':'#gallery-list .portfolio-project')
@@ -60,6 +65,7 @@ for(const [width,height] of sizes){
  }
 }
 if(!before&&base.startsWith('http://127.0.0.1:')){
+ await admin.bringToFront()
  // Odizolowana sprawa, bez wysyłek i bez dostępu do danych TEST V2.
  {
   const id=crypto.randomUUID();
