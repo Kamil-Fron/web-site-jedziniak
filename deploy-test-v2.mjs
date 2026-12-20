@@ -12,6 +12,7 @@ const c=JSON.parse(readFileSync(new URL('.v2.json',import.meta.url),'utf8'))
 const db=c.d1_databases?.[0]
 if(c.name!==target||c.workers_dev!==true||c.preview_urls!==false||c.route||c.routes?.length||
    c.main!=='worker.mjs'||c.assets?.directory!=='./stage-public'||c.assets?.binding!=='ASSETS'||
+   c.assets?.html_handling!=='none'||c.assets?.run_worker_first!==true||
    c.env||c.migrations?.length||c.vars?.STAGE_MODE!=='test'||c.vars?.FACEBOOK_PUBLISH_ENABLED!=='false'||
    c.d1_databases?.length!==1||db?.binding!=='DB'||db.database_name!==target||
    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(db.database_id)){

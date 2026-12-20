@@ -34,6 +34,12 @@ try{
       assert.match(await r.text(),/Wersja testowa VikiMeble/);
    }
  });
+ await check('Ekran logowania otwiera się bez pętli przekierowań',async()=>{
+   for(const p of ['/login','/admin/login.html']){
+     const r=await one(p,'GET',undefined,200,false);
+     assert.match(await r.text(),/Zaloguj się do panelu/);
+   }
+ });
  await check('Panel i dane prywatne są chronione',async()=>{
     assert.equal((await req('/admin/dashboard.html','GET',null,false)).status,303);
     await one('/api/admin/inbox','GET',undefined,401,false);
