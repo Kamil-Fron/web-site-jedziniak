@@ -45,6 +45,7 @@ try{
  const page=await ctx.newPage(),errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto('/admin/dashboard.html#ustawienia')
+ await page.getByRole('button',{name:'Dane testowe',exact:true}).click()
  const card=page.locator('#demo-visibility-card'),form=card.locator('form')
  await card.waitFor()
  const projects=form.getByRole('checkbox',{name:/realizacje DEMO/i}),inquiries=form.getByRole('checkbox',{name:/zapytania DEMO/i}),save=form.getByRole('button',{name:'Zapisz widoczność'})
@@ -109,6 +110,7 @@ try{
  assert.equal(afterBrand.settings.companyName,brand.settings.companyName)
  assert.equal(afterBrand.settings.about,'Dane właściciela, nie DEMO')
  await page.reload()
+ await page.getByRole('button',{name:'Dane testowe',exact:true}).click()
  await card.waitFor()
  assert(await projects.isChecked());assert(await inquiries.isChecked())
  assert.deepEqual(errors,[])

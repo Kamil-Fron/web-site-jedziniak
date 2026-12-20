@@ -18,6 +18,16 @@
 .work-form summary{cursor:pointer;padding:12px 0}
 #inbox .entry[hidden]{display:none}
 #inbox select,#inbox input{max-width:100%}
+#inbox .inbox-toolbar{display:grid;gap:12px;margin-block:12px}
+#inbox .inbox-quick-filters{display:flex;flex-wrap:wrap;gap:8px}
+#inbox .inbox-quick-filters button[aria-pressed=true]{color:white;background:var(--brand)}
+#inbox .inbox-filter-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:8px;align-items:end}
+#inbox .inbox-filter-fields label,#inbox .inbox-result{margin:0}
+#inbox .inbox-result{font-size:.875rem}
+@media(max-width:520px){
+ #inbox .inbox-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #inbox .inbox-reset{grid-column:1/-1;justify-self:start}
+}
 
 
 #overview{margin-top:16px}
@@ -104,6 +114,9 @@ main:has(#pulpit:not([hidden])) .switch{margin-top:8px}
 .desk-columns .card{padding:16px 20px;border-radius:10px}
 .desk-columns h3{margin:0 0 8px;scroll-margin-top:120px}
 .desk-columns h3:focus{outline:2px solid var(--focus);outline-offset:3px}
+#overview .desk-event-kind{display:inline-block;width:fit-content;padding:3px 8px;border-radius:5px;background:#e1edf6;color:#20465c;font-weight:650;font-size:.81rem}
+#overview .desk-event-kind.install{background:#e2eee3;color:#214b36}
+@media(max-width:900px){#overview .desk-columns article.empty-day{order:1}}
 .desk-row,.desk-link{padding:10px 0;border-top:1px solid var(--line)}
 .desk-row span,.desk-row small,.desk-row time,.desk-link{display:block;color:var(--mute)}
 .desk-row span{font-size:.92rem}
@@ -128,7 +141,12 @@ body:has(#guide-resume:not([hidden])) main{padding-bottom:60px}
 .desk-row .desk-meeting-note{white-space:pre-wrap;margin-top:3px}
 .admin-jumps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .admin-jumps .secondary{font-size:.92rem;text-align:left;background:var(--card)}
-#drafts-heading,#review-list-heading{scroll-margin-block:120px}
+#publication-library-heading,#review-list-heading{scroll-margin-block:120px}
+#publikacje .publication-library{margin-top:16px}
+#publikacje .publication-library h3{margin:0 0 8px}
+#publikacje .publication-library .columns{margin-top:14px}
+#publikacje .publication-library .columns>section{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+#publication-library-heading:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .admin-list-summary strong,.admin-list-summary .badge{vertical-align:middle}
 .admin-list-summary .admin-row-detail{display:block;color:var(--mute);font-size:.84rem;margin:3px 0 0 14px;font-weight:500;line-height:1.35}
 .admin-list-summary:hover{color:var(--brand)}
@@ -456,4 +474,41 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
  .gallery-placeholder :is(span,i){background:#e8ede7}
  #demo-visibility-form input:active+.demo-toggle::after{transform:none}
  #demo-visibility-form input:checked:active+.demo-toggle::after{transform:translateX(18px)}
+}
+
+/* Realizacje: an album takes one place, with image-level controls on demand. */
+.portfolio-filters{display:flex;flex-wrap:wrap;gap:.45rem;margin:.75rem 0 1rem}
+.portfolio-filters button,.portfolio-project-tools>button{min-block-size:44px}
+.portfolio-filters button[aria-pressed=true]{background:var(--brand,#214634);color:#fff;border-color:transparent}
+#gallery-list .portfolio-project,#gallery-list .portfolio-list-heading,#gallery-list>.empty{grid-column:1/-1}
+.portfolio-project{min-inline-size:0;background:#f8f6f0;border:1px solid var(--line,#ddd8cc);border-radius:16px;padding:.7rem;display:grid;gap:.5rem}
+.portfolio-open{width:100%;display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;text-align:left;gap:.8rem;background:transparent;border:0;border-radius:10px;padding:.4rem;color:var(--ink,#1c3028);box-shadow:none}
+.portfolio-open:hover{background:#e8eee6;color:var(--ink,#1c3028)}
+.portfolio-open:focus-visible{outline-offset:2px}
+.portfolio-open img{width:74px;height:62px;object-fit:cover;border-radius:8px;background:#ebe6db}
+.portfolio-project-copy{display:grid;justify-items:start;gap:.12rem;overflow-wrap:anywhere;line-height:1.35}
+.portfolio-project-meta{font-size:.875rem;font-weight:400}
+.portfolio-status{border-radius:999px;background:#ece0c8;color:#593d19;font-size:.78rem;padding:.1rem .5rem;margin-top:.18rem}
+.portfolio-status[data-status=public]{background:#e1eee0;color:#214634}
+.portfolio-project-tools{display:grid;grid-template-columns:1fr;gap:.35rem;align-items:start}
+.portfolio-project-tools>button{justify-self:start}
+.portfolio-project-photos summary{min-block-size:44px;align-content:center}
+.portfolio-project-photos .photo-grid{margin-bottom:.35rem}
+.portfolio-list-heading{font-size:1.05rem;margin:.65rem 0 0}
+#upload-destination-hint{border-left:3px solid #456b55;padding:.45rem .7rem;background:#e8efe7;color:#214634}
+/* Agenda ma tę samą, naturalną kolejność dla dotyku i klawiatury. */
+#overview .desk-calendar{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+#overview .desk-calendar>.cal-agenda-stack{grid-column:auto}
+.cal-agenda-stack,.cal-month{min-width:0}
+.cal-day-nav{display:grid;grid-template-columns:minmax(44px,1fr) minmax(68px,1.4fr) minmax(44px,1fr);gap:8px;margin:9px 0}
+.cal-day-nav button.secondary{width:100%;min-height:44px;padding:7px 10px}
+.cal-day-nav button:first-child,.cal-day-nav button:last-child{font-size:1.13rem}
+.cal-controls>*{min-height:44px}
+.cal-month-bar button.secondary{min-width:44px;min-height:44px;font-size:1.35rem}
+.cal-next{margin-top:20px;padding-top:14px;border-top:1px solid #dfe3d9}
+.cal-count{font-size:.875rem;color:#4f625b;margin:8px 0 0}
+@media(max-width:800px){
+ #overview .desk-calendar{grid-template-columns:minmax(0,1fr)}
+ .cal-month{border-top:1px solid #dfe3d9;padding-top:12px}
+ .cal-day-nav{gap:6px;margin-block:7px}
 }

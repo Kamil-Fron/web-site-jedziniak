@@ -54,6 +54,7 @@ try{
  assert.equal((await api.post('/api/upload',{headers,multipart:{category:'kuchnia',images:img}})).status(),201)
  await admin.addInitScript(()=>localStorage.setItem('viki.guide.done.1','1'))
  await p.goto('/admin/dashboard.html#ustawienia')
+ await p.getByRole('button',{name:'Wygląd strony',exact:true}).click()
  await p.locator('#hero-editor > summary').click()
  const form=p.locator('#hero-form')
  await form.waitFor()

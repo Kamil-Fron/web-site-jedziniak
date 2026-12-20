@@ -44,7 +44,7 @@ if(!before){
  await admin.waitForFunction(()=>document.querySelector('#preview canvas').height>document.querySelector('#preview canvas').width)
 }
 await admin.locator('#upload-form button[type=submit]').click()
-await admin.waitForSelector('#gallery-list .photo')
+await admin.waitForSelector(before?'#gallery-list .photo':'#gallery-list .portfolio-project')
 if(!before)await (await import('./qa-flow.mjs')).default({base,page,admin,api,headers,files,prefix,ctx,sizes})
 await page.goto('/galeria.html')
 await page.locator('.studio-photos button').first().click()
@@ -359,6 +359,13 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   db.prepare("INSERT INTO lead_v2 VALUES(?,10,'GrupaQA','','','','Wpis','manual')").run(randomUUID())
   db.prepare("INSERT INTO inbox(name,email,message) VALUES('GrupaQA','','Historia')").run()
  }
+ const quickCases={new:randomUUID(),contact:randomUUID(),archived:randomUUID()};
+ for(const [key,name] of [['new','FiltryQA Nowe'],['contact','FiltryQA Kontakt'],['archived','FiltryQA Archiwum']]){
+  db.prepare("INSERT INTO lead_v2 VALUES(?,? ,?,'','','','Przykład filtra','pending')").run(quickCases[key],Date.now(),name);
+ }
+ for(const [key,status,archived] of [['contact','Do kontaktu',0],['archived','Zamknięte',1]]){
+  db.prepare("INSERT INTO lead_work VALUES(?,1,?,'','','{}',?,'[]')").run(quickCases[key],status,archived);
+ }
  db.exec('COMMIT')
  db.close()
  await admin.goto('/admin/dashboard.html#zgloszenia')
@@ -370,6 +377,35 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
  const content=await (await import('node:fs/promises')).readFile(await (await pending).path(),'utf8')
  assert.equal(content.split('GrupaQA').length-1,410)
  console.log('OK CSV 205 + 205, filtered')
+ await admin.setViewportSize({width:320,height:680});
+ const quick=admin.getByRole('group',{name:'Szybkie filtry zapytań'});
+ const filter=name=>quick.getByRole('button',{name,exact:true});
+ const row=key=>admin.locator(`[data-lead="${quickCases[key]}"]`);
+ const search=admin.getByRole('searchbox',{name:'Szukaj w zgłoszeniach'});
+ const select=admin.getByRole('combobox',{name:'Filtr statusu'});
+ await search.fill('FiltryQA');
+ await filter('Nowe').focus();
+ await admin.keyboard.press('Enter');
+ assert.equal(await filter('Nowe').getAttribute('aria-pressed'),'true');
+ assert.equal(await select.inputValue(),'Nowe');
+ assert(await row('new').isVisible());
+ assert(await row('contact').isHidden());
+ await select.selectOption('Do kontaktu');
+ assert.equal(await filter('Do kontaktu').getAttribute('aria-pressed'),'true');
+ assert(await row('contact').isVisible());
+ assert(await row('new').isHidden());
+ await filter('Archiwum').click();
+ assert(await row('archived').isVisible());
+ assert(await row('contact').isHidden());
+ await search.fill('nie ma wyniku QA');
+ assert(await admin.getByText('Brak wyników w tym widoku.',{exact:false}).isVisible());
+ await admin.getByRole('button',{name:'Wyczyść filtry'}).click();
+ assert.equal(await search.inputValue(),'');
+ assert.equal(await filter('Aktywne').getAttribute('aria-pressed'),'true');
+ assert(await row('new').isVisible());
+ assert(await row('archived').isHidden());
+ assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ console.log('OK szybkie filtry zapytań: klawiatura, status, archiwum, reset i szerokość 320 px')
  await admin.setViewportSize({width:360,height:800})
  await admin.goto('/admin/dashboard.html')
  await admin.waitForSelector('#overview .command-bar')

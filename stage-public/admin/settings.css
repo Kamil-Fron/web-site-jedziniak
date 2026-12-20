@@ -1,0 +1,17 @@
+.settings-intro{margin-bottom:1rem}
+.settings-intro h2{margin-bottom:.25rem}
+.settings-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.5rem}
+.settings-menu button{min-width:0;min-height:44px;text-align:center;padding:.5rem}
+.settings-menu button[aria-pressed=true]{background:#214634;color:#fff;border-color:#214634;font-weight:700}
+#ustawienia [data-settings-page]:not([hidden])>.card,#ustawienia [data-settings-page]:not([hidden])>.desk-links{margin-bottom:.75rem}
+#ustawienia [data-settings-page][hidden],#settings-form[hidden]{display:none}
+#settings-fields{border:none;margin:0;padding:0;min-width:0}
+#settings-fields>div>.card h3{margin-top:0}
+.settings-save{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;background:#fffcf6;border:1px solid #d5dacd;border-radius:.75rem;padding:.65rem;margin-bottom:.75rem;padding-bottom:max(.65rem,env(safe-area-inset-bottom))}
+.settings-save button{min-height:44px;min-width:0}
+.settings-save .notice{flex-basis:100%;margin:0}
+.settings-save .notice:empty{display:none}
+@media (max-width:560px){
+ .settings-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .settings-save button{flex:1;padding-inline:.35rem}
+}

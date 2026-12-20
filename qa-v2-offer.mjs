@@ -79,6 +79,7 @@ try{
  assert.equal(await play.count(),0)
  await admin.addInitScript(()=>localStorage.setItem('viki.guide.done.1','1'))
  await admin.goto('/admin/dashboard.html#ustawienia')
+ await admin.getByRole('button',{name:'Wygląd strony',exact:true}).click()
  await admin.getByText('Oferta · Spacer po domu',{exact:true}).click()
  const config=admin.getByLabel('Automatycznie zmieniaj kategorie'),seconds=admin.getByLabel('Co ile sekund zmieniać kategorię?')
  assert.ok(await config.isChecked());assert.equal(await seconds.inputValue(),'5')
