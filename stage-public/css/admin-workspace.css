@@ -18,6 +18,17 @@
 .work-form summary{cursor:pointer;padding:12px 0}
 #inbox .entry[hidden]{display:none}
 #inbox select,#inbox input{max-width:100%}
+#inbox .inbox-list-item{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:start;padding:6px;background:var(--card);scroll-margin-top:106px}
+#inbox .inbox-open-case{justify-content:space-between;gap:8px;text-align:left;background:transparent;color:var(--ink);border-color:transparent;padding:8px;min-width:0}
+#inbox .inbox-open-case:hover{background:#edf3ec}
+#inbox .inbox-case-copy{min-width:0;flex:1;overflow-wrap:anywhere}
+#inbox .inbox-case-copy .admin-row-detail{margin:2px 0 0}
+#inbox .inbox-case-status{font-size:.77rem;max-width:42%;overflow-wrap:anywhere}
+#inbox .inbox-advanced[open]{grid-column:1/-1;border-top:1px solid var(--line);padding:4px 8px}
+#inbox .inbox-advanced>summary{display:grid;place-items:center;min-width:44px;padding:4px 8px;border-radius:8px;color:var(--brand);cursor:pointer;font-weight:700;list-style:none}
+#inbox .inbox-advanced>summary::-webkit-details-marker{display:none}
+#inbox .inbox-advanced>summary:hover{background:#edf3ec}
+#inbox .inbox-advanced[open]>summary{justify-content:start}
 #inbox .inbox-toolbar{display:grid;gap:12px;margin-block:12px}
 #inbox .inbox-quick-filters{display:flex;flex-wrap:wrap;gap:8px}
 #inbox .inbox-quick-filters button[aria-pressed=true]{color:white;background:var(--brand)}
@@ -511,4 +522,17 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
  #overview .desk-calendar{grid-template-columns:minmax(0,1fr)}
  .cal-month{border-top:1px solid #dfe3d9;padding-top:12px}
  .cal-day-nav{gap:6px;margin-block:7px}
+}
+
+/* Browse by default; upload is a dedicated view with a short return path. */
+.portfolio-library-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0 1rem}
+.portfolio-library-actions>*,
+#portfolio-add,#portfolio-back{min-block-size:44px}
+#gallery-author{max-inline-size:720px}
+.portfolio-author-head{display:grid;justify-items:start;gap:.4rem;margin-bottom:.75rem}
+.portfolio-author-head h2,.portfolio-author-head p{margin:0}
+#gallery-library #portfolio-heading:focus{outline:none}
+@media(min-width:820px){
+ #gallery-list>.portfolio-project{grid-column:span 2}
+ #gallery-library #gallery-list{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

@@ -27,6 +27,7 @@ function openPanel(){
  const hash=location.hash.slice(1), id=tabNames.includes(hash)?hash:'pulpit';
  tabNames.forEach(k=>{q('#'+k).hidden=k!==id;const a=q('.switch a[href="#'+k+'"]');if(k===id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
  if(id!=='zgloszenia')calendarDraft=null;
+ if(id!=='galeria')showGalleryAuthor(false);
  updateGuide(id);
  flash('');panelReady=loaders[id]().catch(e=>{if(!e.session)flash(e.message,true)});
 }
@@ -177,8 +178,8 @@ form.onsubmit=e=>{
   }else if(inspiration)flash('Dodano zdjęcia: '+files.length+'. Zobacz je w sekcji „Inspiracje aranżacyjne” w galerii.');
   else if(isDraft(destination))flash('Zapisano szkic. Otwórz jego kartę, aby go edytować lub opublikować.');
   else flash('Dodano zdjęcia: '+files.length+'. Są dostępne w galerii.');
-  uploadStatus.textContent=feed.textContent;
-  if(feed.dataset.kind==='error')uploadStatus.dataset.error='';
+  uploadStatus.textContent='';
+  if(!q('#galeria').hidden&&!q('#gallery-author').hidden)revealControl(q('#portfolio-heading'));
   }catch(e){if(!e.session){uploadStatus.setAttribute('aria-live','off');uploadStatus.textContent=e.message;uploadStatus.dataset.error=''}throw e}
   finally{delete uploadButton.dataset.phase;uploadMeter.hidden=true;showUploadCaption()}
  });
@@ -293,6 +294,11 @@ function renderGallery(reveal=false){
   for(const x of items)box.append(renderPhoto(x,trash,reveal));
  }
 }
+function showGalleryAuthor(author){
+ q('#gallery-library').hidden=author;
+ q('#gallery-author').hidden=!author;
+}
+q('#portfolio-back').onclick=()=>revealControl(q('#portfolio-add'));
 function addToProject(item){
  const destination=q('#destination');
  if(input.files.length&&destination.value!==item.project.id&&!confirm('Masz już wybrane zdjęcia. Dodać je do tej realizacji?'))return;
@@ -439,35 +445,75 @@ async function loadInbox(){
  for(const item of rows){
   if(known.has(item.id))continue;
   known.add(item.id);
-  const card=el('details','','entry'), title=el('summary','','admin-list-summary');
+  const row=el('article','','entry inbox-list-item'), title=button('','inbox-open-case');
+  const card=el('details','','inbox-advanced'),advanced=el('summary','···');
+  const statusLabel=el('span',item.status||'Nowe','badge inbox-case-status');
+  const name=item.name||'Bez imienia';
+  advanced.setAttribute('aria-label','Dodatkowa obsługa: '+name);
+  advanced.title='Dodatkowa obsługa';
   const date=new Date(item.created_at),created=Number.isNaN(date.getTime())?'':new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeZone:'Europe/Warsaw'}).format(date);
   const subject=cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':item.kind==='project'?'Zapytanie o projekt':'Zwykłe pytanie');
-  title.append(el('strong',item.name||'Bez imienia'),el('span',item.status||'Nowe','badge'),el('span',[subject,item.town,created,item.files.length&&'Zdjęcia: '+item.files.length].filter(Boolean).join(' · '),'admin-row-detail'));
+  function updateTitle(){
+   const label=item.status||'Nowe';
+   statusLabel.textContent=label;
+   title.setAttribute('aria-label','Otwórz sprawę: '+name+' · '+label);
+   if(item.archived)title.removeAttribute('aria-haspopup');else title.setAttribute('aria-haspopup','dialog');
+  }
+  updateTitle();
+  const copy=el('span','','inbox-case-copy'),chevron=el('span','›','desk-chevron');
+  chevron.setAttribute('aria-hidden','true');
+  copy.append(el('strong',name),el('span',[subject,item.town,created,item.files.length&&'Zdjęcia: '+item.files.length].filter(Boolean).join(' · '),'admin-row-detail'));
+  title.append(copy,statusLabel,chevron);
+  row.append(title,card);row.dataset.lead=item.id;card.append(advanced);
+  const openAdvanced=()=>{card.open=true;advanced.focus({preventScroll:true});advanced.scrollIntoView({block:'nearest'})};
+  const refreshRow=async()=>{
+   if(!row.isConnected||q('#zgloszenia').hidden)return;
+   try{
+    const fresh=safeArray(await api('/api/admin/inquiries-v2?lead='+encodeURIComponent(item.id))).find(t=>t.id===item.id);
+    if(!row.isConnected)return;
+    if(!fresh){row.remove();tools.remove(row);return}
+    Object.assign(item,fresh);updateTitle();
+    if(card.open)card.open=false;
+    card.replaceChildren(advanced);advancedStart=true;
+    tools.update();
+    if(!row.hidden)title.focus({preventScroll:true});else tools.focusFilter();
+   }catch(e){if(!e.session)flash('Nie udało się odświeżyć sprawy. Użyj przycisku odświeżania.',true)}
+  };
+  const openCase=(day='')=>{
+   if(item.archived)return openAdvanced();
+   return customerCard(item,day,'',day?0:-1,'',refreshRow);
+  };
+  title.onclick=()=>openCase();
+  tools.register(row,item,openCase);
+  let advancedStart=true;
+  card.addEventListener('toggle',()=>{
+   advanced.textContent=card.open?'Zwiń dodatkową obsługę':'···';
+   if(!card.open||!advancedStart)return;
+   advancedStart=false;
   const shortcuts=el('div','','actions');
-  card.append(title,shortcuts,el('p',[item.email,item.town,cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':'')].filter(Boolean).join(' · ')),el('p',item.message,'message'));
-  card.dataset.lead=item.id;
-  tools.register(card,item);
+  card.append(shortcuts,el('p',[item.email,item.town,cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':'')].filter(Boolean).join(' · ')),el('p',item.message,'message'));
   card.append(el('p',[item.preference==='phone'&&item.phone?'Prosi o telefon':item.email?'Kontakt e-mail':item.phone?'Kontakt telefoniczny':'Brak danych do kontaktu',item.requested&&'Termin: '+item.requested].filter(Boolean).join(' · ')));
   if(item.phone){const tel=el('a',item.phone,'secondary');tel.href='tel:'+item.phone.replace(/[^+0-9]/g,'');card.append(tel)}
   for(const x of item.inspirations)card.append(inquiryInspiration(x));
-  let work=leadForm(item,shortcuts),firstOpen=true,refreshFilter=false;
+  let work=leadForm(item,shortcuts),refreshFilter=false;
   card.append(work);
-  card.addEventListener('toggle',async()=>{
-   if(!card.open){if(refreshFilter){refreshFilter=false;tools.update()}return}
-   if(!firstOpen||!canMarkOpened(item))return;
-   firstOpen=false;work.inert=shortcuts.inert=true;
+  card.ontoggle=()=>{if(!card.open&&refreshFilter){refreshFilter=false;tools.update()}};
+  if(canMarkOpened(item)){
+   work.inert=shortcuts.inert=true;
+   void (async()=>{
    try{
     const fresh=await openInquiry(item);
     if(!card.isConnected)return;
     if(!fresh||fresh.archived){await loadInbox();return}
     if(item.revision===fresh.revision)return;
-    Object.assign(item,fresh);title.querySelector('.badge').textContent=item.status||'Nowe';
+    Object.assign(item,fresh);updateTitle();
     shortcuts.replaceChildren();
     const next=leadForm(item,shortcuts);work.replaceWith(next);work=next;
     if(card.open)refreshFilter=true;else tools.update();
-   }catch(e){if(!e.session){firstOpen=true;flash('Nie udało się oznaczyć zapytania jako otwartego. '+e.message,true)}}
+   }catch(e){if(!e.session)flash('Nie udało się oznaczyć zapytania jako otwartego. '+e.message,true)}
    finally{work.inert=shortcuts.inert=false}
-  });
+   })();
+  }
   if(item.dimensions)card.append(el('p','Wymiary: '+item.dimensions,'hint'));
   const actions=el('div','','actions');
   for(const [i,file] of item.files.entries()){
@@ -488,7 +534,7 @@ async function loadInbox(){
    }
    card.append(log);
   }
-  title.append(el('span',[item.source,item.meta.priority].filter(Boolean).join(' · '),'badge'));
+  if(item.source||item.meta.priority)card.append(el('p',[item.source,item.meta.priority].filter(Boolean).join(' · '),'hint'));
   const related=button('Sprawy klienta','secondary');
   related.onclick=()=>busy(related,async()=>{
    const entries=await api('/api/admin/inquiries-v2?customer='+encodeURIComponent(item.customer));
@@ -501,8 +547,9 @@ async function loadInbox(){
    related.replaceWith(group);
   });
   card.append(related);
-  title.append(el('span',status[item.notify_status]||'','badge'));
-  card.append(el('p',status[item.notify_status]||'','hint'),actions);box.append(card);
+  card.append(el('p',status[item.notify_status]||'','hint'),actions);
+  });
+  box.append(row);
  }
  q('#inbox-count').textContent='Wczytane zgłoszenia: '+(items.length+known.size);
  }
@@ -836,6 +883,8 @@ function endGuide(){
  guiding=false;updateGuide(guideSteps[step][0]);guideOpen.focus({preventScroll:true});
 }
 function revealControl(target){
+ if(target.closest('#gallery-author'))showGalleryAuthor(true);
+ if(target.closest('#gallery-library'))showGalleryAuthor(false);
  const group=target.closest('[data-settings-page]');if(group)showSettingsGroup(group.dataset.settingsPage);
  const disclosure=target.closest('details');if(disclosure)disclosure.open=true;
  target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
@@ -1164,24 +1213,22 @@ function inboxTools(box){
    const draft=calendarDraft;
    historyFocus=null;calendarDraft=null;
    if(found){
-    const {item,card}=found;
+    const {item,card,openCase}=found;
     if(item.archived){status.value='archive';update()}
-    card.open=true;
-    const target=card.querySelector('.work-form [name=day]');
-    if(draft?.id===item.id&&target&&!target.value&&!item.archived&&!['Zakończone','Zamknięte'].includes(item.status)){
-     const section=target.closest('details'),time=section.querySelector('[name=time]');
-     target.value=draft.day;section.open=true;
-     section.querySelector('summary').after(el('p','Pomiar dla '+(item.name||'wybranej sprawy')+' · Data z kalendarza. Uzupełnij godzinę i zapisz obsługę.', 'hint'));
-     time.focus({preventScroll:true});target.scrollIntoView({block:'center'});
-    }else{
+    const open=card.querySelector('.inbox-open-case');
+    card.scrollIntoView({block:'start'});open.focus({preventScroll:true});
+    if(draft?.id===item.id&&!item.meeting?.date&&!item.archived&&!['Zakończone','Zamknięte'].includes(item.status))openCase(draft.day);
+    else{
      if(draft)flash('Sprawdź aktualny stan sprawy. Nie wpisano nowej daty.',true);
-     card.scrollIntoView({block:'start'});card.querySelector('summary').focus({preventScroll:true});
+     openCase();
     }
    }
    else flash('Zgłoszenie jest już niedostępne.',true);
   }
  }
- return {update:refresh,register:(card,item)=>list.push({card,item,time:typeof item.created_at==='number'?item.created_at:Date.parse(item.created_at.replace(' ','T')+'Z')})};
+ return {update:refresh,focusFilter:()=>search.focus({preventScroll:true}),remove:card=>{
+  const index=list.findIndex(row=>row.card===card);if(index>=0)list.splice(index,1);refresh();
+ },register:(card,item,openCase)=>list.push({card,item,openCase,time:typeof item.created_at==='number'?item.created_at:Date.parse(item.created_at.replace(' ','T')+'Z')})};
 }
 function workStatuses(){return ['Nowe','Do kontaktu','W trakcie rozmowy','Umówiony pomiar','Przygotowywana wycena','Wysłana wycena','W realizacji','Zakończone','Zamknięte']}
 function downloadFile(data,name,type){
@@ -1315,7 +1362,7 @@ function caseConflicts(form,id,install,warning,visitId=''){
  };
 }
 
-async function customerCard(task,day='',proposal='',eventKind=-1,installId=''){
+async function customerCard(task,day='',proposal='',eventKind=-1,installId='',onInboxChange){
  const dialog=el('dialog','','case-drawer'),head=el('div','','case-head'),close=button('Zamknij ×','secondary'),body=el('div','','case-body');
  dialog.setAttribute('aria-label','Karta klienta');dialog.dataset.lead=task.id;
  const toast=el('div','','case-notice');toast.hidden=true;
@@ -1380,6 +1427,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId=''){
   window.removeEventListener('popstate',browserBack);
   exitPage();
   dialog.remove();
+  if(onInboxChange){if(changed)await onInboxChange();return}
   if(!changed||q('#pulpit').hidden)return;
   const search=q('.command-tools input'),stage=q('.command-tools select');
   const date=q('.desk-calendar input'),range=q('.desk-calendar select');

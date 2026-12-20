@@ -33,6 +33,15 @@ try{
  releaseGallery()
  await list.getByText('Nie ma jeszcze zdjęć', {exact:false}).waitFor()
  assert.equal(await list.getAttribute('aria-busy'),null)
+ const library=page.locator('#gallery-library'), author=page.getByRole('article',{name:'Dodaj zdjęcia',exact:true});
+ assert(await library.isVisible());assert(await author.isHidden());
+ const addPhotos=library.getByRole('button',{name:'Dodaj zdjęcia',exact:true})
+ await addPhotos.tap()
+ assert(await library.isHidden());assert(await author.isVisible());
+ await page.waitForFunction(()=>document.activeElement?.id==='upload-category')
+ await page.setViewportSize({width:320,height:740})
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ await page.setViewportSize({width:390,height:844})
  const upload=page.locator('#upload-submit'),meter=page.locator('#upload-meter'),uploadStatus=page.locator('#upload-status')
  const photos=await page.evaluate(()=>{
   return ['#705341','#1e5339'].map((color,i)=>{
@@ -68,7 +77,8 @@ try{
  assert(await meter.isHidden())
  const saved=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/upload'))
  await upload.click();assert((await saved).ok())
- await uploadStatus.getByText('Zapisano szkic.',{exact:false}).waitFor()
+ await page.locator('#feedback').getByText('Zapisano szkic.',{exact:false}).waitFor()
+ assert(await library.isVisible());assert(await author.isHidden());
  await list.getByText(/Kuchnia QA animacja/).first().waitFor()
  assert(await meter.isHidden())
  assert((await upload.textContent()).includes('Zapisz szkic realizacji'))
@@ -87,6 +97,7 @@ try{
  await tabsArea.getByRole('button',{name:'Szkice',exact:true}).tap()
  assert.equal(await list.locator('.portfolio-project').count(),1)
  await list.getByRole('button',{name:'Dodaj zdjęcia do: Kuchnia QA animacja'}).tap()
+ assert(await library.isHidden());assert(await author.isVisible());
  await page.waitForFunction(()=>document.activeElement===document.querySelector('#upload-form input[type=file]'))
  const target=await page.locator('#destination').inputValue()
  assert.ok(target&&target!=='new')
@@ -98,6 +109,12 @@ try{
   return c.toDataURL('image/png').split(',')[1]
  })
  await page.locator('#upload-form input[type=file]').setInputFiles({name:'qa-new.png',mimeType:'image/png',buffer:Buffer.from(third,'base64')})
+ await author.getByRole('button',{name:'Wróć do realizacji',exact:false}).tap()
+ assert(await library.isVisible());assert(await author.isHidden());
+ await page.waitForFunction(()=>document.activeElement?.id==='portfolio-add')
+ await list.getByRole('button',{name:'Dodaj zdjęcia do: Kuchnia QA animacja'}).tap()
+ assert.equal(await page.locator('#upload-form input[type=file]').evaluate(x=>x.files.length),1)
+ assert.equal(await page.locator('#destination').inputValue(),target)
  const appended=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/upload'))
  await upload.click();assert((await appended).ok())
  await list.getByText('Kuchnie · 3 zdjęcia').waitFor()
@@ -150,6 +167,7 @@ try{
  await drawer.getByRole('button',{name:'Zamknij ×'}).click()
  await page.emulateMedia({reducedMotion:'reduce'})
  assert.equal(await tabs.evaluate(b=>getComputedStyle(b,'::before').transitionDuration),'0s')
+ await page.locator('.switch-more').click()
  await page.locator('a[href="#ustawienia"]').click()
  await page.getByRole('button',{name:'Dane testowe',exact:true}).click()
  const demo=page.locator('#demo-visibility-form'),toggle=demo.getByRole('checkbox',{name:/realizacje DEMO/i})
@@ -170,6 +188,17 @@ try{
  await board.click()
  assert.equal(await board.getAttribute('aria-pressed'),'true')
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ await page.locator('#desk-actions summary').click()
+ await page.locator('#desk-add').click()
+ await page.waitForFunction(()=>document.activeElement?.id==='upload-category')
+ assert(await author.isVisible());assert(await library.isHidden());
+ await author.getByRole('button',{name:'Wróć do realizacji',exact:false}).click()
+ assert(await library.isVisible());assert(await author.isHidden());
+ await page.locator('#guide-open').click()
+ await page.locator('#guide-show').click()
+ await page.waitForFunction(()=>document.activeElement?.id==='upload-category')
+ await page.locator('#guide-resume').click()
+ assert(await author.isVisible())
  assert.deepEqual(errors,[])
- console.log('OK mikrointerakcje: przygotowanie i wysyłka, błąd i ponowienie, szkielet, wyszukiwanie, realizacje i dokładanie zdjęć, zakładki, menu, przełączniki i ograniczony ruch')
+ console.log('OK mikrointerakcje: przygotowanie i wysyłka, błąd i ponowienie, szkielet, wyszukiwanie, biblioteka, osobny dodawacz i dokładanie zdjęć, zakładki, menu, przełączniki i ograniczony ruch')
 }finally{await browser?.close();server.kill()}

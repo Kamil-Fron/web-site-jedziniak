@@ -35,6 +35,7 @@ for(const color of ['#886540','#245440','#bdb8ae']){
  },color)
  files.push({name:'test'+files.length+'.png',mimeType:'image/png',buffer:Buffer.from(buffer,'base64')})
 }
+if(!before)await admin.getByRole('button',{name:'Dodaj zdjęcia',exact:true}).click()
 await admin.selectOption('#upload-category','kuchnia')
 if(!before)await admin.selectOption('#destination','new')
 await admin.setInputFiles('#upload-form input[type=file]',files)
@@ -380,7 +381,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
  await admin.setViewportSize({width:320,height:680});
  const quick=admin.getByRole('group',{name:'Szybkie filtry zapytań'});
  const filter=name=>quick.getByRole('button',{name,exact:true});
- const row=key=>admin.locator(`[data-lead="${quickCases[key]}"]`);
+ const row=key=>admin.locator(`#inbox article[data-lead="${quickCases[key]}"]`);
  const search=admin.getByRole('searchbox',{name:'Szukaj w zgłoszeniach'});
  const select=admin.getByRole('combobox',{name:'Filtr statusu'});
  await search.fill('FiltryQA');
@@ -390,13 +391,26 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
  assert.equal(await select.inputValue(),'Nowe');
  assert(await row('new').isVisible());
  assert(await row('contact').isHidden());
+ const phoneCard=row('new').getByRole('button',{name:/Otwórz sprawę/});
+ assert((await phoneCard.boundingBox()).height>=44);
+ assert.equal(await row('new').locator('.work-form').count(),0);
+ await phoneCard.press('Enter');
+ const inboxDrawer=admin.getByRole('dialog',{name:'Karta klienta'});
+ await inboxDrawer.getByRole('button',{name:'FiltryQA Nowe'}).waitFor();
+ assert(await inboxDrawer.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+ await inboxDrawer.getByRole('button',{name:'Zamknij ×'}).click();
+ await row('new').waitFor({state:'hidden'});
+ await search.and(admin.locator(':focus')).waitFor();
  await select.selectOption('Do kontaktu');
  assert.equal(await filter('Do kontaktu').getAttribute('aria-pressed'),'true');
  assert(await row('contact').isVisible());
- assert(await row('new').isHidden());
+ assert(await row('new').isVisible());
  await filter('Archiwum').click();
  assert(await row('archived').isVisible());
  assert(await row('contact').isHidden());
+ await row('archived').getByRole('button',{name:/Otwórz sprawę/}).click();
+ await row('archived').getByText('Archiwizuj', {exact:true}).waitFor();
+ assert.equal(await inboxDrawer.count(),0);
  await search.fill('nie ma wyniku QA');
  assert(await admin.getByText('Brak wyników w tym widoku.',{exact:false}).isVisible());
  await admin.getByRole('button',{name:'Wyczyść filtry'}).click();
