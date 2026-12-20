@@ -9,6 +9,7 @@
   q('h1').textContent=s.companyName;
   q('#contact-name').textContent=s.contactName+' · '+s.location;
   const tel=s.phone.replace(/[^+0-9]/g,'');
+  if(tel||s.email)q('#card-inquiry')?.remove();
   if(tel)add(s.phone,'tel:'+tel);
   if(s.email)add(s.email,'mailto:'+encodeURIComponent(s.email));
   if(s.googleMapsUrl)add('Mapa',s.googleMapsUrl);

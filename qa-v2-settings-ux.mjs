@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdtempSync} from 'node:fs'
+import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -55,6 +56,37 @@ try{
  assert.equal(data.settings.companyName,original+' QA')
  assert.equal(data.settings.notificationEmail,'pracownia@example.invalid')
  assert.equal(saveRequests,1)
+ // A private recipient must never become the public contact on the card.
+ const guest=await browser.newContext({baseURL:base,viewport:{width:320,height:740}})
+ await guest.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort())
+ const card=await guest.newPage()
+ card.setDefaultTimeout(10000)
+ card.on('pageerror',e=>errors.push(e.message))
+ await card.goto('/wizytowka.html')
+ await card.locator('#qr svg').waitFor()
+ const contactLink=card.locator('.v-actions').getByRole('link',{name:'Napisz do pracowni',exact:true})
+ assert(await contactLink.isVisible())
+ assert.equal(await card.locator('a[href^="tel:"],a[href^="mailto:"]').count(),0)
+ assert(!(await card.content()).includes(data.settings.notificationEmail))
+ const [download]=await Promise.all([card.waitForEvent('download'),card.locator('a[download]').click()])
+ const vcf=await readFile(await download.path(),'utf8')
+ assert.match(vcf,/BEGIN:VCARD/)
+ assert.doesNotMatch(vcf,/^(TEL|EMAIL):/m)
+ assert(!vcf.includes(data.settings.notificationEmail))
+ for(const width of [320,390]){
+  await card.setViewportSize({width,height:740})
+  assert(await card.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  assert((await contactLink.boundingBox()).height>=44)
+ }
+ await contactLink.click()
+ await card.waitForURL(base+'/#contact')
+ await card.locator('#contact form').waitFor()
+ await card.route('**/api/site-settings',r=>r.fulfill({status:503,json:{}}))
+ await card.goto('/wizytowka.html')
+ await card.getByRole('button',{name:'Spróbuj ponownie'}).waitFor()
+ assert(await contactLink.isVisible())
+ await guest.close()
+ console.log('PASS Kontakt z wizytówki bez publicznych danych, prywatny adres poza stroną i vCard, błąd pobierania')
  await group('Wygląd strony').click()
  assert(await p.locator('#hero-editor').isVisible());assert(await p.locator('#workshop-form').isVisible())
  await group('Dane testowe').click()

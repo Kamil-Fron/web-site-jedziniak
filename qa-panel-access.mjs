@@ -95,6 +95,9 @@ try{
  console.log('PASS Wylogowanie w obu kartach, nieudana próba zachowuje szkic, powrót po zakończeniu sesji')
  await page.goto('/wizytowka.html')
  await page.locator('#qr svg').waitFor()
+ assert.equal(await page.locator('.v-actions a[href="/#contact"]').count(),0)
+ assert.equal(await page.locator('.v-actions a[href^="tel:"]').getAttribute('href'),'tel:000000000')
+ assert.equal(await page.locator('.v-actions a[href^="mailto:"]').getAttribute('href'),'mailto:'+encodeURIComponent(config.settings.email))
  for(const width of [320,390,768,1366]){
   await page.setViewportSize({width,height:844})
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
