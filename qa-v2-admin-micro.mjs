@@ -103,7 +103,12 @@ try{
  await list.getByText('Nie znaleziono zdjęć',{exact:false}).waitFor()
  await search.fill('kuchnia QA')
  assert.equal(await list.locator('.portfolio-project').count(),1)
- assert.equal(await list.locator('.portfolio-project article.photo').count(),2)
+ const details=list.locator('.portfolio-project-photos')
+ assert.equal(await details.locator('article.photo').count(),0)
+ await details.locator('summary').tap()
+ await details.locator('article.photo').nth(1).waitFor()
+ assert.equal(await details.locator('article.photo').count(),2)
+ await details.locator('summary').tap()
 
  const tabsArea=page.getByRole('group',{name:'Widok realizacji'});
  await tabsArea.getByRole('button',{name:'Na stronie',exact:true}).tap()
@@ -144,6 +149,7 @@ try{
  await tabsArea.getByRole('button',{name:'Na stronie',exact:true}).tap()
  await list.getByRole('button',{name:'Edytuj realizację: Kuchnia QA animacja'}).waitFor()
  await list.getByText('Zdjęcia i okładki · 3').tap()
+ await list.locator('article.photo').nth(2).waitFor()
  assert.equal(await list.locator('article.photo:visible').count(),3)
  for(const width of [320,390,1366]){
   await page.setViewportSize({width,height:844})

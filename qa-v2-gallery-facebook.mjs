@@ -51,6 +51,11 @@ try{
  await target.selectOption('')
  assert(await field.isVisible());assert(!(await check.isChecked()));assert(!(await check.isDisabled()))
  assert.match(await field.textContent(),/Fanpage QA/)
+ await check.check()
+ await page.locator('#upload-category').selectOption('salon')
+ assert(!(await check.isChecked()))
+ assert(await field.locator('textarea').isHidden())
+ await page.locator('#upload-category').selectOption('kuchnia')
  await check.check();await target.selectOption('new');assert(await field.isHidden())
  await target.selectOption('');assert(!(await check.isChecked()))
  const pliki=await page.evaluate(()=>{

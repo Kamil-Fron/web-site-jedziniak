@@ -783,6 +783,8 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await admin.click('a[href="#galeria"]')
  await admin.waitForSelector('#seo-check')
  await admin.getByRole('button',{name:'Znajdź realizację',exact:true}).click()
+ await admin.locator('#gallery-search:focus').waitFor()
+ await admin.keyboard.press('Tab')
  await admin.locator('#gallery-filter:focus').waitFor()
  await admin.getByRole('button',{name:'Dodaj zdjęcia',exact:true}).click()
  await admin.locator('#upload-category:focus').waitFor()
