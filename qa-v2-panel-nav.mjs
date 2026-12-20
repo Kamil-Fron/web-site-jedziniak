@@ -35,7 +35,7 @@ try{
    assert(await more.evaluate(x=>x===document.activeElement))
    await more.click();await settings.click()
    await page.waitForURL('**#ustawienia')
-   assert.equal(await more.getAttribute('data-current'),'true')
+   await nav.locator('.switch-more[data-current=true]').waitFor()
    assert.equal(await nav.locator('#switch-extra').isVisible(),false)
   }else{
    assert.equal(await nav.getByRole('link').count(),7)
