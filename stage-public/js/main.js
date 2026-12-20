@@ -1,83 +1,3 @@
-const navController = window.vikimebleNav || {};
-const navElement = navController.navElement || document.querySelector('.nav');
-const navLinks = Array.from(document.querySelectorAll('#primary-navigation a[href^="#"]'));
-const navToggle = document.querySelector('.menu-toggle');
-
-function closeNavMenu() {
-  if (typeof navController.close === 'function') {
-    navController.close();
-    return;
-  }
-  if (navElement && navElement.classList.contains('open')) {
-    navElement.classList.remove('open');
-    if (navToggle) {
-      navToggle.setAttribute('aria-expanded', 'false');
-    }
-  }
-}
-
-function enhanceAnchorNavigation() {
-  const sections = navLinks
-    .map(link => {
-      const id = link.hash.replace('#', '');
-      const section = document.getElementById(id);
-      return section ? { link, section, id } : null;
-    })
-    .filter(Boolean);
-
-  if (sections.length > 0) {
-    const initialId = sections[0].id;
-    navLinks.forEach(link => {
-      if (link.hash === `#${initialId}`) {
-        link.classList.add('is-active');
-      }
-    });
-  }
-
-  navLinks.forEach(link => {
-    const hash = link.hash;
-    if (!hash) return;
-    const target = document.querySelector(hash);
-    if (!target) return;
-    link.addEventListener('click', event => {
-      event.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      closeNavMenu();
-    });
-  });
-
-  if (!('IntersectionObserver' in window) || sections.length === 0) {
-    return;
-  }
-
-  const setActiveLink = id => {
-    navLinks.forEach(link => {
-      if (link.hash === `#${id}`) {
-        link.classList.add('is-active');
-      } else {
-        link.classList.remove('is-active');
-      }
-    });
-  };
-
-  const observer = new IntersectionObserver(entries => {
-    const visible = entries
-      .filter(entry => entry.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-    if (visible.length) {
-      setActiveLink(visible[0].target.id);
-    }
-  }, { threshold: 0.55 });
-
-  sections.forEach(({ section }) => observer.observe(section));
-}
-
-enhanceAnchorNavigation();
-
-if (typeof navController.update === 'function') {
-  navController.update();
-}
-
 function renderPreview(sectionId, images, link) {
   const container = document.getElementById(sectionId);
   if (!container) return;
@@ -137,7 +57,7 @@ const revealObserver = 'IntersectionObserver' in window ? new IntersectionObserv
 document.querySelectorAll('.reveal').forEach(el => revealObserver ? revealObserver.observe(el) : el.classList.add("active"));
 
 const contactPhotoCache=new WeakMap();
-const contactPhotoOK=file=>/\.(jpe?g|png|webp)$/i.test(file.name)&&file.size<=15000000;
+const contactPhotoOK=file=>/\.(jpe?g|png|webp)$/i.test(file.name)&&(!file.type||/^image\/(jpeg|png|webp)$/.test(file.type))&&file.size>0&&file.size<=15000000;
 function contactPhoto(file){
  if(contactPhotoCache.has(file))return contactPhotoCache.get(file);
  const task=(async()=>{
@@ -182,7 +102,8 @@ if (contactForm) {
       for(const [i,file] of files.entries()){
         if(!contactPhotoOK(file)){status.textContent='Wybierz JPG, PNG lub WebP, po maks. 15 MB przed zmniejszeniem.';return}
         status.textContent='Przygotowuję zdjęcie '+(i+1)+' z '+files.length+'…';
-        payload.append('photos',await contactPhoto(file),'zdjecie-'+(i+1)+'.jpg');
+        try{payload.append('photos',await contactPhoto(file),'zdjecie-'+(i+1)+'.jpg')}
+        catch{status.textContent='Nie udało się przygotować zdjęcia '+(i+1)+'. Sprawdź załączniki i spróbuj ponownie.';return}
       }
       status.textContent='Wysyłam zapytanie…';
       const r=await fetch('/api/v2/inquiry',{method:'POST',body:payload});
@@ -261,6 +182,8 @@ function setupContact(form,btn){
  const {phone,email,photos,category}=form.elements;
  const details=form.querySelector('#inquiry-details'),error=form.querySelector('#inquiry-contact-error');
  const photoStatus=form.querySelector('#inquiry-photo-draft'),previews=form.querySelector('.v-attachments');
+ details.after(photoStatus);
+ photos.setAttribute('aria-describedby',photos.getAttribute('aria-describedby')+' '+photoStatus.id);
  const fields=['message','name','phone','email','category','town','dimensions','requested'];
  const draftKey='viki.inquiry.form.1', photoKey='viki.inquiry.photos.1';
  const album=window.vikiInspirations,draft=album.draft;
@@ -271,6 +194,7 @@ function setupContact(form,btn){
  const validCategory=value=>categories.has(value)?value:'';
  let fixedCategory=validCategory(requestedCategory()),categoryTouched=false,missing='',rows=null,pending=false;
  let requestId=crypto.randomUUID(),restoring=false,photoRevision=0,consentFor='',urls=[];
+ let selectedPhotos=[],photoUnsaved=false,attachmentWarning='';
  const box=form.querySelector('#v-selection'),favorites=form.querySelector('#inquiry-favorites');
  const consent=document.createElement('input'),consentLabel=document.createElement('label');
  consent.type='checkbox';consent.id='share-notes';
@@ -282,8 +206,8 @@ function setupContact(form,btn){
   if(edited)requestId=crypto.randomUUID();
   const values=Object.fromEntries(fields.map(key=>[key,form.elements[key].value]));
   try{
-   if(fields.some(key=>values[key])||draft.size||photos.files.length||details.open||categoryTouched)
-    sessionStorage.setItem(draftKey,JSON.stringify({values,details:details.open,categoryTouched,fixedCategory,requestId,selection:selectionStamp(),consentFor,hadPhotos:photos.files.length>0}));
+   if(fields.some(key=>values[key])||draft.size||photos.files.length||details.open||categoryTouched||photoUnsaved)
+    sessionStorage.setItem(draftKey,JSON.stringify({values,details:details.open,categoryTouched,fixedCategory,requestId,selection:selectionStamp(),consentFor,hadPhotos:photos.files.length>0,photoUnsaved}));
    else sessionStorage.removeItem(draftKey);
   }catch{}
  }
@@ -291,46 +215,98 @@ function setupContact(form,btn){
   error.textContent=message;
   for(const field of [phone,email])if(targets.includes(field))field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
  }
+ const invalidEmail=()=>email.value.trim()&&(!email.validity.valid||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.value.trim()));
+ const emailMessage='Wpisz poprawny adres e-mail, np. imie@domena.pl.';
+ email.addEventListener('invalid',e=>{e.preventDefault();markContactError(emailMessage,[email]);email.focus()});
  function validate(){
   const number=phone.value.trim(),address=email.value.trim();
   if(!number&&!address){markContactError('Podaj telefon lub adres e-mail.',[phone,email]);phone.focus();return false}
   if(number&&!/^\+?\d{7,15}$/.test(number.replace(/[ ()-]/g,''))){markContactError('Wpisz poprawny numer telefonu.',[phone]);phone.focus();return false}
-  markContactError();return true;
+  if(invalidEmail()){markContactError(emailMessage,[email]);email.focus();return false}
+  markContactError();
+  return true;
  }
  function preview(){
   urls.forEach(url=>URL.revokeObjectURL(url));urls=[];previews.replaceChildren();
-  [...photos.files].slice(0,4).forEach((file,i)=>{
+  selectedPhotos.forEach((file,i)=>{
    const row=document.createElement('div'),b=document.createElement('button');
    if(file.size<=15000000&&/^image\/(jpeg|png|webp)$/.test(file.type)){
     const im=new Image();im.src=URL.createObjectURL(file);urls.push(im.src);im.alt='Załącznik '+(i+1);row.append(im);
    }
    b.type='button';b.textContent='Usuń plik '+(i+1);
    b.onclick=()=>{
-    const dt=new DataTransfer();
-    [...photos.files].forEach((f,j)=>{if(j!==i)dt.items.add(f)});
-    photos.files=dt.files;photosChanged();photos.focus();
+    commitPhotos(selectedPhotos.filter((_,j)=>j!==i));photos.focus();
    };
    row.append(b);previews.append(row);
   });
  }
- function photosChanged(){
-  const revision=++photoRevision,list=[...photos.files];
-  try{sessionStorage.removeItem(photoKey)}catch{}
-  preview();remember(true);photoStatus.textContent='';
-  if(!list.length)return;
-  if(list.length>3||!list.every(contactPhotoOK)){photoStatus.textContent='Aby zachować załączniki w szkicu, wybierz do 3 zdjęć JPG, PNG lub WebP.';return}
-  photoStatus.textContent='Zachowuję zdjęcia w szkicu…';
+ function listPhotos(){
+  const dt=new DataTransfer();
+  for(const file of selectedPhotos)dt.items.add(file);
+  photos.files=dt.files;
+ }
+ const fileStamp=f=>JSON.stringify([f.name,f.type,f.size,f.lastModified]);
+ function warnBeforeLeave(e){e.preventDefault();e.returnValue=''}
+ function setPhotoUnsaved(value){
+  if(photoUnsaved===value)return;
+  photoUnsaved=value;
+  if(value)window.addEventListener('beforeunload',warnBeforeLeave);
+  else window.removeEventListener('beforeunload',warnBeforeLeave);
+ }
+ function commitPhotos(list,message=''){
+  const revision=++photoRevision;
+  selectedPhotos=list;attachmentWarning=message;listPhotos();preview();
+  setPhotoUnsaved(true);remember(true);
+  if(!list.length){
+   // Store an empty snapshot atomically so an intentionally removed photo cannot reappear.
+   try{sessionStorage.removeItem(photoKey);setPhotoUnsaved(false)}catch{}
+   photoStatus.textContent=attachmentWarning||(photoUnsaved?'Nie udało się odświeżyć szkicu. Po wyjściu może wrócić poprzedni zapis.':'');
+   remember();
+   return;
+  }
+  photoStatus.textContent=message||'Przygotowuję zdjęcia i zachowuję je w szkicu…';
   (async()=>{
    try{
     const encoded=[];
     for(const file of list){
      if(revision!==photoRevision)return;
-     encoded.push(await asDataURL(await contactPhoto(file)));
+     try{encoded.push(await asDataURL(await contactPhoto(file)))}
+     catch{
+      if(revision!==photoRevision)return;
+      const warning='Nie udało się odczytać jednego zdjęcia. Nie dodano go. Pozostałe zostają w formularzu.';
+      commitPhotos(list.filter(x=>x!==file),warning);
+      return;
+     }
     }
     if(revision!==photoRevision)return;
-    sessionStorage.setItem(photoKey,JSON.stringify(encoded));photoStatus.textContent='Zdjęcia zachowane w tym szkicu.';
-   }catch{if(revision===photoRevision)photoStatus.textContent='Zdjęć nie udało się zachować w szkicu. Po odświeżeniu wybierz je ponownie.'}
+    sessionStorage.setItem(photoKey,JSON.stringify(encoded));
+    setPhotoUnsaved(false);
+    photoStatus.textContent=attachmentWarning||'Zdjęcia zachowane w tym szkicu.';
+   }catch{
+    if(revision===photoRevision)photoStatus.textContent='Najnowszych zmian w zdjęciach nie udało się zapisać w szkicu. Zdjęcia są w formularzu, ale po wyjściu wróci poprzedni zapis.';
+   }finally{
+    if(revision===photoRevision)remember()
+   }
   })();
+ }
+ function photosChanged(){
+  const picked=[...photos.files];
+  const known=new Set(selectedPhotos.map(fileStamp));
+  const added=[];
+  for(const file of picked){
+   const key=fileStamp(file);
+   if(!known.has(key)){known.add(key);added.push(file)}
+  }
+  if(!added.length){listPhotos();return}
+  if(!added.every(contactPhotoOK)){
+   listPhotos();photoStatus.textContent=attachmentWarning='Wybierz JPG, PNG lub WebP do 15 MB na zdjęcie. Dotychczasowe załączniki zostają.';
+   return;
+  }
+  if(selectedPhotos.length+added.length>3){
+   listPhotos();photoStatus.textContent=attachmentWarning='Możesz dołączyć maksymalnie 3 zdjęcia. Usuń któreś z wybranych, zanim dodasz następne.';
+   return;
+  }
+  commitPhotos([...selectedPhotos,...added]);
  }
  function restore(){
   let stored,savedPhotos;
@@ -349,7 +325,8 @@ function setupContact(form,btn){
    }
    // The navigation intent takes precedence over a previously collapsed quick inquiry.
    details.open=location.hash==='#zaplanuj'||stored?.details===true;
-   photos.value='';photoStatus.textContent=stored?.hadPhotos?'Wybierz zdjęcia ponownie.':'';
+   selectedPhotos=[];setPhotoUnsaved(false);photos.value='';
+   photoStatus.textContent=stored?.hadPhotos||stored?.photoUnsaved?'Wybierz niezapisane zdjęcia ponownie.':'';
    if(Array.isArray(savedPhotos)&&savedPhotos.length){
     try{
      const dt=new DataTransfer();
@@ -359,7 +336,8 @@ function setupContact(form,btn){
       const restored=new File([bytes],'zdjecie-'+(i+1)+'.jpg',{type:'image/jpeg'});
       contactPhotoCache.set(restored,Promise.resolve(restored));dt.items.add(restored);
      }
-     photos.files=dt.files;photoStatus.textContent='Zdjęcia przywrócone ze szkicu.';
+     selectedPhotos=[...dt.files];listPhotos();
+     photoStatus.textContent=stored?.photoUnsaved?'Przywrócono ostatni zapis. Niezapisane zmiany w zdjęciach wymagają ponownego wyboru.':'Zdjęcia przywrócone ze szkicu.';
     }catch{photoStatus.textContent='Wybierz zdjęcia ponownie.'}
    }
    markContactError();preview();
@@ -514,7 +492,7 @@ function setupContact(form,btn){
  window.addEventListener('pagehide',()=>remember());
  window.addEventListener('pageshow',e=>{
   if(!e.persisted)return;
-  album.restoreDraft();restore();updateURL();refresh();
+  album.restoreDraft();updateURL();refresh();
  });
  if(draft.size||params.has('wybor'))updateURL();
  refresh();
@@ -522,10 +500,10 @@ function setupContact(form,btn){
   validate,
   complete(sent){
    if(requestId!==sent)return false;
-   ++photoRevision;
+   ++photoRevision;setPhotoUnsaved(false);selectedPhotos=[];
    try{sessionStorage.removeItem(draftKey);sessionStorage.removeItem(photoKey)}catch{}
    form.reset();details.open=false;consent.checked=false;consentFor='';categoryTouched=false;fixedCategory='';missing='';
-   photoStatus.textContent='';markContactError();preview();
+   photoStatus.textContent=attachmentWarning='';markContactError();preview();
    const u=new URL(location.href);u.searchParams.delete('zabudowa');u.searchParams.delete('wybor');
    if(u.hash==='#zaplanuj')u.hash='#contact';
    history.replaceState(history.state,'',u.pathname+u.search+u.hash);

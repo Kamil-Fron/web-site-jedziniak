@@ -9,7 +9,8 @@ const prev=`<button type="button" data-prev aria-label="Poprzedni kadr">${arrow}
 const next=`<button type="button" data-next aria-label="Następny kadr">${arrow}</button>`
 const brand='<a class="vm-brand" href="/">VIKI MEBLE<small>PRACOWNIA STOLARSKA</small></a>'
 const links='<a href="#offer">Oferta</a><a href="/galeria.html">Realizacje</a><a href="#about">Pracownia</a><a href="#contact">Kontakt</a>'
-const plan='<a class="vm-plan" href="#contact">Zaplanuj meble '+svg('M5 19 19 5M6 5h13v13')+'</a>'
+const planDown=svg('M12 4v15m-6-6 6 6 6-6'),planAcross=svg('M5 19 19 5M6 5h13v13')
+const plan='<a class="vm-plan" href="#zaplanuj">Zaplanuj meble '+planDown+'</a>'
 const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${links}</nav><div>
 <a class="vm-heart" aria-label="Moje inspiracje" href="/galeria.html#moje-inspiracje">${svg('M12 21 3 12C-3 5 7-1 12 6 17-1 27 5 21 12Z')}</a>${plan}
 <button class="vm-menu" aria-label="Otwórz menu" aria-controls="vm-dialog" aria-expanded="false">${svg('M2 8h20M2 16h20')}</button></div></header>
@@ -68,17 +69,17 @@ export async function designPage(env,req,path,state){
   if(start<0||end<=start)return new Response('Podgląd niedostępny',{status:503})
   const head=source.slice(0,start).replace('initial-scale=1','initial-scale=1, viewport-fit=cover')
     .replace('<title>',`<title>${editions[n-1][0]} · `)
-    .replace('</head>',`${css}<script src="/design/hero.js?v=hero-arrows1" defer></script></head>`)
+    .replace('</head>',`${css}<script src="/design/hero.js?v=plan-focus1" defer></script></head>`)
     .replace('studio home-page',`studio home-page vm vm-${n}`)
   html=head+'<a class="skip-main" href="#main">Przejdź do treści</a>'+nav+'<main id="main">'+hero(n,state)+source.slice(end)
  }
  return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'}})
 }
 
-const innerNav=nav.replaceAll(plan,plan.replace('#contact','/index.html#zaplanuj'))
+const innerNav=nav.replaceAll(plan,plan.replace('#zaplanuj','/index.html#zaplanuj').replace(planDown,planAcross))
  .replaceAll('href="#','href="/index.html#').replace('<nav>','<nav aria-label="Menu mobilne">')
  .replace('class="vm-brand" href="/"','class="vm-brand" href="/index.html"')
-const assets=css+'<script src="/design/hero.js?v=hero-arrows1" defer></script>'
+const assets=css+'<script src="/design/hero.js?v=plan-focus1" defer></script>'
 export function preview(state){
  return '<!doctype html><html lang="pl"><head><meta charset="utf-8"><link rel="stylesheet" href="/css/studio.css">'+assets+'</head><body class="studio home-page vm vm-3">'+nav+'<main>'+hero(3,state)+'</main></body></html>'
 }

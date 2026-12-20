@@ -199,6 +199,51 @@ try{
  assert.equal(legacy.status(),201)
  const old=(await (await api.get('/api/admin/inquiries-v2')).json()).find(x=>x.name==='QA stara wersja')
  assert.equal(old.inspirations[0].note,'');assert.equal(old.inspirations[0].like,'Układ')
+ // A framed photo and the whole project are distinct inquiry inspirations.
+ await album.getByRole('button',{name:'Zamknij',exact:true}).click()
+ const projectPhotos=new FormData()
+ for(const [key,value] of Object.entries({category:'kuchnia',destination:'new',title:'Kuchnia lightbox QA'}))projectPhotos.append(key,value)
+ const shotImages=await page.evaluate(()=>['#624033','#7a955a'].map(color=>{
+  const c=document.createElement('canvas');c.width=640;c.height=450
+  const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,640,450)
+  return c.toDataURL('image/png').split(',')[1]
+ }))
+ shotImages.forEach((png,i)=>projectPhotos.append('images',new Blob([Buffer.from(png,'base64')],{type:'image/png'}),'ujecie-'+i+'.png'))
+ const projectUpload=await api.post('/api/upload',{headers,multipart:projectPhotos})
+ assert.equal(projectUpload.status(),201)
+ const projectImages=await projectUpload.json()
+ assert.equal(projectImages.length,2)
+ const draft=(await (await api.get('/api/gallery?mode=full')).json()).find(x=>x.id===projectImages[0].id).project
+ const published=await api.post('/api/admin/projects',{headers,data:{
+  id:draft.id,revision:draft.revision,category:'kuchnia',title:'Kuchnia lightbox QA',published:true,ids:projectImages.map(x=>x.id)
+ }})
+ assert.equal(published.status(),200)
+ await page.goto('/galeria.html?realizacja='+draft.slug)
+ const viewer=page.locator('.studio-lightbox')
+ const cta=viewer.getByRole('link',{name:'Zapytaj o podobne meble',exact:true})
+ await cta.waitFor()
+ const firstHref=await cta.getAttribute('href')
+ await viewer.getByRole('button',{name:'Następne zdjęcie'}).click()
+ const shot=projectImages[1]
+ await viewer.locator('[data-save="f'+shot.id+'"]').click()
+ const shotNote='Testowe ryflowanie drugiego ujęcia'
+ await viewer.getByRole('textbox',{name:'Notatka do zapytania'}).fill(shotNote)
+ assert.equal(await cta.getAttribute('href'),'/index.html?wybor=f'+shot.id+'#contact')
+ assert.equal(firstHref,'/index.html?wybor=f'+projectImages[0].id+'#contact')
+ await cta.click()
+ await selection.getByText('Notatka: '+shotNote,{exact:true}).waitFor()
+ await form.locator('[name=message]').fill('Proszę o zabudowę z detalem z drugiego zdjęcia.')
+ await form.locator('[name=name]').fill('QA lightbox zdjęcie')
+ await form.locator('[name=email]').fill('qa-lightbox@example.invalid')
+ const sentShot=page.waitForResponse(r=>r.url().endsWith('/api/v2/inquiry')&&r.request().method()==='POST')
+ await form.getByRole('button',{name:/Wyślij zapytanie/}).click()
+ assert.equal((await sentShot).status(),201)
+ const shotLead=(await (await api.get('/api/admin/inquiries-v2')).json()).find(x=>x.name==='QA lightbox zdjęcie')
+ assert.deepEqual(shotLead.inspirations.map(({id,note,whole})=>({id,note,whole})),[{id:shot.id,note:shotNote,whole:false}])
+ await page.goto('/realizacje/'+draft.slug)
+ assert.equal(await page.getByRole('link',{name:'Zapytaj o podobne meble',exact:true}).getAttribute('href'),'/index.html?wybor=p'+draft.slug+'#contact')
+ console.log('OK Lightbox: drugie zdjęcie, jego notatka w zapytaniu, osobny link do całego projektu')
+
  assert.deepEqual(errors,[])
  console.log('OK Inspiracje w zapytaniu · dopisywanie, filtrowanie, usuwanie tylko w formularzu, niezmienny tekst, zachowanie wszystkich pól i zdjęcia po powrocie i odświeżeniu, osobna karta, czyszczenie po wysłaniu')
 }finally{

@@ -108,13 +108,39 @@ try{
  await fav.getByRole('checkbox',{name:'Salon',exact:true}).click()
  await selection.getByText('Salon',{exact:true}).waitFor()
  await consent.check()
- await form.locator('[name=photos]').setInputFiles(files)
- await submit.click()
- await form.getByText('Wybierz maksymalnie 3 zdjęcia.',{exact:true}).waitFor()
- assert.equal(await posted('QA rozbudowane'),undefined)
- await form.getByRole('button',{name:'Usuń plik 4'}).click()
+ const photos=form.locator('[name=photos]'),photoDraft=form.locator('#inquiry-photo-draft');
+ const mail=form.locator('[name=email]');
+ await mail.fill('a@b');
+ await submit.click();
+ await form.locator('#inquiry-contact-error').getByText(/Wpisz poprawny adres e-mail/).waitFor();
+ assert.equal(await mail.getAttribute('aria-invalid'),'true');
+ assert.equal(await posted('QA rozbudowane'),undefined);
+ await mail.fill('');
+ await photos.setInputFiles(files[0]);
+ await photoDraft.getByText('Zdjęcia zachowane w tym szkicu.').waitFor();
+ const snapshot=await page.evaluate(()=>sessionStorage.getItem('viki.inquiry.photos.1'));
+ await page.evaluate(()=>{
+  HTMLCanvasElement.prototype.toBlob=()=>{};
+ });
+ await photos.setInputFiles(files[1]);
+ assert.equal(await photos.evaluate(n=>n.files.length),2);
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('viki.inquiry.photos.1')),snapshot);
+ assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('viki.inquiry.form.1')).photoUnsaved),true);
+ let prompted=false;
+ page.once('dialog',async d=>{prompted=d.type()==='beforeunload';await d.accept()});
+ await page.reload();
+ assert(prompted,'przerwane przygotowanie ostrzega przed opuszczeniem');
+ await photoDraft.getByText(/Przywrócono ostatni zapis/).waitFor();
+ assert.equal(await photos.evaluate(n=>n.files.length),1);
+ await photos.setInputFiles(files.slice(1,3));
+ await photoDraft.getByText('Zdjęcia zachowane w tym szkicu.').waitFor();
+ assert.equal(await photos.evaluate(n=>n.files.length),3);
+ await photos.setInputFiles(files[3]);
+ assert.equal(await photos.evaluate(n=>n.files.length),3);
+ await photoDraft.getByText(/maksymalnie 3 zdjęcia/).waitFor();
+ assert.equal(await posted('QA rozbudowane'),undefined);
  await openDetails.click()
- assert(await form.locator('[name=photos]').isHidden())
+ assert(await photos.isHidden());assert(await photoDraft.getByText(/maksymalnie 3 zdjęcia/).isVisible());
  await submit.click();await form.getByText('Zapytanie zostało zapisane.',{exact:false}).waitFor()
  const result=await posted('QA rozbudowane')
  assert.equal(result.kind,'project');assert.equal(result.category,'kuchnia');assert.equal(result.phone,'000000000');assert.equal(result.email,'')

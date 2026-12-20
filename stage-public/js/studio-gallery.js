@@ -9,6 +9,23 @@
  const isInspiration=a=>!a.project&&/^zdjęcie przykładowe:/i.test(a.alt);
  const photoTitle=a=>a.project?.title||(isInspiration(a)?a.alt.replace(/^zdjęcie przykładowe:\s*/i,''):a.alt);
  const names={kuchnia:'Kuchnie',sypialnia:'Szafy i garderoby',salon:'Salon',lazienka:'Łazienki',inne:'Inne zabudowy'};
+ const readCategory=()=>{const key=new URLSearchParams(location.search).get('kategoria');return category||(Object.hasOwn(names,key)?key:'')};
+ const readSearch=()=> (new URLSearchParams(location.search).get('szukaj')||'').slice(0,100);
+ const galleryParams=(key,search)=>new URLSearchParams({...key&&{kategoria:key},...search&&{szukaj:search}});
+ const projectHref=slug=>{
+  const query=galleryParams(readCategory(),readSearch());
+  return '/realizacje/'+encodeURIComponent(slug)+(query.size?'?'+query:'');
+ };
+ function updateInquiryLinks(){
+  const key=readCategory();
+  document.querySelectorAll('.studio-header a,.vm-nav a,#vm-dialog a,.studio-footer a').forEach(link=>{
+   const url=new URL(link.href,location.href);
+   if(url.origin!==location.origin||url.pathname!=='/index.html'||!['#contact','#zaplanuj'].includes(url.hash))return;
+   if(key)url.searchParams.set('zabudowa',key);else url.searchParams.delete('zabudowa');
+   link.href=url.pathname+url.search+url.hash;
+  });
+ }
+ if(!meeting)updateInquiryLinks();
  const labels={town:'Miejscowość',year:'Rok',colors:'Kolory',style:'Styl',layout:'Układ',materials:'Materiały',accessories:'Akcesoria',fronts:'Fronty',top:'Blat',tags:'Tagi'};
  const normal=s=>s.toLowerCase().replaceAll('ł','l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const stems=['kuch','szaf','garderob','jasn','ciem','drew','bezow','czarn','polwysp','wysp','uchwyt','skos','przedpok','bial','zabudow','mal','dodatk','lazien','matow'];
@@ -66,7 +83,7 @@
  dlg.innerHTML='<div class="studio-lightbox-controls"><button data-prev aria-label="Poprzednie zdjęcie">←</button><button data-next aria-label="Następne zdjęcie">→</button><button data-close>Zamknij</button></div><div class="v-frame"><img alt=""></div><div role="status"></div><div class="v-caption" aria-live="polite"></div><div class="v-primary v-actions"></div><div class="v-photo-options"><div class="v-more-controls"><button data-zoom>Powiększ</button><button data-full>Pełny ekran</button></div><div class="v-strip"></div><div class="v-extra v-actions"></div><div class="v-like"></div><div class="v-more"></div></div>';
  const q=s=>dlg.querySelector(s),frame=q('.v-frame'),im=q('img'),state=q('[role=status]');
  function preference(){
-  const a=items[pos],id=saved[idOf(a)]?idOf(a):a.project&&projectOf(a);
+  const id=idOf(items[pos]);
   q('.v-like').replaceChildren(...(saved[id]?[notes(id)]:[]));
  }
  function zoom(on){frame.classList.toggle('zoom',on);q('[data-zoom]').textContent=on?'Pomniejsz':'Powiększ'}
@@ -95,7 +112,7 @@
   strip.querySelector('[aria-current=true]')?.removeAttribute('aria-current');
   strip.children[pos]?.setAttribute('aria-current','true');
   const actions=q('.v-primary'),more=q('.v-more'),extra=q('.v-extra'),contact=make('a','Zapytaj o podobne meble');
-  contact.href=ask([p?projectOf(a):idOf(a)]);actions.replaceChildren(contact,heart(idOf(a),'Zdjęcie'));
+  contact.href=ask([idOf(a)]);actions.replaceChildren(contact,heart(idOf(a),'Zdjęcie'));
   extra.replaceChildren();if(p)extra.append(heart(projectOf(a),'Całość'));
   extra.append(action('Udostępnij',()=>share(url(a))));
   preference();more.replaceChildren();
@@ -157,7 +174,7 @@
    const other=rows.filter(x=>x.category===a.category&&x.project?.position===0&&x.project.id!==p.id);
    const match=terms([p.colors,p.materials,p.tags,p.layout,p.style].join(' '));
    other.sort((x,y)=>score(y,match)-score(x,match));
-   const page=make('a','Strona realizacji');page.href='/realizacje/'+p.slug;more.append(page);
+   const page=make('a','Strona realizacji');page.href=projectHref(p.slug);more.append(page);
    for(const x of other.slice(0,3)){const link=make('a','Zobacz też · '+x.project.title);link.href=url(x);more.append(link)}
   }
   if(meeting){
@@ -229,7 +246,7 @@
   if(layout&&layout!=='3')pic.removeAttribute('srcset');
   if(a.project){
    const link=make('a',null,'gallery-project-link');
-   link.href='/realizacje/'+a.project.slug;
+   link.href=projectHref(a.project.slug);
    pic.alt='';link.append(pic,make('span',a.project.title,'gallery-project-title'));
    fig.append(link,heart(projectOf(a),''));
   }else{
@@ -309,8 +326,10 @@
    const nav=document.querySelector('.studio-filters'),filters=nav?[...nav.querySelectorAll('a')]:[];
    const keys=['',...Object.keys(names)];
    const galleryPage=!category;
-   const galleryUrl=key=>(layout?location.pathname:'/galeria.html')+(key?'?kategoria='+encodeURIComponent(key):'');
-   const readCategory=()=>{const key=new URLSearchParams(location.search).get('kategoria');return galleryPage&&Object.hasOwn(names,key)?key:category||''};
+   const galleryUrl=(key,value)=>{
+    const query=galleryParams(key,value);
+    return (layout?location.pathname:'/galeria.html')+(query.size?'?'+query:'');
+   };
    let active=readCategory();
    const note=make('p',null,'gallery-results-status');note.setAttribute('role','status');
    const search=make('input'),label=make('label','Szukaj w galerii', 'gallery-search');
@@ -348,23 +367,30 @@
     if(!matching.length&&!query.length)note.textContent='Nie ma jeszcze zdjęć w tej kategorii.';
    }
    function refreshFilters(){
-    filters.forEach((a,i)=>{if(keys[i]===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    filters.forEach((a,i)=>{
+     if(keys[i]===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+     if(galleryPage)a.href=galleryUrl(keys[i],search.value);
+    });
+    updateInquiryLinks();
    }
    if(galleryPage)filters.forEach((a,i)=>{
-    const key=keys[i];a.href=galleryUrl(key);
-    a.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;event.preventDefault();if(active===key)return;active=key;history.pushState({galleryQuery:search.value},'',galleryUrl(key));refreshFilters();render()});
+    const key=keys[i];
+    a.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;event.preventDefault();if(active===key)return;active=key;history.pushState(null,'',galleryUrl(key,search.value));refreshFilters();render()});
    });
    function restoreSearch(){
-    search.value=history.state?.galleryQuery||'';
+    search.value=readSearch();
     label.hidden=!search.value;
     searchToggle?.setAttribute('aria-expanded',String(!label.hidden));
    }
    search.oninput=()=>{
-    history.replaceState({...history.state,galleryQuery:search.value},'',location.href);
+    const link=new URL(location.href);
+    if(search.value)link.searchParams.set('szukaj',search.value);else link.searchParams.delete('szukaj');
+    history.replaceState(history.state,'',link);
+    refreshFilters();
     render();
    };
    restoreSearch();refreshFilters();render();
-   window.addEventListener('popstate',()=>{const key=readCategory();if(key!==active||search.value!==(history.state?.galleryQuery||'')){restoreSearch();active=key;refreshFilters();render()}restore()});restore();
+   window.addEventListener('popstate',()=>{const key=readCategory();if(key!==active||search.value!==readSearch()){restoreSearch();active=key;refreshFilters();render()}restore()});restore();
    const openFromHeader=()=>{if(location.hash==='#moje-inspiracje'){album.open();history.replaceState(history.state,'',location.pathname+location.search)}};
    openFromHeader();window.addEventListener('hashchange',openFromHeader);
    if(location.hash.startsWith('#kolekcja='))album.open(location.hash.slice(10).split(',').slice(0,30));

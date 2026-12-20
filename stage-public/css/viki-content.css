@@ -144,6 +144,8 @@
 .v-collection-extra{margin-top:12px}
 .project-page{padding-block:clamp(20px,4vw,48px) 55px;overflow-wrap:anywhere}
 .project-intro h1{margin:.25rem 0 .45rem;font-size:clamp(2rem,6vw,4rem)}
+.project-public .project-breadcrumb{display:block}
+.project-public .project-gallery-return{display:inline-flex;align-items:center;gap:.45em;min-height:44px}
 .project-actions{display:flex;flex-wrap:wrap;gap:8px;margin:.75rem 0}
 .project-actions button{font:inherit;cursor:pointer;min-height:44px}
 .project-page section{margin-top:1.6rem}

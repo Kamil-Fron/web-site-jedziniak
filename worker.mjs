@@ -361,7 +361,8 @@ async function handle(req,env){
    return json((await all(c?q.bind(c):q)).map(r=>galleryPhoto(r,full)));
    
  }
- if((p==='/api/categories'||p==='/api/refresh-categories') && m==='GET'){
+ // The archived dashboard used the refresh alias; current TEST V2 uses /api/categories.
+ if((p==='/api/categories'||env.STAGE_MODE!=='test'&&p==='/api/refresh-categories') && m==='GET'){
    const data={};for(const r of await all(db.prepare('SELECT id,filename,category,alt FROM public_photos WHERE (position IS NULL OR position=0)'+await photoFilter()+' ORDER BY id DESC'))) {
      const out=data[r.category]??=[]; if(out.length<4)out.push(mapPhoto(r));
    }

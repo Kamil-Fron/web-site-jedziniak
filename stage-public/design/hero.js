@@ -23,15 +23,21 @@
  }
  dialog.onclose=()=>menu.setAttribute('aria-expanded','false')
  matchMedia('(min-width:1051px)').onchange=e=>{if(e.matches)dialog.close()}
- document.querySelectorAll('.vm-plan').forEach(link=>link.onclick=()=>{
-  const details=document.querySelector('#inquiry-details')
-  if(details)details.open=true
- })
-
- if(location.hash==='#zaplanuj'){
-  const details=document.querySelector('#inquiry-details')
-  if(details){details.open=true;document.querySelector('#contact').scrollIntoView()}
- }
+ const revealPlan=()=>{
+  const details=document.querySelector('#inquiry-details'),summary=details?.querySelector('summary');
+  if(!summary)return;
+  details.open=true;
+  requestAnimationFrame(()=>{
+   if(location.hash!=='#zaplanuj'||!details.open)return;
+   summary.focus({preventScroll:true});
+   summary.scrollIntoView({block:'center'});
+  });
+ };
+ if(location.hash==='#zaplanuj')revealPlan();
+ addEventListener('hashchange',()=>{if(location.hash==='#zaplanuj')revealPlan()});
+ document.querySelectorAll('.vm-plan').forEach(link=>link.addEventListener('click',()=>{
+  if(location.hash==='#zaplanuj')revealPlan();
+ }));
  const hero=document.querySelector('.vm-hero'),art=hero?.querySelector('.vm-art')
  if(!hero)return
  const slides=[art.querySelector('picture'),...art.querySelector('template').content.children]

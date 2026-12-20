@@ -106,8 +106,8 @@ export async function inquiryFile(db,lead,file){
 }
 export async function deleteInquiry(db,id){
  if(!idOK(id))return false;
- await db.batch([db.prepare('DELETE FROM lead_delivery WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_work WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_context WHERE lead_id=?').bind(id),db.prepare('DELETE FROM inquiry_detail_v3 WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_file_v2 WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_v2 WHERE id=?').bind(id)]);
- return true;
+ const results=await db.batch([db.prepare('DELETE FROM lead_delivery WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_work WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_context WHERE lead_id=?').bind(id),db.prepare('DELETE FROM inquiry_detail_v3 WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_file_v2 WHERE lead_id=?').bind(id),db.prepare('DELETE FROM lead_v2 WHERE id=? RETURNING id').bind(id)]);
+ return results.at(-1).results.length===1;
 }
 
 

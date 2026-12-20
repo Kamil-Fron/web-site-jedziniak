@@ -226,5 +226,16 @@
    });
   }
  }
+ const favoriteShortcut=document.querySelector('#inquiry-saved');
+ if(favoriteShortcut&&typeof collection.showModal==='function'){
+  const syncShortcut=()=>{
+   const count=availableIds().length;
+   favoriteShortcut.hidden=!count;
+   favoriteShortcut.textContent='Zobacz zapisane inspiracje ('+count+')';
+  };
+  favoriteShortcut.onclick=()=>open(null,favoriteShortcut);
+  for(const event of ['viki-saved','viki-inquiry-inspirations','storage','pageshow'])addEventListener(event,syncShortcut);
+  syncShortcut();
+ }
  window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,editDraft,detach,clearDraft,restoreDraft,availableIds};
 })();

@@ -43,7 +43,14 @@ export async function portfolio(env,url,head){
  const before=results.find(x=>x.id===d.compare?.left),after=results.find(x=>x.id===d.compare?.right),pair=comparisonLabels[d.compare?.label];
  const compare=before&&after&&pair?`<section class="project-comparison" aria-labelledby="project-comparison-title"><h2 id="project-comparison-title">${escape(d.compare.label)}</h2><div class="project-pair">${[before,after].map((x,i)=>`<figure><img width="600" height="400" loading="lazy" src="/images/${escape(x.filename)}?size=small" alt="${escape(x.alt)}"><figcaption>${escape(pair[i])}</figcaption></figure>`).join('')}</div></section>`:'';
  const daylight=env.STAGE_MODE==='test'
- const categoryName={kuchnia:'Kuchnie',salon:'Salon',sypialnia:'Szafy i garderoby',lazienka:'Łazienki',inne:'Inne zabudowy'}[p.category]||'Realizacja'
+ const categories={kuchnia:'Kuchnie',salon:'Salon',sypialnia:'Szafy i garderoby',lazienka:'Łazienki',inne:'Inne zabudowy'}
+ const categoryName=categories[p.category]||'Realizacja'
+ const galleryCategory=url.searchParams.get('kategoria'),gallerySearch=(url.searchParams.get('szukaj')||'').slice(0,100)
+ const galleryQuery=new URLSearchParams()
+ if(Object.hasOwn(categories,galleryCategory))galleryQuery.set('kategoria',galleryCategory)
+ if(gallerySearch)galleryQuery.set('szukaj',gallerySearch)
+ const galleryReturn='/galeria.html'+(galleryQuery.size?'?'+galleryQuery:'')
+ const backLink=`<a class="project-gallery-return" href="${escape(galleryReturn)}"><span aria-hidden="true">←</span> Wróć do realizacji</a>`
  const words=p.title.trim().split(/\s+/)
  const headline=words.length>1?escape(words.shift())+' <i>'+escape(words.join(' '))+'</i>':escape(p.title)
  const pictures=results.map((x,i)=>`<a data-project-image data-pins="${escape(JSON.stringify((d.points||[]).filter(point=>point.photo===x.id)))}" href="/images/${escape(x.filename)}" aria-label="Powiększ zdjęcie ${i+1}"><img width="720" height="480" src="/images/${escape(x.filename)}${i?'?size=small':''}" alt="${escape(x.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'}></a>`)
@@ -57,13 +64,13 @@ export async function portfolio(env,url,head){
  <meta property="og:url" content="${escape(canonical)}"><meta property="og:image" content="${escape(images[0].contentUrl)}">
  <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/studio.css">
  <script type="application/ld+json">${JSON.stringify(graph).replaceAll('<','\\u003c')}</script>
- <link rel="stylesheet" href="/css/viki-content.css">
+ <link rel="stylesheet" href="/css/viki-content.css?v=gallery-return1">
  <script src="/js/studio.js" defer></script>
  ${daylight?'<link rel="stylesheet" href="/design/daylight.css">':''}
  <script src="/js/project-view.js" defer></script>
  <script src="/js/site-settings.js?v=studio2" defer></script>
  <body class="studio inside project-public"><a class="skip-main" href="#main">Przejdź do treści</a>${siteHeader}<main class="wrap project-page${daylight?' daylight':''}" id="main">
- ${daylight?'<div class="day-frame"><nav class="breadcrumb" aria-label="Ścieżka"><a href="/galeria.html"><span aria-hidden="true">← &nbsp;</span> Realizacje</a></nav>'+pictures[0]:` <nav class="breadcrumb" aria-label="Ścieżka"><a href="/">VikiMeble</a> / <a href="/galeria.html">Realizacje</a> / <span aria-current="page">${escape(p.title)}</span></nav>
+ ${daylight?'<div class="day-frame"><nav class="breadcrumb project-breadcrumb" aria-label="Ścieżka">'+backLink+'</nav>'+pictures[0]:` <nav class="breadcrumb project-breadcrumb" aria-label="Ścieżka">${backLink}</nav>
 `}
   <div class="project-intro">${daylight?'<small>'+escape(categoryName)+'</small>':''}<h1>${daylight?headline:escape(p.title)}</h1>${d.summary?'<p>'+escape(d.summary)+'</p>':''}
  <div class="project-actions"><a class="cta" href="/index.html?wybor=p${encodeURIComponent(slug)}#contact">Zapytaj o podobne meble</a><button type="button" class="secondary" data-save-project="p${escape(slug)}" hidden>Zapisz inspirację</button></div><p data-project-feedback role="status"></p></div>

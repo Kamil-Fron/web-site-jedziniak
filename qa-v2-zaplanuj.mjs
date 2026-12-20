@@ -28,6 +28,7 @@ try{
    const actual=await p.locator('#inquiry-details').evaluate(d=>d.open)
    const draft=withDraft?await p.locator('#contact [name=name]').inputValue():'';
    assert.equal(actual,true,`Zaplanuj meble: ${option.width}px, szkic: ${withDraft}`)
+   await p.waitForFunction(()=>{const s=document.querySelector('#inquiry-details summary'),r=s.getBoundingClientRect();return s===document.activeElement&&r.top>=0&&r.bottom<=innerHeight});
    if(withDraft){assert.equal(draft,'Klara Test');assert.equal(await p.locator('#contact [name=message]').inputValue(),'To jest testowy szkic bez wysyłania.')}
    console.log('OK: galeria → Zaplanuj meble, szerokość',option.width,'szkic',withDraft)
    await c.close()
