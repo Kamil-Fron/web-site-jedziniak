@@ -8,6 +8,11 @@ qa-hero.mjs w check-local.mjs używa lokalnej bazy i syntetycznych zdjęć. Wery
 
 # Rejestr prób
 
+## 20.12.2026 · zdjęcia prac, szkice, inspiracje i Facebook
+- `qa-v2-gallery-facebook.mjs`: opóźniona odpowiedź połączenia nie blokuje galerii, szkic i inspiracja nie pokazują przełącznika, zapis 2 zdjęć i jeden post, zapis bez wysyłki, błąd Meta bez utraty zdjęć oraz publikacja później w osobnym widoku. Symulowana Meta, prawdziwy lokalny zapis zdjęć, bez testowego posta na fanpage’u.
+- `qa-v2-gallery-paths.mjs`: 2 zdjęcia w jednym szkicu, prywatny adres zdjęć i projektu, ręczna publikacja, dopisanie jednego zdjęcia bez zmiany okładki oraz 2 zdjęcia bez grupowania widoczne oddzielnie. Test lokalny w izolowanej bazie przy 390 px.
+- Liczba wybranych zdjęć dotyczy bieżącej operacji. Po zapisie karta pokazuje łączną liczbę zdjęć realizacji, nie historię partii. Brak zmian schematu ani danych Cloudflare.
+
 ## 18.12.2026 · prostsze notatki do inspiracji
 - Scenariusz Chrome 390 px w izolowanej bazie: brak selektora detali i indywidualnych pól dołączania w albumie, zachowanie notatki po ponownym otwarciu, automatyczne dołączenie notatki razem z inspiracją, dopisanie kolejnej inspiracji bez utraty treści formularza, ołówek dostępny z klawiatury, edycja i wyczyszczenie notatki, kosz odpina wyłącznie od formularza. Próbne wysłanie potwierdza tekst w zapisie i brak przesłania dawnej prywatnej notatki. Bez użycia rzeczywistych danych.
 

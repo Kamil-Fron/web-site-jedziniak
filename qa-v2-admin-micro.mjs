@@ -53,7 +53,23 @@ try{
  await page.locator('#upload-category').selectOption('kuchnia')
  await page.locator('#destination').selectOption('new')
  await page.locator('input[name=projectTitle]').fill('Kuchnia QA animacja')
- await page.locator('#upload-form input[type=file]').setInputFiles(photos.map((p,i)=>({name:'qa-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(p,'base64')})))
+ const fileInput=page.locator('#upload-form input[type=file]');
+ const files=photos.map((p,i)=>({name:'qa-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(p,'base64')}));
+ const photoCount=page.locator('#upload-photo-count');
+ await fileInput.setInputFiles(files[0]);
+ assert.match(await photoCount.textContent(),/1 zdjęcie/);
+ await fileInput.setInputFiles([files[1],{...files[0],name:'qa-do-usuniecia.png'}]);
+ assert.match(await photoCount.textContent(),/3 zdjęcia/);
+ const removal=page.getByRole('button',{name:'Usuń z wyboru: qa-do-usuniecia.png'});
+ assert(await removal.isVisible());
+ await removal.click();
+ assert.match(await photoCount.textContent(),/2 zdjęcia/);
+ assert.equal(await fileInput.evaluate(e=>Array.from(e.files,f=>f.name).join(',')),'qa-0.png,qa-1.png');
+ await fileInput.setInputFiles(Array.from({length:5},(_,i)=>({...files[0],name:'qa-extra-'+i+'.png'})));
+ assert.match(await uploadStatus.textContent(),/do 6 zdjęć/);
+ assert.match(await photoCount.textContent(),/2 zdjęcia/);
+ assert.equal(await fileInput.evaluate(e=>e.files.length),2);
+
  await page.evaluate(()=>{
   window.uploadPhases=[]
   const b=document.querySelector('#upload-submit'),progress=document.querySelector('#upload-meter')

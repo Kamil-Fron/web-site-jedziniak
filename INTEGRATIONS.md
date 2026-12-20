@@ -6,6 +6,8 @@
 Działa chroniony Worker na używanym planie Free; D1 i Workers Static Assets. Nie ma potwierdzonego bindingu R2 ani KV w ostatniej sprawdzonej wersji. Przechowuj lokalną konfigurację, identyfikatory konta i bazy poza publicznym repozytorium. Nie przenoś rzeczywistych danych do testów.
 
 ## Facebook
+- 20.12.2026: na działającym TEST V2 przełącznik publikacji jest wyłączony. Weryfikacja ustawienia wdrożenia nie potwierdza ważności tokenu i nie tworzy posta.
+- Po włączeniu i potwierdzeniu połączenia: opcja „Opublikuj też na Facebooku” dotyczy dodawania do widocznej realizacji lub jako pojedyncze zdjęcia prac. Najpierw zapisujemy zdjęcia na stronie, następnie z zaznaczoną opcją i opisem wysyłamy od 1 do 6 zdjęć jako jeden post. Opcja jest domyślnie odznaczona. Dla szkicu i inspiracji nie wykonujemy tej akcji. Już widoczne zdjęcia prac można wybrać później w zakładce „Publikacje”. Jeżeli wynik wysyłki jest nieznany, najpierw sprawdź fanpage, zamiast przesyłać ponownie te same pliki.
 - Test obejmował jeden post na uzgodnionej testowej stronie, nie na stronie pracowni. Kod przewiduje utworzenie jednego posta z wybranych zdjęć przy dodawaniu albo później; domyślnie niczego nie zaznacza do wysyłki.
 - Przed publikacją serwer sprawdza stronę zwróconą przez Meta i zgodność z ustawionym Graph Page ID. Publiczny link Facebook i identyfikator Graph API służą innym celom.
 - Ostatnia weryfikacja nowego tokenu: HTTP 409, rozbieżność ID; token został przyjęty przez Meta, ale nie wskazuje ustawionej testowej strony. Poprzedni token wcześniej utracił ważność. Brak działającego połączenia nie blokuje galerii ani formularza.

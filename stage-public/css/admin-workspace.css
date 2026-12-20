@@ -536,3 +536,7 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
  #gallery-list>.portfolio-project{grid-column:span 2}
  #gallery-library #gallery-list{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+.upload-photo-count{font-size:.875rem;font-weight:650;color:var(--ink)}
+.upload-remove-photo{width:100%;margin-top:.35rem}
+#preview small{display:block;min-height:1.5em}

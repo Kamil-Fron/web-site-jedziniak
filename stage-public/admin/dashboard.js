@@ -22,7 +22,7 @@ const shortLine=(value,n=90)=>{const s=String(value||'').replace(/\s+/g,' ').tri
 const checkDelete=(what)=>window.confirm('Usunąć '+what+'? Tej czynności nie można cofnąć.');
 const tabNames=['pulpit','publikacje','statystyki','galeria','opinie','zgloszenia','ustawienia'];
 let panelReady;
-const loaders={pulpit:overview,publikacje:publications,statystyki:report,galeria:async()=>{await Promise.all([loadGallery(),loadFacebookTarget()])},opinie:loadReviews,zgloszenia:loadInbox,ustawienia:loadSettings};
+const loaders={pulpit:overview,publikacje:publications,statystyki:report,galeria:()=>{void loadFacebookTarget();return loadGallery()},opinie:loadReviews,zgloszenia:loadInbox,ustawienia:loadSettings};
 function openPanel(){
  const hash=location.hash.slice(1), id=tabNames.includes(hash)?hash:'pulpit';
  tabNames.forEach(k=>{q('#'+k).hidden=k!==id;const a=q('.switch a[href="#'+k+'"]');if(k===id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
@@ -47,21 +47,43 @@ for(const tab of portfolioTabs)tab.onclick=()=>{
  setPortfolioView(tab.dataset.portfolioView);
  renderGallery();
 };
-function clearPreviews(){previews.forEach(x=>URL.revokeObjectURL(x));previews=[];preview.replaceChildren()}
+let selectedFiles=[];
+const photoCount=n=>n+' '+(n===1?'zdjęcie':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'zdjęcia':'zdjęć');
+function clearPreviews(){previews.forEach(x=>URL.revokeObjectURL(x));previews=[];preview.replaceChildren();q('#upload-photo-count').textContent='Nie wybrano zdjęć.'}
 const fileOK=f=>['image/jpeg','image/png','image/webp'].includes(f.type)||(!f.type&&/\.(jpe?g|png|webp)$/i.test(f.name));
 const transforms=new WeakMap();
-function setFiles(files){
+function syncSelectedFiles(){
  const dt=new DataTransfer();
- files.forEach(f=>dt.items.add(f));input.files=dt.files;input.onchange();
+ selectedFiles.forEach(f=>dt.items.add(f));input.files=dt.files;
+}
+function setFiles(files,focusIndex){
+ selectedFiles=files;
+ syncSelectedFiles();
+ renderPhotoPreviews();
+ if(focusIndex!==undefined)(preview.querySelectorAll('.upload-remove-photo')[focusIndex]||input).focus();
+}
+function addSelectedFiles(incoming){
+ if(!incoming.length)return;
+ if(uploadButton.disabled){syncSelectedFiles();return}
+ const files=[...selectedFiles,...incoming];
+ if(files.length>6||incoming.some(f=>!fileOK(f)||f.size>30000000)){
+  syncSelectedFiles();
+  const msg=files.length>6?'Możesz dodać do 6 zdjęć naraz. Usuń zdjęcie z wyboru lub dodaj mniejszą partię.':'Wybierz pliki JPG, PNG lub WebP do 30 MB. HEIC wyeksportuj jako JPG.';
+  q('#upload-status').textContent=msg;
+  q('#upload-status').dataset.error='';
+  q('#upload-status').setAttribute('aria-live','polite');
+  return;
+ }
+ setFiles(files);
 }
 form.ondragover=e=>e.preventDefault();
-form.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)setFiles([...e.dataTransfer.files])};
-input.onchange=()=>{
+form.ondrop=e=>{e.preventDefault();addSelectedFiles([...e.dataTransfer.files])};
+input.onchange=()=>addSelectedFiles(Array.from(input.files));
+function renderPhotoPreviews(){
  clearPreviews();input.setCustomValidity('');flash('');
- const files=Array.from(input.files);
- if(files.length>6||files.some(f=>!fileOK(f)||f.size>30000000)){
- const msg=files.length>6?'Wybierz nie więcej niż 6 zdjęć.':'Wybierz pliki JPG, PNG lub WebP do 30 MB. HEIC wyeksportuj jako JPG.';
- input.setCustomValidity(msg);flash(msg,true);return}
+ q('#upload-status').textContent='';q('#upload-status').removeAttribute('data-error');
+ const files=[...selectedFiles];
+ if(files.length)q('#upload-photo-count').textContent='Wybrane: '+photoCount(files.length)+' (maks. 6).';
  files.forEach((f,i)=>{
   const url=URL.createObjectURL(f);previews.push(url);
   const card=el('div'),image=new Image(),canvas=el('canvas'),turn=button('Obróć','secondary'),up=button('Wcześniej','secondary'),remove=button('Usuń z wyboru','secondary');
@@ -71,13 +93,14 @@ input.onchange=()=>{
   image.onload=()=>{update();meta.textContent=image.naturalWidth+' × '+image.naturalHeight+(Math.max(image.naturalWidth,image.naturalHeight)<1000?' · niska rozdzielczość':'')+(!i?' · pierwsze ujęcie':'')};image.src=url;canvas.setAttribute('aria-label',f.name);
   turn.onclick=()=>{t.turn=(t.turn+1)%4;update()};
   up.disabled=!i;up.onclick=()=>{files.splice(i,1);files.splice(i-1,0,f);setFiles(files)};
-  remove.onclick=()=>setFiles(files.filter(x=>x!==f));
+  remove.classList.add('upload-remove-photo');remove.setAttribute('aria-label','Usuń z wyboru: '+f.name);
+  remove.onclick=()=>setFiles(files.filter((_,index)=>index!==i),Math.min(i,files.length-2));
   const options=el('details');options.append(el('summary','Kadr i kolejność'),turn,up);
   for(const [key,label] of [['zoom','Zbliżenie'],['x','Poziom'],['y','Pion']]){
    const l=el('label',label),r=el('input');r.type='range';r.min=key==='zoom'?1:0;r.max=key==='zoom'?3:100;r.step=key==='zoom'?0.1:1;r.value=t[key];
    r.oninput=()=>{t[key]=Number(r.value);update()};l.append(r);options.append(l);
   }
-  options.append(remove);card.append(canvas,options);preview.append(card);
+  card.append(canvas,remove,options);preview.append(card);
  });
 };
 function drawPhoto(canvas,image,t,limit){
@@ -164,7 +187,7 @@ form.onsubmit=e=>{
   try{sessionStorage.removeItem('viki.upload')}catch{}
   q('#trash').checked=false;
   setPortfolioView(inspiration?'inspiration':isDraft(destination)?'draft':'public');
-  input.value='';form.elements.projectTitle.value='';form.elements.inspirationDescription.value='';clearPreviews();filter.value=category;gallerySearch.value='';
+  selectedFiles=[];input.value='';form.elements.projectTitle.value='';form.elements.inspirationDescription.value='';clearPreviews();filter.value=category;gallerySearch.value='';
   form.elements.publishFacebook.checked=false;showUploadCaption();
   try{await loadGallery()}catch(e){if(e.session)throw e;}
   uploadStatus.setAttribute('aria-live','off');
@@ -174,10 +197,14 @@ form.onsubmit=e=>{
     const post=await sendFacebook(target,safeArray(saved).map(x=>x.id),caption);
     flash('Zdjęcia są w galerii. '+(post.duplicate?'Post istniał już na Facebooku.':'Post opublikowano na Facebooku.'));
     if(post.permalink){const a=el('a',' Otwórz post');a.href=post.permalink;a.target='_blank';a.rel='noopener noreferrer';feed.append(a)}
-   }catch(e){if(!e.session)flash('Zdjęcia są w galerii. Facebook: '+e.message+' Nie dodawaj tych samych plików ponownie. Status sprawdzisz na fanpage’u.',true);}
+    }catch(e){if(!e.session){
+     flash('Zdjęcia są w galerii. Facebook: '+e.message+' Przed ponowieniem sprawdź fanpage. Nie wgrywaj plików ponownie.',true);
+     const link=el('a','Przejdź do Publikacji');link.href='#publikacje';
+     feed.append(' ',link);
+    }}
   }else if(inspiration)flash('Dodano zdjęcia: '+files.length+'. Zobacz je w sekcji „Inspiracje aranżacyjne” w galerii.');
-  else if(isDraft(destination))flash('Zapisano szkic. Otwórz jego kartę, aby go edytować lub opublikować.');
-  else flash('Dodano zdjęcia: '+files.length+'. Są dostępne w galerii.');
+  else if(isDraft(destination))flash('Zapisano szkic. Dodano zdjęcia: '+files.length+'. Klienci ich jeszcze nie widzą.');
+  else flash('Dodano zdjęcia: '+files.length+'. '+(destination?'Są dostępne w galerii realizacji.':'W galerii każde z nich jest widoczne osobno.'));
   uploadStatus.textContent='';
   if(!q('#galeria').hidden&&!q('#gallery-author').hidden)revealControl(q('#portfolio-heading'));
   }catch(e){if(!e.session){uploadStatus.setAttribute('aria-live','off');uploadStatus.textContent=e.message;uploadStatus.dataset.error=''}throw e}
@@ -256,7 +283,6 @@ function renderGallery(reveal=false){
  const wasOpen=new Set([...box.querySelectorAll('details[data-project-photos][open]')].map(x=>x.dataset.projectPhotos));
  box.replaceChildren();
  const count=(n,a,b,c)=>n+' '+(n===1?a:n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?b:c);
- const photoCount=n=>count(n,'zdjęcie','zdjęcia','zdjęć');
  q('#gallery-count').textContent=trash?'Kosz · '+photoCount(singles.length):[
   projects.length?count(projects.length,'realizacja','realizacje','realizacji'):'',
   singles.length?photoCount(singles.length)+' poza realizacjami':''
@@ -316,6 +342,7 @@ function renderPhoto(item,trash,reveal){
   card.append(im,el('p',cats[item.category]||'Inne'));
   const inspiration=isInspiration(item);
   if(inspiration)card.append(el('p','Inspiracja aranżacyjna','tag'));
+  else if(!item.project&&!trash){const state=el('span','Na stronie','portfolio-status');state.dataset.status='public';card.append(state)}
   if(!trash){
    const describe=button('Zmień opis','secondary');
    describe.onclick=()=>{const alt=prompt('Krótki opis zdjęcia',inspiration?item.alt.replace(/^zdjęcie przykładowe:\s*/i,''):item.alt);if(alt)changePhotos(describe,inspiration?'describe-inspiration':'describe',[item.id],alt)};
@@ -772,24 +799,28 @@ q('#facebook-refresh').onclick=async e=>{
  catch(e){if(!e.session)settingMessage(facebookStatus,e.message,true)}finally{button.disabled=false}
 };
 const fbState=q('#facebook-connection'), fbGalleryState=q('#facebook-gallery-state'), fbUpload=q('#facebook-upload');
-let fbTarget=null;
+let fbTarget=null,fbConnectionMessage='',fbTargetRequest=0;
 async function loadFacebookTarget(){
+ const request=++fbTargetRequest;
  try{
-  fbTarget=await api('/api/admin/facebook/publish');
-  const label='Facebook: '+fbTarget.pageName+' (ID '+fbTarget.pageId+')';
+  const target=await api('/api/admin/facebook/publish');
+  if(request!==fbTargetRequest)return;
+  fbTarget=target;
+  const label='Facebook: '+target.pageName+' (ID '+target.pageId+')';
   fbState.textContent=label;
-  fbGalleryState.textContent=label+'.';
-  q('#facebook-upload-label').textContent='Opublikuj też na Facebooku: '+fbTarget.pageName;
-  fbUpload.hidden=q('#destination').value==='inspiration';
+  fbConnectionMessage=label+'.';
+  q('#facebook-upload-label').textContent='Opublikuj też na Facebooku: '+target.pageName;
   q('button[type="submit"]',facebookForm).disabled=false;
   if(!facebookForm.elements.message.value.trim())facebookForm.elements.message.value=fbTarget.postPrefix;
   if(!form.elements.facebookCaption.value.trim())form.elements.facebookCaption.value=fbTarget.postPrefix;
  }catch(e){
-  fbTarget=null;fbUpload.hidden=true;form.elements.publishFacebook.checked=false;showUploadCaption();
+  if(request!==fbTargetRequest)return;
+  fbTarget=null;
   q('button[type="submit"]',facebookForm).disabled=true;
   const note=e.message||'Nie można teraz sprawdzić Facebooka.';
-  fbState.textContent=note;fbGalleryState.textContent=note+' Nadal możesz dodawać zdjęcia do galerii.';
+  fbState.textContent=note;fbConnectionMessage=note+' Nadal możesz dodawać zdjęcia do galerii.';
  }
+ syncDestination();
 }
 function showUploadCaption(){
  const checked=form.elements.publishFacebook.checked;
@@ -924,14 +955,21 @@ function syncDestination(){
  const id=q('#destination').value;
  const target=id&&photos.find(x=>x.project?.id===id)?.project;
  const hint=q('#upload-destination-hint');
- hint.hidden=!target;
- hint.textContent=target?'Dodajesz do realizacji „'+target.title+'”. '+(target.published?'Zapisane zdjęcia pojawią się w galerii.':'Zdjęcia zostaną w niewidocznym szkicu.'):'';
+ hint.hidden=false;
+ hint.textContent=target
+  ?'Dodajesz do realizacji „'+target.title+'”. '+(target.published?'Zapisane zdjęcia pojawią się w galerii.':'Zdjęcia zostaną w niewidocznym szkicu.')
+  :id==='new'?'Wszystkie zdjęcia trafią do jednej karty. Szkic będzie widoczny tylko w panelu, dopóki go nie opublikujesz.'
+  :id==='inspiration'?'Zdjęcia pojawią się w galerii, w osobnej sekcji „Inspiracje aranżacyjne”. Nie trafią na Facebooka.'
+  :'Każde zdjęcie pojawi się od razu jako osobna pozycja w galerii.';
  q('#project-name').hidden=id!=='new';
  const publish=form.elements.publishFacebook;
  q('#inspiration-fields').hidden=id!=='inspiration';
- fbUpload.hidden=!fbTarget||id==='inspiration';
- publish.disabled=id==='inspiration'||isDraft(id);
+ const draft=isDraft(id);
+ publish.disabled=!fbTarget||id==='inspiration'||draft;
+ fbUpload.hidden=publish.disabled;
  if(publish.disabled)publish.checked=false;
+ fbGalleryState.hidden=id==='inspiration';
+ fbGalleryState.textContent=fbTarget&&draft?'Szkic nie trafia na Facebooka. Po opublikowaniu realizacji możesz użyć jej zdjęć w zakładce Publikacje.':fbConnectionMessage;
  showUploadCaption();
 }
 function refreshDestinations(){
