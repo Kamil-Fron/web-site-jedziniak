@@ -482,3 +482,32 @@ test('Sprawa Zamknięte zapisuje powód rezygnacji w historii bez archiwizacji i
  assert.ok(lead.history.some(h=>h.status==='Zamknięte'&&h.closureReason==='za wysoka wycena'))
  sql.close()
 })
+test('Walidacja /api/upload odrzuca fałszywy plik, niezgodny MIME i nieskonwertowany AVIF',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','002-site-settings','004-facebook-publish','005-inquiry-v2','006-workshop-and-project','007-projects','008-leads','009-studio','010-reviews','011-covers','012-delivery','013-platform','014-cases','015-previews'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const sess='b'.repeat(64)
+ sql.prepare('INSERT INTO sessions VALUES(?,?)').run(sess,Math.floor(Date.now()/1000)+3600)
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const env={STAGE_MODE:'test',VIKI_PUBLIC_PREVIEW:'true',ADMIN_PASSWORD:'secret-admin-pass-1234',RATE_SECRET:'rate-secret-1234',DB:{prepare:prep,batch:async xs=>{const out=[];for(const x of xs)out.push(await x.all());return out}},ASSETS:{fetch:async()=>new Response('',{status:404})}}
+ const sendUpload=async(file)=>{
+  const fd=new FormData()
+  fd.set('category','kuchnia');fd.set('destination','new');fd.set('title','Test walidacji');fd.set('operation',crypto.randomUUID())
+  fd.append('images',file)
+  const req=new Request('https://example.invalid/api/upload',{method:'POST',headers:{Origin:'https://example.invalid',Cookie:'viki_session='+sess,'Content-Length':'2000'},body:fd})
+  return worker.fetch(req,env)
+ }
+ // 1. Fake .avif with text bytes -> 400
+ const fake=await sendUpload(new File([new TextEncoder().encode('not-an-avif-payload-1234567890')],'fake.avif',{type:'image/avif'}))
+ assert.equal(fake.status,400)
+ // 2. Real PNG bytes with spoofed image/jpeg MIME -> 400
+ const pngHeader=new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,2,0,0,0,144,119,83,222])
+ const mismatch=await sendUpload(new File([pngHeader],'spoof.jpg',{type:'image/jpeg'}))
+ assert.equal(mismatch.status,400)
+ assert.match((await mismatch.json()).error,/Typ pliku nie zgadza się/i)
+ // 3. Unconverted raw AVIF header directly to /api/upload -> clear 400 instructing panel conversion
+ const rawAvif=new Uint8Array([0,0,0,28,102,116,121,112,97,118,105,102,0,0,0,0,109,105,102,49,97,118,105,102,109,105,97,102])
+ const directAvif=await sendUpload(new File([rawAvif],'direct.avif',{type:'image/avif'}))
+ assert.equal(directAvif.status,400)
+ assert.match((await directAvif.json()).error,/AVIF.*panel/i)
+ sql.close()
+})

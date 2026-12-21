@@ -102,40 +102,154 @@ const remainingPhotos=id=>projectLimit-(projectGroups.get(id)?.length||0);
 let selectedFiles=[];
 const photoCount=n=>n+' '+(n===1?'zdjęcie':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'zdjęcia':'zdjęć');
 function clearPreviews(){previews.forEach(x=>URL.revokeObjectURL(x));previews=[];preview.replaceChildren();q('#upload-photo-count').textContent='Nie wybrano zdjęć.'}
-const fileOK=f=>['image/jpeg','image/png','image/webp'].includes(f.type)||(!f.type&&/\.(jpe?g|png|webp)$/i.test(f.name));
+const allowedImageMimes=new Set(['image/jpeg','image/png','image/webp','image/avif']);
+const normalizeImageMime=m=>m==='image/jpg'?'image/jpeg':String(m||'').toLowerCase().trim();
+const extImageOK=name=>/\.(jpe?g|png|webp|avif)$/i.test(name||'');
+const fileOK=f=>{const m=normalizeImageMime(f?.type);return m?allowedImageMimes.has(m):extImageOK(f?.name)};
+function detectImageMime(buf){
+ const b=new Uint8Array(buf);
+ if(b.length<12)return '';
+ if(b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';
+ if(b.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v))return 'image/png';
+ if(b.length>=12&&b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===69&&b[10]===66&&b[11]===80)return 'image/webp';
+ if(b.length>=16&&b[4]===102&&b[5]===116&&b[6]===121&&b[7]===112){
+  const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  const boxSize=dv.getUint32(0),limit=Math.min(boxSize>=16?boxSize:b.length,b.length,512);
+  const brandAt=off=>String.fromCharCode(b[off],b[off+1],b[off+2],b[off+3]);
+  const brands=[brandAt(8)];
+  for(let off=16;off+4<=limit;off+=4)brands.push(brandAt(off));
+  if(brands.includes('avif')||brands.includes('avis'))return 'image/avif';
+ }
+ return '';
+}
+async function canDecodeImage(file){
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  return img.naturalWidth>0&&img.naturalHeight>0;
+ }catch{return false}
+ finally{URL.revokeObjectURL(url)}
+}
+async function validateUploadFile(file,checkDecode=false){
+ if(!file||typeof file.size!=='number'||!file.size)return 'Plik „'+(file?.name||'bez nazwy')+'” jest pusty. Poprzedni wybór pozostał bez zmian.';
+ if(file.size>30000000)return 'Plik „'+file.name+'” przekracza limit 30 MB. Poprzedni wybór pozostał bez zmian.';
+ const declared=normalizeImageMime(file.type);
+ if(declared&&!allowedImageMimes.has(declared)||!declared&&!extImageOK(file.name)){
+  return 'Wybierz pliki JPG, PNG, WebP lub AVIF do 30 MB. HEIC wyeksportuj jako JPG.';
+ }
+ let head;
+ try{head=await file.slice(0,512).arrayBuffer()}catch{return 'Nie udało się odczytać pliku „'+file.name+'”.'}
+ const detected=detectImageMime(head);
+ if(!detected)return 'Zawartość pliku „'+file.name+'” nie jest prawidłowym zdjęciem JPG, PNG, WebP ani AVIF. Poprzedni wybór pozostał bez zmian.';
+ if(declared&&declared!==detected)return 'Typ MIME pliku „'+file.name+'” nie zgadza się z jego zawartością. Poprzedni wybór pozostał bez zmian.';
+ if((checkDecode||detected==='image/avif')&&!await canDecodeImage(file)){
+  return 'Nie udało się odczytać obrazu z pliku „'+file.name+'”. Plik może być uszkodzony lub nieobsługiwany.';
+ }
+ return '';
+}
+const dropzone=q('#upload-dropzone'),dropCue=q('#upload-drop-cue');
+const defaultDropCue='Przeciągnij pliki tutaj lub wybierz z urządzenia';
+let dropTimer=0,dragDepth=0,validationSeq=0,validationTask=Promise.resolve();
+function setDropState(state,text){
+ clearTimeout(dropTimer);
+ if(!dropzone)return;
+ if(!state){dropzone.removeAttribute('data-drop');if(dropCue)dropCue.textContent=defaultDropCue;return}
+ dropzone.dataset.drop=state;
+ if(dropCue&&text)dropCue.textContent=text;
+ if(state==='ok')dropTimer=setTimeout(()=>{if(dropzone.dataset.drop==='ok')setDropState('')},2600);
+}
+function showUploadError(msg,source='picker'){
+ q('#upload-status').textContent=msg;
+ q('#upload-status').dataset.error='';
+ q('#upload-status').setAttribute('aria-live','polite');
+ if(source==='drop'||dropzone)setDropState('error','Nie dodano plików — sprawdź komunikat poniżej.');
+}
 const transforms=new WeakMap();
 function syncSelectedFiles(){
  const dt=new DataTransfer();
  selectedFiles.forEach(f=>dt.items.add(f));input.files=dt.files;
 }
-function setFiles(files,focusIndex){
+function setFiles(files,focusIndex,keepDropFeedback=false){
  selectedFiles=files;
  syncSelectedFiles();
- renderPhotoPreviews();
+ renderPhotoPreviews(keepDropFeedback);
  if(focusIndex!==undefined)(preview.querySelectorAll('.upload-remove-photo')[focusIndex]||input).focus();
 }
-function addSelectedFiles(incoming){
+function addSelectedFiles(incoming,source='picker'){
  if(!incoming.length)return;
  if(uploadButton.disabled){syncSelectedFiles();return}
- const files=[...selectedFiles,...incoming];
+ const before=[...selectedFiles];
+ const files=[...before,...incoming];
  const space=remainingPhotos(q('#destination').value);
- if(files.length>6||files.length>space||incoming.some(f=>!fileOK(f)||f.size>30000000)){
+ if(files.length>6||files.length>space||incoming.some(f=>!fileOK(f)||!f.size||f.size>30000000)){
   syncSelectedFiles();
   const msg=files.length>space?'Brakuje miejsca w realizacji. Możesz dołączyć jeszcze '+photoCount(space)+'.'
-   :files.length>6?'Możesz dodać do 6 zdjęć naraz. Usuń zdjęcie z wyboru lub dodaj mniejszą partię.':'Wybierz pliki JPG, PNG lub WebP do 30 MB. HEIC wyeksportuj jako JPG.';
-  q('#upload-status').textContent=msg;
-  q('#upload-status').dataset.error='';
-  q('#upload-status').setAttribute('aria-live','polite');
+   :files.length>6?'Możesz dodać do 6 zdjęć naraz. Usuń zdjęcie z wyboru lub dodaj mniejszą partię.'
+   :'Wybierz pliki JPG, PNG, WebP lub AVIF do 30 MB. HEIC wyeksportuj jako JPG.';
+  showUploadError(msg,source);
+  return;
+ }
+ const seq=++validationSeq;
+ if(source==='drop'){
+  validationTask=(async()=>{
+   for(const f of incoming){
+    const err=await validateUploadFile(f,true);
+    if(seq!==validationSeq)return;
+    if(err){syncSelectedFiles();showUploadError(err,'drop');return}
+   }
+   if(seq!==validationSeq||uploadButton.disabled){syncSelectedFiles();return}
+   setFiles(files,undefined,true);
+   setDropState('ok','Dodano upuszczone: '+photoCount(incoming.length)+'.');
+  })();
   return;
  }
  setFiles(files);
+ validationTask=(async()=>{
+  for(const f of incoming){
+   const err=await validateUploadFile(f,false);
+   if(seq!==validationSeq)return;
+   if(err){
+    setFiles(before,undefined,true);
+    showUploadError(err,'picker');
+    return;
+   }
+  }
+ })();
 }
-form.ondragover=e=>e.preventDefault();
-form.ondrop=e=>{e.preventDefault();addSelectedFiles([...e.dataTransfer.files])};
-input.onchange=()=>addSelectedFiles(Array.from(input.files));
-function renderPhotoPreviews(){
+const hasDraggedFiles=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+form.addEventListener('dragenter',e=>{
+ if(!hasDraggedFiles(e))return;
+ e.preventDefault();
+ dragDepth++;
+ setDropState('over','Upuść zdjęcia, aby dodać je do wyboru');
+});
+form.addEventListener('dragover',e=>{
+ if(!hasDraggedFiles(e))return;
+ e.preventDefault();
+ if(e.dataTransfer)e.dataTransfer.dropEffect='copy';
+ if(dropzone&&dropzone.dataset.drop!=='over')setDropState('over','Upuść zdjęcia, aby dodać je do wyboru');
+});
+form.addEventListener('dragleave',e=>{
+ if(!hasDraggedFiles(e))return;
+ dragDepth=Math.max(0,dragDepth-1);
+ if(dragDepth===0&&dropzone?.dataset.drop==='over')setDropState('');
+});
+form.addEventListener('drop',e=>{
+ e.preventDefault();
+ dragDepth=0;
+ if(dropzone?.dataset.drop==='over')setDropState('');
+ addSelectedFiles([...(e.dataTransfer?.files||[])],'drop');
+});
+window.addEventListener('dragend',()=>{dragDepth=0;if(dropzone?.dataset.drop==='over')setDropState('')});
+input.onchange=()=>addSelectedFiles(Array.from(input.files),'picker');
+function renderPhotoPreviews(keepDropFeedback=false){
  clearPreviews();input.setCustomValidity('');flash('');
- q('#upload-status').textContent='';q('#upload-status').removeAttribute('data-error');
+ if(!keepDropFeedback){
+  q('#upload-status').textContent='';q('#upload-status').removeAttribute('data-error');
+  if(dropzone?.dataset.drop!=='over')setDropState('');
+ }else{
+  q('#upload-status').textContent='';q('#upload-status').removeAttribute('data-error');
+ }
  const files=[...selectedFiles];
  if(files.length)q('#upload-photo-count').textContent='Wybrane: '+photoCount(files.length)+' (maks. 6).';
  files.forEach((f,i)=>{
@@ -148,7 +262,16 @@ function renderPhotoPreviews(){
   cover.disabled=!i;cover.title=i?'Ustaw jako okładkę':'Pierwsze zdjęcie to okładka';
   const position=el('span',String(i+1),'upload-position');
   image.onload=()=>{update();meta.textContent=image.naturalWidth+' × '+image.naturalHeight+(Math.max(image.naturalWidth,image.naturalHeight)<1000?' · niska rozdzielczość':'')};
-  image.onerror=()=>{if(card.isConnected)meta.textContent='Nie można odczytać tego pliku.'};
+  image.onerror=()=>{
+   if(!card.isConnected)return;
+   const rest=selectedFiles.filter(x=>x!==f);
+   if(rest.length!==selectedFiles.length){
+    setFiles(rest,undefined,true);
+    showUploadError('Nie udało się odczytać obrazu z pliku „'+f.name+'”. Plik został pominięty.','picker');
+   }else{
+    meta.textContent='Nie można odczytać tego pliku.';
+   }
+  };
   image.src=url;canvas.setAttribute('aria-label',f.name);
   turn.prepend(galleryIcon('rotate'));turn.title='Obróć';turn.setAttribute('aria-label','Obróć');
   turn.onclick=()=>{t.turn=(t.turn+1)%4;update()};
@@ -226,10 +349,11 @@ function uploadPhase(phase,text,done,total){
 form.onsubmit=e=>{
  e.preventDefault();
  if(uploadButton.disabled)return;
- const category=form.elements.category.value, files=Array.from(input.files);
  uploadStatus.textContent='';uploadStatus.removeAttribute('data-error');uploadStatus.setAttribute('aria-live','polite');
  busy(uploadButton,async()=>{
   try{
+  await validationTask;
+  const category=form.elements.category.value, files=Array.from(input.files);
   if(!cats[category]||!files.length||files.length>6)throw Error('Wybierz kategorię oraz od 1 do 6 zdjęć.');
   const destination=q('#destination').value, inspiration=destination==='inspiration';
   if(files.length>remainingPhotos(destination))throw Error('Realizacja mieści do 60 zdjęć. Usuń część zdjęć z wyboru lub zmień realizację.');
@@ -264,7 +388,7 @@ form.onsubmit=e=>{
   try{sessionStorage.removeItem('viki.upload')}catch{}
   q('#trash').checked=false;
   setPortfolioView(inspiration?'inspiration':isDraft(destination)?'draft':'public');
-  selectedFiles=[];input.value='';form.elements.projectTitle.value='';form.elements.inspirationDescription.value='';clearPreviews();filter.value=category;gallerySearch.value='';
+  selectedFiles=[];input.value='';form.elements.projectTitle.value='';form.elements.inspirationDescription.value='';clearPreviews();setDropState('');filter.value=category;gallerySearch.value='';
   form.elements.publishFacebook.checked=false;
   if(destination&&destination!=='new'&&!inspiration)q('#destination').value='new';
   syncDestination();
@@ -497,6 +621,7 @@ function renderGallery(reveal=false){
 function showGalleryAuthor(author){
  q('#gallery-library').hidden=author;
  q('#gallery-author').hidden=!author;
+ if(!author){dragDepth=0;setDropState('')}
 }
 q('#portfolio-back').onclick=()=>revealControl(q('#portfolio-add'));
 function addToProject(item){

@@ -223,13 +223,23 @@
 #portfolio-back{font-size:.875rem}
 .upload-destination{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:10px}
 #upload-form label{min-width:0;font-size:.925rem}
-#upload-form .upload-picker{margin-bottom:6px}
+#upload-form .upload-picker{display:grid;gap:6px;padding:12px;margin-bottom:6px;border:2px dashed #7b9886;border-radius:10px;background:#f4f7f1;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+#upload-form .upload-picker[data-drop=over]{background:#e5f0e7;border-color:var(--brand);box-shadow:inset 0 0 0 2px #21463426}
+#upload-form .upload-picker[data-drop=ok]{background:#e8f3ea;border-color:#2b6b46;box-shadow:inset 0 0 0 2px #2b6b4622}
+#upload-form .upload-picker[data-drop=error]{background:#fceeed;border-color:#b84a42;box-shadow:inset 0 0 0 2px #b84a4222}
+.upload-picker-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.upload-drop-cue{font-size:.82rem;font-weight:500;color:var(--mute);min-height:1.35em;line-height:1.35}
+#upload-form .upload-picker[data-drop=over] .upload-drop-cue,#upload-form .upload-picker[data-drop=ok] .upload-drop-cue{color:#174730;font-weight:600}
+#upload-form .upload-picker[data-drop=error] .upload-drop-cue{color:#8c2a24;font-weight:600}
 #upload-form :is(select,input:not([type=checkbox])){font-size:1rem}
 #upload-destination-hint{border-radius:7px;padding:9px 12px;border-left:3px solid #347250;background:#e8f0e5;color:#214634}
 #upload-destination-hint[data-kind=draft]{background:#faf0d8;border-color:#ac7935;color:#61461e}
 #upload-destination-hint[data-kind=inspiration]{background:#f1edfc;border-color:#7861a1;color:#4f3975}
-.upload-picker input{padding:9px;border:1px dashed #7b9886;background:#f4f7f1;cursor:pointer}
+.upload-picker input{padding:6px 8px;border:1px solid #c3d0c6;border-radius:7px;background:var(--card);cursor:pointer;margin:0}
 .upload-picker input::file-selector-button{border:0;border-radius:6px;background:var(--brand);color:white;margin-right:10px;min-height:40px;padding-inline:12px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){
+ #upload-form .upload-picker{transition:none;animation:none}
+}
 #photo-hint{font-size:.82rem;margin-bottom:8px}
 .upload-photo-count{font-size:.875rem;font-weight:650;color:var(--ink)}
 #preview{grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));align-items:start}

@@ -44,6 +44,16 @@ async function body(req,limit=16384) {
  const t=new TextDecoder().decode(bytes);
  return req.headers.get('Content-Type')?.startsWith('application/json') ? JSON.parse(t) : Object.fromEntries(new URLSearchParams(t));
 }
+function isAvif(a){
+ const b=new Uint8Array(a);
+ if(b.length<16||b[4]!==102||b[5]!==116||b[6]!==121||b[7]!==112)return false;
+ const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
+ const boxSize=dv.getUint32(0),limit=Math.min(boxSize>=16?boxSize:b.length,b.length,512);
+ const brandAt=off=>String.fromCharCode(b[off],b[off+1],b[off+2],b[off+3]);
+ const brands=[brandAt(8)];
+ for(let off=16;off+4<=limit;off+=4)brands.push(brandAt(off));
+ return brands.includes('avif')||brands.includes('avis');
+}
 function imageType(a){
  const b=new Uint8Array(a);
  if(b.length>15 && b[0]===255&&b[1]===216&&b[2]===255)return ['image/jpeg','jpg'];
@@ -427,7 +437,11 @@ async function handle(req,env){
    for(const f of fs){
      if(typeof f?.arrayBuffer!=='function'||f.size>750000||!f.size)return fail('Każde zdjęcie może mieć do 750 KB w podglądzie.',400);
      const bytes=await f.arrayBuffer(), type=imageType(bytes);
-     if(!type||f.type&&f.type!==type[0])return fail('Dozwolone są zdjęcia JPG, PNG i WebP.',400);
+     if(!type){
+      if(isAvif(bytes)&&(!f.type||f.type==='image/avif'))return fail('Zdjęcie AVIF zapisuj przez panel (z automatyczną optymalizacją do JPG).',400);
+      return fail('Dozwolone są zdjęcia JPG, PNG i WebP (AVIF konwertowany przez panel).',400);
+     }
+     if(f.type&&f.type!==type[0])return fail('Typ pliku nie zgadza się z jego zawartością. Dozwolone są zdjęcia JPG, PNG i WebP.',400);
      made.push({hash:await digest(bytes),file:crypto.randomUUID()+'.'+type[1], bytes, mime:type[0]});
    }
    const previews=b.getAll('previews');
