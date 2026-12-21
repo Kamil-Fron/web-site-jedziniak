@@ -63,9 +63,12 @@
    const rows=await api('/api/gallery')
    grid.replaceChildren()
    for(const row of rows){
+    const insp=/^zdjęcie przykładowe:/i.test(row.alt||'');
     const btn=button('','secondary'),img=new Image()
+    if(insp){btn.classList.add('is-inspiration');btn.setAttribute('aria-label','Inspiracja: '+row.alt.replace(/^zdjęcie przykładowe:\s*/i,''))}
     img.loading='lazy';img.src=row.src+'?size=small';img.alt=row.alt||'Zdjęcie '+row.id
     btn.append(img)
+    if(insp)btn.append(el('span','Inspiracja','picker-badge'))
     btn.onclick=()=>{model.id=row.id;show(row.src);dirty()}
     grid.append(btn)
    }

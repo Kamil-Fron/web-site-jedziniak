@@ -303,6 +303,25 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .case-next h3{color:inherit;font:normal 1.45rem Georgia;margin:4px 0 14px}
 .case-next button.secondary{background:#fffefa;color:#193e34;width:100%}
 .case-next button:hover{background:#e2eee4}
+.case-contact-step{display:grid;gap:10px}
+.case-contact-value{margin:0;font-size:1.12rem;line-height:1.35;color:#fffefa;overflow-wrap:anywhere}
+.case-contact-alt,.case-contact-missing{margin:2px 0 0;font-size:.92rem;line-height:1.4;color:#e3ede6;overflow-wrap:anywhere}
+.case-next .case-contact-primary{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:10px 14px;border:1px solid #fffefa;border-radius:7px;background:#fffefa;color:#183f34;font:650 1rem system-ui;text-decoration:none;cursor:pointer}
+.case-next .case-contact-primary:hover{background:#e2eee4;border-color:#e2eee4;color:#183f34}
+.case-next .case-contact-secondary,.case-next .case-contact-note{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 14px;border:1px solid #6c9686;border-radius:7px;background:#225042;color:#fffefa;font:600 .94rem system-ui;cursor:pointer}
+.case-next .case-contact-secondary:hover,.case-next .case-contact-note:hover{background:#2c6151;border-color:#9fc1b3;color:#fffefa}
+.case-next .case-contact-note{background:transparent;border-color:#5a8273;margin-top:2px}
+.case-next :is(a,button):focus-visible{outline:3px solid #f4d38a;outline-offset:2px}
+.case-mail-meta{display:grid;gap:6px;padding:10px 12px;border:1px solid #d4ddd1;border-radius:8px;background:#f6f7f1}
+.case-mail-meta p{margin:0;overflow-wrap:anywhere}
+.case-mail-actual{color:#183f34}
+.case-mail-blocked{padding:8px 10px;border-radius:6px;background:#fae9e6;color:#8c2a24;font-weight:600}
+.case-mail-actions{display:flex;flex-wrap:wrap;gap:8px}
+.case-mail-actions button{flex:1 1 130px;min-height:44px}
+.case-mail-feedback[role=alert]{font-weight:600;padding:8px 10px;border-radius:6px}
+.case-mail-feedback.is-rejected{background:#fae9e6;color:#8c2a24}
+.case-mail-feedback.is-uncertain{background:#f9ecd4;color:#783c0e;border:1px solid #d4b178}
+.case-mail-retry-check{padding:8px 10px;border:1px solid #d4b178;border-radius:6px;background:#fcf7eb;color:#5d310c;font-size:.88rem;line-height:1.35}
 .case-info,.case-log{border-top:1px solid #d9e0d6;padding:12px 0}
 .case-info a{display:block;margin:10px 0}
 .case-drawer [hidden],.case-preview:empty,.case-drawer p:empty,.case-links:empty{display:none}

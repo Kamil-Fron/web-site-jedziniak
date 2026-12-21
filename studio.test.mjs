@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {googlePost,instagramPost,prepareCopy} from './publication-adapters.mjs'
-import {collect,notifyInquiry,retryDelivery,listInquiries} from './inquiries-v2.mjs'
+import {collect,notifyInquiry,retryDelivery,listInquiries,replyMailStatus,sendInquiryReply,notificationMailStatus,saveWork} from './inquiries-v2.mjs'
 import worker from './worker.mjs'
 import {publicSettings,warsawDay} from './site-settings.mjs'
+import {hero} from './design.mjs'
+import {existsSync} from 'node:fs'
 test('Migracje można powtórzyć na bazie z wcześniejszym zdjęciem i zapytaniem',()=>{
  const db=new DatabaseSync(':memory:')
  const sql=f=>db.exec(readFileSync(f+'.sql','utf8'))
@@ -221,5 +223,229 @@ test('5000 realizacji · strony biblioteki, prywatność i mapa publiczna bez si
  const html=await (await get('/realizacje/projekt-1')).text()
  assert(!html.includes('</script><tekst>'))
  assert(html.includes('&lt;opis&gt;'))
+ sql.close()
+})
+test('Odpowiedź e-mail z panelu: domyślnie wyłączony przełącznik, zgodny odbiorca, osobny Reply-To, współbieżny zapis, odcisk klucza i brak fałszywego zapisu historii',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','005-inquiry-v2','006-workshop-and-project','008-leads','012-delivery','014-cases'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const db={prepare:prep,batch:async xs=>{const out=[];for(const x of xs)out.push(await x.all());return out}}
+ const leadId='11111111-1111-4111-8111-111111111111'
+ sql.prepare("INSERT INTO lead_v2 VALUES(?,1000,'Klient','klient@example.invalid','','kuchnia','Zapytanie','not_configured')").run(leadId)
+ const settings={email:'biuro@example.invalid',notificationEmail:'prywatny@example.invalid'}
+ const notifActiveEnv={STAGE_MODE:'test',RESEND_API_KEY:'k',VIKI_INQUIRY_FROM:'nadawca@example.invalid',VIKI_ADMIN_URL:'https://test.example.invalid/admin/dashboard.html',VIKI_TEST_NOTIFICATION_TO:'test-box@example.invalid'}
+
+ // 1. Notifications active do NOT enable panel replies when VIKI_PANEL_REPLY_ENABLED is unset/false
+ assert.equal(notificationMailStatus(notifActiveEnv,{notificationEmail:'test-box@example.invalid'}).configured,true)
+ assert.equal(replyMailStatus(notifActiveEnv,settings).ready,false)
+ assert.equal(replyMailStatus({...notifActiveEnv,VIKI_PANEL_REPLY_ENABLED:'false'},settings).ready,false)
+ assert.equal((await sendInquiryReply(db,notifActiveEnv,settings,{leadId,requestId:'22222222-2222-4222-8222-222222222222',subject:'Temat',message:'Treść wiadomości',expectedRecipient:'test-box@example.invalid'})).status,503)
+
+ // 2. Dedicated Reply-To never falls back to private notificationEmail or settings.email
+ const testEnv={...notifActiveEnv,VIKI_PANEL_REPLY_ENABLED:'true'}
+ assert.equal(replyMailStatus(testEnv,settings).replyTo,'')
+ assert.equal(replyMailStatus({...testEnv,VIKI_REPLY_TO:'odpowiedzi@example.invalid'},settings).replyTo,'odpowiedzi@example.invalid')
+
+ // 3. TEST without VIKI_TEST_NOTIFICATION_TO is still blocked even when switch is true
+ const testNoBox={STAGE_MODE:'test',VIKI_PANEL_REPLY_ENABLED:'true',RESEND_API_KEY:'k',VIKI_INQUIRY_FROM:'nadawca@example.invalid'}
+ assert.equal(replyMailStatus(testNoBox,settings).ready,false)
+ assert.equal((await sendInquiryReply(db,testNoBox,settings,{leadId,requestId:'22222222-2222-4222-8222-222222222222',subject:'Temat',message:'Treść wiadomości',expectedRecipient:'klient@example.invalid'})).status,503)
+
+ // 4. Confirmed expectedRecipient is mandatory and must match actualTo
+ const calls=[]
+ const mockOk=async(url,opts)=>{calls.push({url,headers:opts.headers,body:JSON.parse(opts.body)});return {ok:true,status:200}}
+ const reqId='33333333-3333-4333-8333-333333333333'
+ assert.equal((await sendInquiryReply(db,testEnv,settings,{leadId,requestId:reqId,subject:'Bez odbiorcy',message:'Treść'},mockOk)).status,400)
+ assert.equal((await sendInquiryReply(db,testEnv,settings,{leadId,requestId:reqId,subject:'Zły odbiorca',message:'Treść',expectedRecipient:'klient@example.invalid'},mockOk)).status,409)
+ assert.equal(calls.length,0)
+
+ // 5. Concurrent saveWork DURING in-flight Resend preserves BOTH note/status/quote/calls AND reply history!
+ const testWithReplyTo={...testEnv,VIKI_REPLY_TO:'odpowiedzi@example.invalid'}
+ const concurrentHttp=async(url,opts)=>{
+  const work=await saveWork(db,{id:leadId,revision:0,status:'W trakcie rozmowy',notes:'Równoległa notatka',reminder:'',archived:false,meeting:{date:'',time:'',duration:60,town:'',address:'',description:'',state:'',buffer:0},meta:{quote:'4500',contact:'Rozmowa w locie'}})
+  assert.equal(work.revision,1)
+  return mockOk(url,opts)
+ }
+ const first=await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:reqId,subject:'Odpowiedź równoległa',message:'Treść odpowiedzi',expectedRecipient:'test-box@example.invalid',to:'obcy@example.invalid'},concurrentHttp)
+ assert.equal(first.ok,true);assert.equal(first.duplicate,false);assert.equal(first.historySaved,true)
+ assert.equal(calls.length,1)
+ assert.deepEqual(calls[0].body.to,['test-box@example.invalid'])
+ assert.equal(calls[0].body.reply_to,'odpowiedzi@example.invalid')
+ assert.equal(calls[0].body.attachments,undefined)
+ assert.equal(calls[0].headers['Idempotency-Key'],'viki-reply-'+leadId+'-'+reqId)
+ let [listed]=await listInquiries(db,{lead:leadId})
+ assert.equal(listed.status,'W trakcie rozmowy')
+ assert.equal(listed.notes,'Równoległa notatka')
+ assert.equal(listed.meta.quote,'4500')
+ assert.equal(listed.meta.calls.length,1)
+ assert.equal(listed.meta.replies.filter(r=>r.state==='sent').length,1)
+
+ // 6. Concurrent saveWork using json_patch AFTER reply also preserves replies without overwriting
+ const saveAfter=await saveWork(db,{id:leadId,revision:1,status:'Umówiony pomiar',notes:'Notatka po wysyłce',reminder:'',archived:false,meeting:{date:'2027-08-10',time:'10:00',duration:60,town:'Dębica',address:'',description:'',state:'',buffer:0},meta:{quote:'4800',contact:'Druga rozmowa'}})
+ assert.equal(saveAfter.revision,2)
+ ;[listed]=await listInquiries(db,{lead:leadId})
+ assert.equal(listed.status,'Umówiony pomiar')
+ assert.equal(listed.meta.quote,'4800')
+ assert.equal(listed.meta.calls.length,2)
+ assert.equal(listed.meta.replies.filter(r=>r.state==='sent').length,1)
+
+ // 7. Duplicate requestId with identical payload does NOT call Resend; altered content with same requestId -> 409!
+ const dup=await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:reqId,subject:'Odpowiedź równoległa',message:'Treść odpowiedzi',expectedRecipient:'test-box@example.invalid'},mockOk)
+ assert.equal(dup.ok,true);assert.equal(dup.duplicate,true);assert.equal(calls.length,1)
+ const tampered=await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:reqId,subject:'Zmieniony temat',message:'Treść odpowiedzi',expectedRecipient:'test-box@example.invalid'},mockOk)
+ assert.equal(tampered.status,409);assert.equal(calls.length,1)
+
+ // 8. Uncertain network error vs definite 4xx refusal + fingerprint guard on retry
+ const retryId='44444444-4444-4444-8444-444444444444'
+ const unc=await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:retryId,subject:'Niepewny',message:'Stała treść',expectedRecipient:'test-box@example.invalid'},async()=>{throw Error('net')})
+ assert.equal(unc.status,502);assert.equal(unc.outcome,'uncertain');assert.equal(unc.historySaved,true)
+ // Changed message with same requestId MUST be rejected with 409
+ assert.equal((await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:retryId,subject:'Niepewny',message:'Inna treść!',expectedRecipient:'test-box@example.invalid'},mockOk)).status,409)
+ // Exact same payload retries with the SAME Idempotency-Key
+ const rec=await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:retryId,subject:'Niepewny',message:'Stała treść',expectedRecipient:'test-box@example.invalid'},mockOk)
+ assert.equal(rec.ok,true);assert.equal(calls.at(-1).headers['Idempotency-Key'],'viki-reply-'+leadId+'-'+retryId)
+ // Definite 4xx refusal returns outcome='rejected' (422) and blocks reusing the rejected key
+ const refId='66666666-6666-4666-8666-666666666666'
+ const ref=await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:refId,subject:'Odmowa',message:'Treść',expectedRecipient:'test-box@example.invalid'},async()=>({ok:false,status:422}))
+ assert.equal(ref.status,422);assert.equal(ref.outcome,'rejected')
+ assert.equal((await sendInquiryReply(db,testWithReplyTo,settings,{leadId,requestId:refId,subject:'Odmowa',message:'Treść',expectedRecipient:'test-box@example.invalid'},mockOk)).status,409)
+
+ // 9. Production uses saved card email and requires confirmedRecipient === cardEmail
+ const prodEnv={STAGE_MODE:'production',VIKI_PANEL_REPLY_ENABLED:'true',RESEND_API_KEY:'k',VIKI_INQUIRY_FROM:'nadawca@example.invalid',VIKI_REPLY_TO:'reply@example.invalid'}
+ assert.equal((await sendInquiryReply(db,prodEnv,settings,{leadId,requestId:'55555555-5555-4555-8555-555555555555',subject:'Produkcja',message:'Treść prod',expectedRecipient:'inny@example.invalid'},mockOk)).status,409)
+ const prodOut=await sendInquiryReply(db,prodEnv,settings,{leadId,requestId:'55555555-5555-4555-8555-555555555555',subject:'Produkcja',message:'Treść prod',expectedRecipient:'klient@example.invalid',to:'haker@example.invalid'},mockOk)
+ assert.equal(prodOut.ok,true);assert.equal(prodOut.historySaved,true)
+ assert.deepEqual(calls.at(-1).body.to,['klient@example.invalid'])
+ assert.equal(calls.at(-1).body.reply_to,'reply@example.invalid')
+
+ // 10. Unconfirmed history write is reported honestly (historySaved: false + warning)
+ const brokenSaveDb={
+  prepare:(q,a=[])=>({
+   bind:(...v)=>brokenSaveDb.prepare(q,v),
+   first:async()=>{if(q.includes("UPDATE case_info SET meta=json_set")&&a[0]?.includes('"77777777-7777-4777-8777-777777777777"')&&!a[0]?.includes('"pending"'))throw Error('db down');return sql.prepare(q).get(...a)},
+   all:async()=>({results:sql.prepare(q).all(...a)}),
+   run:async()=>sql.prepare(q).run(...a)
+  })
+ }
+ const noHist=await sendInquiryReply(brokenSaveDb,prodEnv,settings,{leadId,requestId:'77777777-7777-4777-8777-777777777777',subject:'Brak zapisu historii',message:'Treść testowa',expectedRecipient:'klient@example.invalid'},mockOk)
+ assert.equal(noHist.ok,true);assert.equal(noHist.historySaved,false);assert.match(noHist.warning,/nie udało się potwierdzić zapisu w historii/i)
+ sql.close()
+})
+test('Ponowienie odpowiedzi e-mail: 409 w toku nie jest odmową, utrwalony firstAt, blokada po oknie i brak nadpisania sent przez równoległą próbę',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','005-inquiry-v2','006-workshop-and-project','008-leads','012-delivery','014-cases'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const db={prepare:prep,batch:async xs=>{const out=[];for(const x of xs)out.push(await x.all());return out}}
+ const leadId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+ sql.prepare("INSERT INTO lead_v2 VALUES(?,1000,'Klient Ponowienie','klient@example.invalid','','kuchnia','Zapytanie','not_configured')").run(leadId)
+ const settings={email:'biuro@example.invalid'}
+ const env={STAGE_MODE:'test',VIKI_PANEL_REPLY_ENABLED:'true',RESEND_API_KEY:'k',VIKI_INQUIRY_FROM:'nadawca@example.invalid',VIKI_TEST_NOTIFICATION_TO:'test-box@example.invalid',VIKI_REPLY_TO:'reply@example.invalid'}
+ const T0=1_700_000_000_000
+
+ // 1. In-flight 409 is outcome='uncertain' (NOT rejected) and returns original requestId for both same-key and new-key retries
+ const inFlightKey='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+ let releaseFirst
+ const firstGate=new Promise(r=>{releaseFirst=r})
+ let resendHits=0
+ const slowOk=async()=>{resendHits++;await firstGate;return {ok:true,status:200}}
+ const p1=sendInquiryReply(db,env,settings,{leadId,requestId:inFlightKey,subject:'Próba w toku',message:'Stała treść wiadomości',expectedRecipient:'test-box@example.invalid'},slowOk,T0)
+ await new Promise(r=>setTimeout(r,15))
+ const fastSame=await sendInquiryReply(db,env,settings,{leadId,requestId:inFlightKey,subject:'Próba w toku',message:'Stała treść wiadomości',expectedRecipient:'test-box@example.invalid'},slowOk,T0+2000)
+ assert.equal(fastSame.status,409);assert.equal(fastSame.outcome,'uncertain');assert.equal(fastSame.inProgress,true);assert.equal(fastSame.requestId,inFlightKey)
+ const fastNewKey=await sendInquiryReply(db,env,settings,{leadId,requestId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',subject:'Próba w toku',message:'Stała treść wiadomości',expectedRecipient:'test-box@example.invalid'},slowOk,T0+3000)
+ assert.equal(fastNewKey.status,409);assert.equal(fastNewKey.outcome,'uncertain');assert.equal(fastNewKey.inProgress,true);assert.equal(fastNewKey.requestId,inFlightKey)
+ assert.equal(resendHits,1)
+ releaseFirst()
+ const r1=await p1
+ assert.equal(r1.ok,true);assert.equal(r1.outcome,'sent');assert.equal(resendHits,1)
+ // Reopening with new requestId after confirmed acceptance still prevents a second email
+ const afterRefresh=await sendInquiryReply(db,env,settings,{leadId,requestId:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',subject:'Próba w toku',message:'Stała treść wiadomości',expectedRecipient:'test-box@example.invalid'},slowOk,T0+5000)
+ assert.equal(afterRefresh.ok,true);assert.equal(afterRefresh.duplicate,true);assert.equal(resendHits,1)
+
+ // 2. Slower parallel attempt MUST NOT overwrite confirmed 'sent' acceptance (both directions)
+ const raceKey='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+ let releaseSlowFail
+ const slowFailGate=new Promise(r=>{releaseSlowFail=r})
+ const slowFail=sendInquiryReply(db,env,settings,{leadId,requestId:raceKey,subject:'Wyścig',message:'Treść wyścigu',expectedRecipient:'test-box@example.invalid'},async()=>{await slowFailGate;throw Error('late timeout')},T0)
+ await new Promise(r=>setTimeout(r,15))
+ // Retry after stale in-flight threshold (>15s) succeeds and writes state='sent'
+ const winner=await sendInquiryReply(db,env,settings,{leadId,requestId:raceKey,subject:'Wyścig',message:'Treść wyścigu',expectedRecipient:'test-box@example.invalid'},async()=>({ok:true,status:200}),T0+20000)
+ assert.equal(winner.ok,true);assert.equal(winner.outcome,'sent')
+ // Slow attempt finishes late with network error -> DB MUST remain 'sent' and firstAt unchanged!
+ releaseSlowFail()
+ const lateRes=await slowFail
+ assert.equal(lateRes.ok,true);assert.equal(lateRes.duplicate,true);assert.equal(lateRes.outcome,'sent')
+ let [listed]=await listInquiries(db,{lead:leadId})
+ const raceRec=listed.meta.replies.find(r=>r.id===raceKey)
+ assert.equal(raceRec.state,'sent');assert.equal(raceRec.firstAt,T0)
+
+ // Reverse race: Attempt 1 gets 200 OK while Attempt 2 finishes later with 500 -> DB MUST remain 'sent'
+ const raceKey2='f1111111-1111-4111-8111-111111111111'
+ let releaseA1,releaseA2
+ const g1=new Promise(r=>{releaseA1=r}),g2=new Promise(r=>{releaseA2=r})
+ const a1=sendInquiryReply(db,env,settings,{leadId,requestId:raceKey2,subject:'Wyścig 2',message:'Treść wyścigu 2',expectedRecipient:'test-box@example.invalid'},async()=>{await g1;return {ok:true,status:200}},T0)
+ await new Promise(r=>setTimeout(r,15))
+ const a2=sendInquiryReply(db,env,settings,{leadId,requestId:raceKey2,subject:'Wyścig 2',message:'Treść wyścigu 2',expectedRecipient:'test-box@example.invalid'},async()=>{await g2;return {ok:false,status:500}},T0+20000)
+ await new Promise(r=>setTimeout(r,15))
+ releaseA1();await a1
+ releaseA2();const a2Res=await a2
+ assert.equal(a2Res.ok,true);assert.equal(a2Res.outcome,'sent')
+ ;[listed]=await listInquiries(db,{lead:leadId})
+ assert.equal(listed.meta.replies.find(r=>r.id===raceKey2).state,'sent')
+
+ // 3. firstAt is immutable across retries and safe 23h window blocks replay (same key AND fresh key)
+ const expKey='f2222222-2222-4222-8222-222222222222'
+ let expHits=0
+ const fail500=async()=>{expHits++;return {ok:false,status:500}}
+ const u1=await sendInquiryReply(db,env,settings,{leadId,requestId:expKey,subject:'Okno klucza',message:'Treść okna czasowego',expectedRecipient:'test-box@example.invalid'},fail500,T0)
+ assert.equal(u1.status,502);assert.equal(u1.outcome,'uncertain');assert.equal(u1.firstAt,T0);assert.equal(u1.expiresAt,T0+23*3600000)
+ // Retry at T0 + 20h is allowed, keeps original key, and DOES NOT extend firstAt!
+ const u2=await sendInquiryReply(db,env,settings,{leadId,requestId:expKey,subject:'Okno klucza',message:'Treść okna czasowego',expectedRecipient:'test-box@example.invalid'},fail500,T0+20*3600000)
+ assert.equal(u2.status,502);assert.equal(u2.outcome,'uncertain');assert.equal(u2.firstAt,T0);assert.equal(u2.expiresAt,T0+23*3600000)
+ assert.equal(expHits,2)
+ // Different requestId for identical content within window returns uncertain + original key without calling Resend
+ const diffKey=await sendInquiryReply(db,env,settings,{leadId,requestId:'f3333333-3333-4333-8333-333333333333',subject:'Okno klucza',message:'Treść okna czasowego',expectedRecipient:'test-box@example.invalid'},fail500,T0+21*3600000)
+ assert.equal(diffKey.status,409);assert.equal(diffKey.outcome,'uncertain');assert.equal(diffKey.retryWithOriginalKey,true);assert.equal(diffKey.requestId,expKey);assert.equal(expHits,2)
+ // Past 23h from firstAt (only 3h1m after u2!) -> strictly BLOCKED for BOTH original key and brand-new key
+ const blkSame=await sendInquiryReply(db,env,settings,{leadId,requestId:expKey,subject:'Okno klucza',message:'Treść okna czasowego',expectedRecipient:'test-box@example.invalid'},fail500,T0+23*3600000+60000)
+ assert.equal(blkSame.status,409);assert.equal(blkSame.outcome,'blocked');assert.equal(blkSame.expired,true);assert.equal(expHits,2)
+ const blkNew=await sendInquiryReply(db,env,settings,{leadId,requestId:'f4444444-4444-4444-8444-444444444444',subject:'Okno klucza',message:'Treść okna czasowego',expectedRecipient:'test-box@example.invalid'},fail500,T0+23*3600000+60000)
+ assert.equal(blkNew.status,409);assert.equal(blkNew.outcome,'blocked');assert.equal(blkNew.expired,true);assert.equal(expHits,2)
+ // Changed message content after expiry is a distinct message and succeeds
+ const distinct=await sendInquiryReply(db,env,settings,{leadId,requestId:'f5555555-5555-4555-8555-555555555555',subject:'Okno klucza · nowa',message:'Zmieniona treść po sprawdzeniu panelu dostawcy.',expectedRecipient:'test-box@example.invalid'},async()=>({ok:true,status:200}),T0+23*3600000+60000)
+ assert.equal(distinct.ok,true);assert.equal(distinct.outcome,'sent')
+ sql.close()
+})
+test('Porządki odbiorowe: wycofane /api/contact z zachowaniem historii inbox, status poczty bez sekretów, oznaczenia inspiracji i brak starej nazwy Workera',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','002-site-settings','004-facebook-publish','005-inquiry-v2','006-workshop-and-project','007-projects','008-leads','009-studio','010-reviews','011-covers','012-delivery','013-platform','014-cases','015-previews'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const sess='a'.repeat(64)
+ sql.prepare('INSERT INTO sessions VALUES(?,?)').run(sess,Math.floor(Date.now()/1000)+3600)
+ sql.prepare("INSERT INTO inbox(name,email,message) VALUES('Historyczny','old@example.invalid','Dawne zgłoszenie zachowane w bazie')").run()
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const env={STAGE_MODE:'test',VIKI_PUBLIC_PREVIEW:'true',ADMIN_PASSWORD:'secret-admin-pass-1234',RATE_SECRET:'rate-secret-1234',RESEND_API_KEY:'re_secret_never_expose',VIKI_INQUIRY_FROM:'from@example.invalid',VIKI_TEST_NOTIFICATION_TO:'test@example.invalid',DB:{prepare:prep},ASSETS:{fetch:async()=>new Response('',{status:404})}}
+ const gone=await worker.fetch(new Request('https://example.invalid/api/contact',{method:'POST',headers:{Origin:'https://example.invalid','Content-Type':'application/json'},body:JSON.stringify({name:'Test',email:'t@example.invalid',message:'Wiadomość testowa'})}),env)
+ assert.equal(gone.status,410)
+ const hist=await worker.fetch(new Request('https://example.invalid/api/admin/inbox',{headers:{Cookie:'viki_session='+sess}}),env)
+ assert.equal(hist.status,200)
+ assert.equal((await hist.json())[0].name,'Historyczny')
+ const studio=await worker.fetch(new Request('https://example.invalid/api/admin/studio',{headers:{Cookie:'viki_session='+sess}}),env)
+ assert.equal(studio.status,200)
+ const bodyText=await studio.text()
+ assert.equal(bodyText.includes('re_secret_never_expose'),false)
+ const studioJson=JSON.parse(bodyText)
+ assert.equal(studioJson.mail.replies.ready,false)
+ assert.equal(studioJson.mail.replies.enabled,false)
+ assert.equal(studioJson.mail.notifications.configured,false)
+ // HERO badge matches active slide: real work slide has no "Inspiracje AI", inspiration slide has "Inspiracja"
+ const workHero=hero(3,{start:0,seconds:8,auto:false,slides:[{id:1,src:'/images/a.jpg',alt:'Kuchnia dębowa',slug:'kuchnia-debowa',crop:[50,50,100,50,50,100]},{demo:2,crop:[70,50,100,42,50,100]}],coverSlug:'kuchnia-debowa'},true)
+ assert.match(workHero,/<i class="vm-badge"[^>]*><\/i>/)
+ const inspHero=hero(3,{start:0,seconds:8,auto:false,slides:[{id:2,src:'/images/b.jpg',alt:'Zdjęcie przykładowe: Kuchnia',crop:[50,50,100,50,50,100]}]},true)
+ assert.match(inspHero,/<i class="vm-badge"[^>]*>Inspiracja<\/i>/)
+ // Outdated worker name removed from dashboard help & privacy template kept outside stage-public
+ assert.equal(readFileSync('stage-public/admin/dashboard.html','utf8').includes('vikimeble-podglad'),false)
+ assert.equal(existsSync('PRIVACY_TEMPLATE.md'),true)
+ assert.equal(existsSync('stage-public/polityka-prywatnosci.html'),false)
+ assert.match(readFileSync('PRIVACY_TEMPLATE.md','utf8'),/\[UZUPEŁNIJ:/)
  sql.close()
 })

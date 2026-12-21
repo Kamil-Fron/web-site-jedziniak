@@ -265,7 +265,8 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   assert.equal((await readLead(emailId)).revision,opened.revision);
   assert.equal(await drawer.getByRole('link',{name:'Zadzwoń',exact:true}).count(),0);
   await act('Napisz');await drawer.getByLabel('Treść odpowiedzi').waitFor();
-  assert(await drawer.getByRole('button',{name:'Otwórz szkic w programie pocztowym'}).isVisible());
+  assert(await drawer.getByRole('button',{name:'Wyślij'}).isDisabled());
+  assert(await drawer.locator('.case-mail-blocked[role="alert"]').isVisible());
   assert.equal((await readLead(emailId)).status,'Do kontaktu');
   await act('← Wstecz');
   const changedBack=admin.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/inquiries-v2'));

@@ -38,14 +38,85 @@ export async function collect(form){
  const project=rawKind==='project'||(rawKind===null&&!!(town||category||attachments.length));
  return {phone,preference,requested:project?requested:'',name,email,message,town:project?town:'',category:project?category:'',attachments:project?attachments:[],project,dimensions:project?dimensions:''};
 }
-function email(x){return typeof x==='string'&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x);}
+function email(x){return typeof x==='string'&&/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(x.trim());}
+function resendUrl(env){
+ return env.LOCAL_DEV==='true'&&typeof env.VIKI_RESEND_URL==='string'&&/^http:\/\/127\.0\.0\.1:\d+\//.test(env.VIKI_RESEND_URL)?env.VIKI_RESEND_URL:'https://api.resend.com/emails';
+}
+function validAdminUrl(raw){
+ try{const link=new URL(raw);return link.protocol==='https:'&&!link.username&&!link.password&&link.pathname==='/admin/dashboard.html'?link:null}catch{return null}
+}
+export function notificationMailStatus(env,settings={}){
+ const hasKey=!!env.RESEND_API_KEY,fromOk=email(env.VIKI_INQUIRY_FROM),adminOk=!!validAdminUrl(env.VIKI_ADMIN_URL);
+ const recipient=typeof settings.notificationEmail==='string'?settings.notificationEmail.trim():'';
+ const recipientOk=email(recipient);
+ const testMode=env.STAGE_MODE==='test';
+ const allowedTest=email(env.VIKI_TEST_NOTIFICATION_TO)?env.VIKI_TEST_NOTIFICATION_TO.trim():'';
+ const testMatch=!testMode||(!!allowedTest&&recipient===allowedTest);
+ const configured=hasKey&&fromOk&&adminOk&&recipientOk&&testMatch;
+ const missing=[
+  !hasKey&&'klucz dostawcy poczty (RESEND_API_KEY)',
+  !fromOk&&'adres nadawcy (VIKI_INQUIRY_FROM)',
+  !adminOk&&'adres panelu (VIKI_ADMIN_URL)',
+  !recipientOk&&'prywatny adres powiadomień w Ustawieniach',
+  testMode&&!allowedTest&&'dozwolona skrzynka testowa (VIKI_TEST_NOTIFICATION_TO)',
+  testMode&&allowedTest&&recipientOk&&recipient!==allowedTest&&'zgodność adresu powiadomień z dozwoloną skrzynką testową'
+ ].filter(Boolean);
+ return {
+  configured,
+  testMode,
+  missing,
+  deliveryNote:'Wskaźnik konfiguracji nie potwierdza doręczenia wiadomości do skrzynki.'
+ };
+}
+const REPLY_KEY_WINDOW_MS=23*3600000;
+const REPLY_IN_FLIGHT_MS=15000;
+function replyKeyWindowMs(env){
+ const custom=env?.LOCAL_DEV==='true'?Number(env?.VIKI_REPLY_KEY_WINDOW_MS):0;
+ return Number.isFinite(custom)&&custom>=200?custom:REPLY_KEY_WINDOW_MS;
+}
+function replyInFlightMs(env){
+ const custom=env?.LOCAL_DEV==='true'?Number(env?.VIKI_REPLY_IN_FLIGHT_MS):0;
+ return Number.isFinite(custom)&&custom>=200?custom:REPLY_IN_FLIGHT_MS;
+}
+export function replyMailStatus(env,settings={}){
+ const enabled=env.VIKI_PANEL_REPLY_ENABLED==='true';
+ const hasKey=!!env.RESEND_API_KEY,fromOk=email(env.VIKI_INQUIRY_FROM);
+ const testMode=env.STAGE_MODE!=='production';
+ const allowedTest=email(env.VIKI_TEST_NOTIFICATION_TO)?env.VIKI_TEST_NOTIFICATION_TO.trim():'';
+ // Reply-To is strictly a dedicated setting (never falls back to private notificationEmail).
+ const replyTo=email(env.VIKI_REPLY_TO)?env.VIKI_REPLY_TO.trim():'';
+ const ready=enabled&&hasKey&&fromOk&&(!testMode||!!allowedTest);
+ const missing=[
+  !enabled&&'przełącznik odpowiedzi z panelu (VIKI_PANEL_REPLY_ENABLED=true)',
+  !hasKey&&'klucz dostawcy poczty (RESEND_API_KEY)',
+  !fromOk&&'adres nadawcy (VIKI_INQUIRY_FROM)',
+  testMode&&!allowedTest&&'dozwolona skrzynka testowa (VIKI_TEST_NOTIFICATION_TO)'
+ ].filter(Boolean);
+ const reason=ready?'':!enabled
+  ?'Wysyłka odpowiedzi e-mail z panelu jest wyłączona (wymagany osobny przełącznik VIKI_PANEL_REPLY_ENABLED=true).'
+  :testMode&&!allowedTest
+   ?'Wysyłka z panelu jest zablokowana w trybie testowym: brak skonfigurowanej dozwolonej skrzynki testowej.'
+   :'Wysyłka e-mail z panelu nie jest jeszcze skonfigurowana.';
+ return {
+  enabled,
+  ready,
+  testMode,
+  forcedRecipient:testMode?allowedTest:'',
+  replyTo,
+  replyToConfigured:!!replyTo,
+  keyWindowMs:replyKeyWindowMs(env),
+  missing,
+  reason,
+  deliveryNote:'Wskaźnik konfiguracji i przyjęcie przez dostawcę nie potwierdzają doręczenia do skrzynki odbiorcy.'
+ };
+}
 export async function notifyInquiry(env,recipient,id,http=(...a)=>globalThis.fetch(...a)){
  const from=env.VIKI_INQUIRY_FROM;
  if(!env.RESEND_API_KEY||!email(from)||!email(recipient)||!env.VIKI_ADMIN_URL)return 'not_configured';
  if(env.STAGE_MODE==='test'&&recipient!==env.VIKI_TEST_NOTIFICATION_TO)return 'not_configured';
- let link;try{link=new URL(env.VIKI_ADMIN_URL);if(link.protocol!=='https:'||link.username||link.password||link.pathname!=='/admin/dashboard.html')return 'not_configured';}catch{return 'not_configured'}
+ const link=validAdminUrl(env.VIKI_ADMIN_URL);if(!link)return 'not_configured';
  try{
-  const result=await http('https://api.resend.com/emails',{
+  const result=await http(resendUrl(env),{
    method:'POST',redirect:'manual',signal:AbortSignal.timeout(4500),
    headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'viki-inquiry-'+id},
    body:JSON.stringify({from,to:[recipient],subject:'Nowe zapytanie z formularza VikiMeble',text:'Nowe zgłoszenie czeka w panelu. Zaloguj się, aby zobaczyć treść i ewentualne zdjęcia:\n'+link.href})
@@ -180,8 +251,9 @@ export async function saveWork(db,b){
  }
  const meta=JSON.stringify({quote,order,priority,reason,calls,review:old.review||(review?Date.now():null)});
  // A stale write must also roll back changes to the case details.
+ // json_patch updates only work fields so concurrent $.replies updates are never overwritten.
  try{
-  const result=await db.batch([db.prepare("INSERT INTO case_info(lead_id,customer,source,meta) VALUES(CASE WHEN COALESCE((SELECT revision FROM lead_work WHERE lead_id=?),0)=? THEN ? ELSE NULL END,?,'Formularz',?) ON CONFLICT(lead_id) DO UPDATE SET meta=excluded.meta").bind(b.id,b.revision,b.id,b.id,meta),stmt]);
+  const result=await db.batch([db.prepare("INSERT INTO case_info(lead_id,customer,source,meta) VALUES(CASE WHEN COALESCE((SELECT revision FROM lead_work WHERE lead_id=?),0)=? THEN ? ELSE NULL END,?,'Formularz',?) ON CONFLICT(lead_id) DO UPDATE SET meta=json_patch(COALESCE(case_info.meta,'{}'),excluded.meta)").bind(b.id,b.revision,b.id,b.id,meta),stmt]);
   return result[1].results[0]||conflict;
  }catch(err){if(/constraint/i.test(err.message))return conflict;throw err}
 
@@ -209,4 +281,174 @@ export async function retryDelivery(db,env,recipient,id,http){
  RETURNING attempt`).bind(now,id,now-60000,now-23*3600000).first();
  if(!claim)return e('Nie można ponowić. Sprawdź historię lub poczekaj minutę.',409);
  return finishDelivery(db,env,recipient,id,claim.attempt,http);
+}
+async function replyDigest(parts){
+ const bytes=new TextEncoder().encode(JSON.stringify(parts));
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+}
+async function mutateReplies(db,leadId,transform){
+ for(let attempt=0;attempt<4;attempt++){
+  const row=await db.prepare("SELECT i.id,i.email,ci.lead_id AS has_case,COALESCE(json_extract(ci.meta,'$.replies'),'[]') AS raw_replies FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id WHERE i.id=?").bind(leadId).first();
+  if(!row)return {missing:true};
+  const current=JSON.parse(row.raw_replies||'[]');
+  const decision=transform(row,Array.isArray(current)?current:[]);
+  if(decision.stop)return decision.result;
+  const nextJson=JSON.stringify(decision.next);
+  let saved;
+  if(row.has_case){
+   saved=await db.prepare("UPDATE case_info SET meta=json_set(COALESCE(meta,'{}'),'$.replies',json(?)) WHERE lead_id=? AND COALESCE(json_extract(meta,'$.replies'),'[]')=? RETURNING lead_id")
+    .bind(nextJson,leadId,row.raw_replies).first();
+  }else{
+   saved=await db.prepare("INSERT INTO case_info(lead_id,customer,source,meta) VALUES(?,?,'Formularz',json_object('replies',json(?))) ON CONFLICT(lead_id) DO NOTHING RETURNING lead_id")
+    .bind(leadId,leadId,nextJson).first();
+  }
+  if(saved)return {committed:true,row,entry:decision.entry};
+ }
+ return {conflict:true};
+}
+export async function sendInquiryReply(db,env,settings,input,http=(...a)=>globalThis.fetch(...a),nowArg){
+ const now=typeof nowArg==='number'?nowArg:Date.now();
+ const reject=(error,status=400)=>({error,status,outcome:'rejected'});
+ const status=replyMailStatus(env,settings);
+ if(!status.ready)return reject(status.reason,503);
+ const leadId=input?.leadId,requestId=input?.requestId;
+ const subject=clean(input?.subject,180,3),message=clean(input?.message,4000,3);
+ if(!idOK(leadId)||!idOK(requestId)||!subject||!message)return reject('Uzupełnij temat (min. 3 znaki) i treść wiadomości.',400);
+ const confirmedTo=typeof input?.expectedRecipient==='string'?input.expectedRecipient.trim():'';
+ if(!email(confirmedTo))return reject('Potwierdź odbiorcę wiadomości w edytorze przed wysłaniem.',400);
+ const leadRow=await db.prepare('SELECT id,email FROM lead_v2 WHERE id=?').bind(leadId).first();
+ if(!leadRow)return reject('Nie znaleziono zgłoszenia.',404);
+ const cardEmail=typeof leadRow.email==='string'?leadRow.email.trim():'';
+ if(!email(cardEmail))return reject('Ta sprawa nie ma poprawnego adresu e-mail.',400);
+ const actualTo=status.testMode?status.forcedRecipient:cardEmail;
+ if(!email(actualTo))return reject('Brak dozwolonego adresu odbiorcy.',503);
+ if(confirmedTo!==actualTo){
+  return reject('Potwierdzony odbiorca wiadomości nie zgadza się z aktualnym odbiorcą sprawy. Odśwież kartę i sprawdź adres przed wysłaniem.',409);
+ }
+ const windowMs=replyKeyWindowMs(env),inFlightMs=replyInFlightMs(env);
+ const fingerprint=await replyDigest([leadId,actualTo,status.replyTo,subject,message]);
+ const claim=await mutateReplies(db,leadId,(_row,replies)=>{
+  const byId=replies.find(r=>r.id===requestId);
+  if(byId&&byId.fingerprint&&byId.fingerprint!==fingerprint){
+   return {stop:true,result:reject('Ten klucz wysyłki dotyczy innej sprawy, odbiorcy lub treści. Odśwież edytor przed wysłaniem.',409)};
+  }
+  const sameFp=replies.filter(r=>r.fingerprint===fingerprint);
+  const sentMatch=(byId?.state==='sent'?byId:null)||[...sameFp].reverse().find(r=>r.state==='sent'&&(r.id===requestId||now-Number(r.firstAt||r.at||0)<windowMs));
+  if(sentMatch){
+   return {stop:true,result:{ok:true,duplicate:true,outcome:'sent',historySaved:true,reply:sentMatch,deliveryNote:status.deliveryNote}};
+  }
+  const active=(byId&&(byId.state==='pending'||byId.state==='uncertain')?byId:null)||[...sameFp].reverse().find(r=>r.state==='pending'||r.state==='uncertain');
+  if(active){
+   const firstAt=Number(active.firstAt||active.at||0),expiresAt=firstAt+windowMs;
+   if(active.state==='pending'&&now-Number(active.at||0)<inFlightMs){
+    return {stop:true,result:{
+     error:'Wysyłka tej wiadomości jest nadal w toku. Zachowano pierwotny klucz — sprawdź historię sprawy i panel dostawcy przed ponowieniem.',
+     status:409,outcome:'uncertain',inProgress:true,historySaved:true,requestId:active.id,firstAt,expiresAt
+    }};
+   }
+   if(now>=expiresAt){
+    return {stop:true,result:{
+     error:'Upłynął bezpieczny okres utrzymywania klucza wysyłki przez dostawcę dla poprzedniej niepewnej próby tej wiadomości. Wysyłka identycznej treści została zablokowana, aby uniknąć duplikatu — sprawdź panel dostawcy.',
+     status:409,outcome:'blocked',blocked:true,expired:true,historySaved:true,requestId:active.id,firstAt,expiresAt
+    }};
+   }
+   if(active.id!==requestId){
+    return {stop:true,result:{
+     error:'Dla tej samej wiadomości istnieje już niepewna próba wysyłki. Zachowano pierwotny klucz — sprawdź historię sprawy i panel dostawcy przed ewentualnym ponowieniem.',
+     status:409,outcome:'uncertain',retryWithOriginalKey:true,historySaved:true,requestId:active.id,firstAt,expiresAt
+    }};
+   }
+   const entry={
+    ...active,
+    id:active.id,
+    fingerprint,
+    firstAt,
+    at:now,
+    attempt:Number(active.attempt||1)+1,
+    to:actualTo,
+    cardEmail,
+    subject,
+    replyTo:status.replyTo,
+    state:'pending'
+   };
+   return {next:replies.map(r=>r.id===active.id?entry:r),entry};
+  }
+  if(byId&&byId.state==='rejected'){
+   return {stop:true,result:reject('Poprzednia próba z tym kluczem została odrzucona. Zmień treść lub użyj nowego klucza wysyłki.',409)};
+  }
+  if(replies.length>=200)return {stop:true,result:reject('Osiągnięto limit zapisanych odpowiedzi dla tej sprawy.',409)};
+  const entry={id:requestId,fingerprint,firstAt:now,at:now,attempt:1,to:actualTo,cardEmail,subject,replyTo:status.replyTo,state:'pending'};
+  return {next:[...replies,entry],entry};
+ });
+ if(claim.missing)return reject('Nie znaleziono zgłoszenia.',404);
+ if(claim.conflict)return {
+  error:'Historia wysyłki zmieniła się równocześnie. Nie ponawiaj w ciemno — odśwież kartę i sprawdź historię sprawy oraz panel dostawcy.',
+  status:409,outcome:'uncertain',historySaved:false,requestId
+ };
+ if(!claim.committed)return claim;
+
+ let outcome='uncertain';
+ try{
+  const result=await http(resendUrl(env),{
+   method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
+   headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'viki-reply-'+leadId+'-'+claim.entry.id},
+   body:JSON.stringify({from:env.VIKI_INQUIRY_FROM.trim(),to:[actualTo],subject,text:message,...(status.replyTo?{reply_to:status.replyTo}:{})})
+  });
+  if(result.ok)outcome='sent';
+  else if(result.status>=400&&result.status<500&&result.status!==408&&result.status!==429)outcome='rejected';
+  else outcome='uncertain';
+ }catch{outcome='uncertain'}
+
+ const doneAt=typeof nowArg==='number'?nowArg:Date.now();
+ let finalEntry={...claim.entry,at:doneAt,state:outcome};
+ let historySaved=false,preservedSent=false;
+ try{
+  const stored=await mutateReplies(db,leadId,(_row,replies)=>{
+   const cur=replies.find(r=>r.id===claim.entry.id);
+   // Never downgrade a confirmed acceptance with a slower parallel attempt.
+   if(cur&&cur.state==='sent'){
+    return {stop:true,result:{committed:true,preservedSent:true,entry:cur}};
+   }
+   // Do not overwrite a newer attempt's state with an older non-sent result.
+   if(cur&&Number(cur.attempt||1)>claim.entry.attempt&&outcome!=='sent'){
+    return {stop:true,result:{committed:true,superseded:true,entry:cur}};
+   }
+   const merged={
+    ...(cur||claim.entry),
+    ...claim.entry,
+    firstAt:Number(cur?.firstAt||claim.entry.firstAt),
+    at:doneAt,
+    attempt:Math.max(Number(cur?.attempt||1),claim.entry.attempt),
+    state:outcome
+   };
+   const next=cur?replies.map(r=>r.id===claim.entry.id?merged:r):[...replies,merged];
+   return {next,entry:merged};
+  });
+  historySaved=!!stored.committed;
+  if(stored.preservedSent){
+   preservedSent=true;
+   finalEntry=stored.entry;
+  }else if(stored.entry){
+   finalEntry=stored.entry;
+  }
+ }catch{historySaved=false}
+
+ const firstAt=Number(finalEntry.firstAt||claim.entry.firstAt);
+ const expiresAt=firstAt+windowMs;
+ if(preservedSent){
+  return {ok:true,duplicate:true,outcome:'sent',historySaved:true,reply:finalEntry,deliveryNote:status.deliveryNote};
+ }
+ if(outcome==='sent'){
+  return {
+   ok:true,duplicate:false,outcome:'sent',historySaved,reply:finalEntry,deliveryNote:status.deliveryNote,
+   ...(historySaved?{}:{warning:'Dostawca poczty przyjął wiadomość, ale nie udało się potwierdzić zapisu w historii sprawy. Odśwież kartę i sprawdź logi dostawcy przed kolejną próbą.'})
+  };
+ }
+ if(outcome==='rejected'){
+  return {error:'Dostawca poczty odrzucił wiadomość (nie została przyjęta). Treść została zachowana w edytorze.',status:422,outcome:'rejected',historySaved};
+ }
+ return {
+  error:'Nieznany wynik wysyłki (błąd sieci lub serwera poczty). Wiadomość mogła zostać już przyjęta — sprawdź historię i panel dostawcy przed ponowieniem.'+(historySaved?'':' Nie potwierdzono zapisu próby w historii sprawy.'),
+  status:502,outcome:'uncertain',historySaved,requestId:claim.entry.id,firstAt,expiresAt
+ };
 }

@@ -61,8 +61,9 @@ function section(n,model){
  const body=n===1?`<div class="mt-photo">${data.map((_,i)=>image(i)).join('')}</div><div>${heading}<div class="mt-pick">${controls}</div>${info}${marks}</div>`
  :n===2?`${heading}<div class="mt-panels">${controls}</div>${info}${marks}`
  :`<div class="mt-scene"><img src="${model?.src||'/design/1-1600.webp'}" alt="${model?.alt?escape(model.alt):'Kuchnia z drewnianą zabudową po lewej i wyspą z jasnym blatem'}">${controls}</div><div>${heading}<small>Wybierz numer na zdjęciu</small>${info}${marks}</div>`
+ const isExample=!model?.src||/^zdjęcie przykładowe:/i.test(model?.alt||'')
  return `<section id="materialy-viki" class="mt mt-${n}" aria-label="Materiały i detale"><div class="mt-inner">${body}</div>
- <div class="mt-end"><span>${model?.src?'':'Przykładowe aranżacje'}</span><a href="#contact">Zapytaj o materiały ↘</a></div>
+ <div class="mt-end"><span>${isExample?'Przykładowe aranżacje':''}</span><a href="#contact">Zapytaj o materiały ↘</a></div>
  ${model?'':`<nav aria-label="Porównanie wariantów"><a href="/design/materialy">Porównaj warianty</a>${versions.map(([name],i)=>`<a href="${url(i)}" aria-label="${name}" ${i+1===n?'aria-current="page"':''}>0${i+1}</a>`).join('')}</nav>`}</section>`
 }
 

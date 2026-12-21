@@ -20,7 +20,8 @@ try{
  assert.equal((await fetch(base+'/api/categories')).status,200)
  assert.equal((await fetch(base+'/api/refresh-categories')).status,404)
  const legacy=await fetch(base+'/api/contact',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'QA legacy',email:'qa@example.invalid',message:'Syntetyczny zapis kontrolny.'})})
- assert.equal(legacy.status,201)
+ assert.equal(legacy.status,410)
+ assert.equal((await fetch(base+'/api/admin/inbox',{headers:auth})).status,200)
 
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==','base64')
  const create=async()=>{

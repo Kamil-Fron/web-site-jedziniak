@@ -23,6 +23,7 @@ playwright-report/
 !package.json
 !package-lock.json
 !wrangler.test.json
+!wrangler.production.template.json
 wrangler*.toml
 *.sql
 !/0[0-9][0-9]-*.sql

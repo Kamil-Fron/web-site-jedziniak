@@ -5,7 +5,7 @@ import {materialPage,materialEditor} from './material-design.mjs';
 import {offerPage} from './offer-design.mjs';
 import {designPage,withNavigation} from './design.mjs';
 import {publicSite,releasePage} from './release-profile.mjs';
-import {retryDelivery,saveWork,fittingVisits,markInquiryOpened,createInquiry,listInquiries,inquiryFile,deleteInquiry} from './inquiries-v2.mjs';
+import {retryDelivery,saveWork,fittingVisits,markInquiryOpened,createInquiry,listInquiries,inquiryFile,deleteInquiry,replyMailStatus,sendInquiryReply,notificationMailStatus} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
 import {warsawDay,readSettings,writeSettings,publicSettings} from './site-settings.mjs';
 import {galleryPhoto,uploadGroup,saveProject} from './projects.mjs';
@@ -250,7 +250,7 @@ async function handle(req,env){
   }
   const {transitions,inquiries}=current;
   const portfolioStatus=await db.prepare("SELECT count(*) FILTER(WHERE published=0) AS hidden,count(*) FILTER(WHERE published=1 AND (json_extract(details,'$.seoTitle') IS NULL OR json_extract(details,'$.seoDescription') IS NULL)) AS incomplete FROM projects WHERE 1=1"+await photoFilter()).first();
-  return json({since,until,previous,current,prior,portfolioStatus,drafts,history,events,transitions,inquiries,tasks:tasks.map(({installJson,...t})=>({...t,installs:fittingVisits({installs:installJson?JSON.parse(installJson):null,install:{date:t.installDay,time:t.installTime,minutes:t.installMinutes,address:t.installAddress,note:t.installNote,state:t.installState}})})),today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
+  return json({since,until,previous,current,prior,portfolioStatus,drafts,history,events,transitions,inquiries,mail:{notifications:notificationMailStatus(env,settings.settings),replies:replyMailStatus(env,settings.settings)},tasks:tasks.map(({installJson,...t})=>({...t,installs:fittingVisits({installs:installJson?JSON.parse(installJson):null,install:{date:t.installDay,time:t.installTime,minutes:t.installMinutes,address:t.installAddress,note:t.installNote,state:t.installState}})})),today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
  }
  if(p==='/api/admin/drafts'&&m==='POST'){
   if(!await isAdmin())return deny();
@@ -300,6 +300,25 @@ async function handle(req,env){
   if(p==='/api/admin/inquiries-v2/opened'&&m==='POST'){
    let data;try{data=await body(req,512)}catch{return fail('Nieprawidłowe dane.',400)}
    const out=await markInquiryOpened(db,data?.id);return out.error?fail(out.error,out.status):json(out);
+  }
+  if(p==='/api/admin/inquiries-v2/reply-status'&&m==='GET'){
+   return json(replyMailStatus(env,(await readSettings(db)).settings));
+  }
+  if(p==='/api/admin/inquiries-v2/reply'&&m==='POST'){
+   if(!await cap(env,req,'reply-mail',20,900))return json({error:'Zbyt wiele prób wysyłki. Spróbuj później.',outcome:'rejected'},429);
+   let data;try{data=await body(req,16384)}catch{return json({error:'Nieprawidłowe dane wiadomości.',outcome:'rejected'},400)}
+   const out=await sendInquiryReply(db,env,(await readSettings(db)).settings,data);
+   return out.error?json({
+    error:out.error,outcome:out.outcome||'rejected',
+    ...(out.historySaved!==undefined?{historySaved:out.historySaved}:{}),
+    ...(out.requestId?{requestId:out.requestId}:{}),
+    ...(out.firstAt?{firstAt:out.firstAt}:{}),
+    ...(out.expiresAt?{expiresAt:out.expiresAt}:{}),
+    ...(out.inProgress?{inProgress:true}:{}),
+    ...(out.blocked?{blocked:true}:{}),
+    ...(out.expired?{expired:true}:{}),
+    ...(out.retryWithOriginalKey?{retryWithOriginalKey:true}:{})
+   },out.status):json(out);
   }
   if(p==='/api/admin/inquiries-v2'&&m==='PUT'){
    let data;try{data=await body(req,196608)}catch{return fail('Nieprawidłowe dane.',400)}
@@ -521,19 +540,8 @@ async function handle(req,env){
    }
  }
  if(p==='/api/contact' && m==='POST'){
-   let b;try{b=await body(req)}catch{return fail('Nieprawidłowe dane.',400)}
-   if(b.website)return fail('Nieprawidłowe dane.',400);
-   const name=textField(b.name,100),email=textField(b.email,200),msg=textField(b.message,3000);
-   if(!name||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)||msg.length<10)return fail('Sprawdź dane i treść wiadomości (min. 10 znaków).',400);
-   if(!await cap(env,req,'contact',5,3600))return fail('Spróbuj ponownie za godzinę.',429);
-   const row=await db.prepare('INSERT INTO inbox(name,email,message) VALUES(?,?,?) RETURNING id').bind(name,email,msg).first();
-   if(env.MAIL&&env.CONTACT_FROM&&env.CONTACT_TO){
-      let sent=false;
-      try{await env.MAIL.send({from:env.CONTACT_FROM,to:env.CONTACT_TO,subject:'VikiMeble – nowe zgłoszenie #'+row.id,text:'Od: '+name+' <'+email+'>\n\n'+msg});sent=true}
-      catch{console.error('Wiadomość pozostała w skrzynce panelu.')}
-      if(sent)await db.prepare("UPDATE inbox SET delivery='emailed' WHERE id=?").bind(row.id).run();
-   }
-   return json({ok:true},201);
+   // Legacy endpoint retired after confirming zero frontend consumers; inbox table and /api/admin/inbox history remain intact.
+   return fail('Ten formularz został wycofany. Skorzystaj z aktualnego formularza kontaktowego.',410);
  }
  if(p==='/api/admin/inbox' && m==='GET'){
    if(!await isAdmin())return deny();

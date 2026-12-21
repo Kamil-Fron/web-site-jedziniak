@@ -55,7 +55,8 @@
   form.elements.auto.disabled=slides.length<2
   if(file.disabled)choices.hidden=true
   slides.forEach((s,i)=>{
-   const card=el('fieldset'),heading=el('legend','Kadr '+(i+1)+(model.start===i?' · początkowy':''))
+   const isInsp=!!s.demo||/^zdjęcie przykładowe:/i.test(s.alt||'');
+   const card=el('fieldset'),heading=el('legend','Kadr '+(i+1)+(model.start===i?' · początkowy':'')+(s.demo?' · Inspiracja AI':isInsp?' · Inspiracja':''))
    const img=new Image()
    img.alt=s.alt||'Inspiracja AI '+s.demo
    img.src=s.src||'/design/'+s.demo+'-1200.webp'
@@ -120,13 +121,16 @@
   const data=gallery
   if(!cursor)q('div',choices).replaceChildren()
   for(const row of data.slice(cursor,cursor+18)){
+   const insp=/^zdjęcie przykładowe:/i.test(row.alt||'');
    const b=action('',()=>{
     if(model.slides.some(x=>x.id===row.id)){message.textContent='To zdjęcie jest już na liście.';return}
     add({id:row.id,alt:row.alt,src:row.src})
    })
+   if(insp){b.classList.add('is-inspiration');b.setAttribute('aria-label','Inspiracja: '+row.alt.replace(/^zdjęcie przykładowe:\s*/i,''))}
    const img=new Image()
    img.src=row.src+'?size=small';img.alt=row.alt||'Zdjęcie '+row.id
    b.append(img)
+   if(insp)b.append(el('span','Inspiracja','picker-badge'))
    q('div',choices).append(b)
   }
   next=cursor+18

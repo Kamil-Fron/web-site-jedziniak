@@ -85,6 +85,11 @@
    index=next
    const link=hero.querySelector('.vm-origin')
    if(link){link.hidden=!target.dataset.slug;if(!link.hidden)link.href='/realizacje/'+target.dataset.slug}
+   const badge=hero.querySelector('.vm-badge')
+   if(badge){
+    const kind=target.dataset.kind||'work',prod=hero.dataset.mode==='prod'
+    badge.textContent=prod?(kind==='ai'?'Inspiracje AI':kind==='inspiration'?'Inspiracja':''):(kind==='ai'?'TEST · Inspiracje AI':kind==='inspiration'?'TEST · Inspiracja':'Wersja testowa')
+   }
    const counter=hero.querySelector('.vm-counter b')
    if(counter)counter.textContent='0'+(index+1)
    hero.style.setProperty('--step',(index+1)*100/3+'%')

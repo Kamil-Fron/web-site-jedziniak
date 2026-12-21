@@ -66,6 +66,15 @@ const assets=async(req)=>{
 const admin=process.env.VIKI_LOCAL_PASSWORD||randomBytes(18).toString('hex');
 const env={
  LOCAL_DEV:'true',STAGE_MODE:rehearsal?'production':'test',ADMIN_PASSWORD:admin,RATE_SECRET:randomBytes(32).toString('hex'),
+ ...(process.env.VIKI_PANEL_REPLY_ENABLED?{VIKI_PANEL_REPLY_ENABLED:process.env.VIKI_PANEL_REPLY_ENABLED}:{}),
+ ...(process.env.RESEND_API_KEY?{RESEND_API_KEY:process.env.RESEND_API_KEY}:{}),
+ ...(process.env.VIKI_INQUIRY_FROM?{VIKI_INQUIRY_FROM:process.env.VIKI_INQUIRY_FROM}:{}),
+ ...(process.env.VIKI_TEST_NOTIFICATION_TO?{VIKI_TEST_NOTIFICATION_TO:process.env.VIKI_TEST_NOTIFICATION_TO}:{}),
+ ...(process.env.VIKI_REPLY_TO?{VIKI_REPLY_TO:process.env.VIKI_REPLY_TO}:{}),
+ ...(process.env.VIKI_ADMIN_URL?{VIKI_ADMIN_URL:process.env.VIKI_ADMIN_URL}:{}),
+ ...(process.env.VIKI_RESEND_URL?{VIKI_RESEND_URL:process.env.VIKI_RESEND_URL}:{}),
+ ...(process.env.VIKI_REPLY_KEY_WINDOW_MS?{VIKI_REPLY_KEY_WINDOW_MS:process.env.VIKI_REPLY_KEY_WINDOW_MS}:{}),
+ ...(process.env.VIKI_REPLY_IN_FLIGHT_MS?{VIKI_REPLY_IN_FLIGHT_MS:process.env.VIKI_REPLY_IN_FLIGHT_MS}:{}),
  DB:{prepare:prep,batch:async stmts=>{db.exec('BEGIN');try {const results=[];for(const s of stmts)results.push(await s.all());db.exec('COMMIT');return results;}catch(e){db.exec('ROLLBACK');throw e}}},
  ASSETS:{fetch:assets}
 };

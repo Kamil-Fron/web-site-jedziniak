@@ -18,34 +18,35 @@ const nav=`<header class="vm-nav">${brand}<nav aria-label="Menu główne">${link
 <nav>${links}<a href="#process">Jak pracujemy</a>${plan}</nav></dialog>`
 const albumScript='<script defer src="/js/inspirations.js?v=notes7"></script>'
 const css='<link rel="preload" href="/design/cg3.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design/type.css"><link rel="stylesheet" href="/design/hero.css?v=hero-arrows1"><link rel="stylesheet" href="/design/mobile.css?v=hero-arrows1">'
-const pic=(i)=>`<picture><source media="(max-width: 760px) and (orientation: portrait)" width="800" height="918" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
+const pic=(i)=>`<picture data-kind="ai"><source media="(max-width: 760px) and (orientation: portrait)" width="800" height="918" srcset="/design/${i}-480.webp 480w, /design/${i}-800.webp 800w" sizes="100vw"><img width="1600" height="900" src="/design/${i}-1600.webp" srcset="/design/${i}-1200.webp 1200w, /design/${i}-1600.webp 1600w" sizes="100vw" alt="${['Inspiracja AI · ryflowana wyspa i jasny blat','Inspiracja AI · szałwiowa kuchnia z widokiem na las','Inspiracja AI · ciemne drewno i podświetlony kamień'][i-1]}" ${i===1?'fetchpriority="high"':''}></picture>`
 const dimensions=pair=>Array.isArray(pair)&&pair.length===2&&pair.every(n=>Number.isSafeInteger(n)&&n>0&&n<=65535)?' width="'+pair[0]+'" height="'+pair[1]+'"':''
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const slideKind=s=>!s||s.demo?'ai':/^zdjęcie przykładowe:/i.test(s.alt||'')?'inspiration':'work'
+const badgeFor=(kind,production)=>production?(kind==='ai'?'Inspiracje AI':kind==='inspiration'?'Inspiracja':''):(kind==='ai'?'TEST · Inspiracje AI':kind==='inspiration'?'TEST · Inspiracja':'Wersja testowa')
 function frame(slide,first){
  if(!slide)return ''
  const [x,y,z,mx,my,mz]=slide.crop
  const style='--x:'+x+'%;--y:'+y+'%;--z:'+z/100+';--mx:'+mx+'%;--my:'+my+'%;--mz:'+mz/100
- if(slide.demo)return pic(slide.demo).replace('<picture>',slide.crop.join(',')==='70,50,100,42,50,100'?'<picture>':'<picture style="'+style+'">')
+ if(slide.demo)return pic(slide.demo).replace('<picture data-kind="ai">',slide.crop.join(',')==='70,50,100,42,50,100'?'<picture data-kind="ai">':'<picture data-kind="ai" style="'+style+'">')
    .replace('fetchpriority="high"','').replace('<img ',first?'<img fetchpriority="high" ':'<img ')
  const mobile=slide.mobile?'<source media="(max-width:760px) and (orientation:portrait)" srcset="'+escape(slide.mobile)+'"'+dimensions(slide.mobileDimensions)+'>':''
- return '<picture data-slug="'+escape(slide.slug||'')+'" style="'+style+'">'+mobile+'<img'+(dimensions(slide.dimensions)||' width="1600" height="900"')+' src="'+escape(slide.src)+'" alt="'+escape(slide.alt)+'" '+(first?'fetchpriority="high"':'')+'></picture>'
+ return '<picture data-kind="'+slideKind(slide)+'" data-slug="'+escape(slide.slug||'')+'" style="'+style+'">'+mobile+'<img'+(dimensions(slide.dimensions)||' width="1600" height="900"')+' src="'+escape(slide.src)+'" alt="'+escape(slide.alt)+'" '+(first?'fetchpriority="high"':'')+'></picture>'
 }
 export function hero(n,state,production=false){
  const items=state?.slides
  const first=items?.[state.start]
  const start=state?.start||0
  const art=items?frame(first,true)+'<template>'+items.filter((_,i)=>i!==start).map(s=>frame(s,false)).join('')+'</template>':pic(1)+'<template>'+pic(2)+pic(3)+'</template>'
- const examples=!items||items.some(s=>s.demo)
- const badge=production?(examples?'Inspiracje AI':''):(examples?'TEST · Inspiracje AI':'Wersja testowa')
+ const badge=badgeFor(slideKind(first),production)
  const arrows=n===3&&items?.length!==1
  const playing=n===1||(state?.auto&&items.length>1)
- return `<section data-start="${start}" data-delay="${state?.seconds||8}" class="vm-hero" aria-label="Inspiracje kuchenne" aria-roledescription="karuzela">
+ return `<section data-start="${start}" data-delay="${state?.seconds||8}" data-mode="${production?'prod':'test'}" class="vm-hero" aria-label="Inspiracje kuchenne" aria-roledescription="karuzela">
  <div class="vm-art">${art}</div>
  <div class="vm-copy"><div class="vm-over">Pracownia stolarska · Głobikowa</div>
  <h1>${escape(state?.title??"Meble, z którymi")} <em>${escape(state?.accent??"dobrze się mieszka.")}</em></h1>
  <p>${escape(state?.description??"Projektujemy i wykonujemy meble na wymiar, dopasowane do Twojego wnętrza i codziennych potrzeb.")}</p>
  <div class="vm-links"><a href="/galeria.html">Zobacz realizacje ${arrow}</a><a href="#contact">Porozmawiajmy</a></div></div>
- <div class="vm-foot"><span${production?'':' aria-label="Wersja testowa VikiMeble"'}>${badge}${items?.some(s=>s.slug)?'<a class="vm-origin" '+(state.coverSlug?'href="/realizacje/'+escape(state.coverSlug)+'"':'hidden')+'>Zobacz projekt</a>':''}</span>
+ <div class="vm-foot"><span${production?'':' aria-label="Wersja testowa VikiMeble"'}><i class="vm-badge" style="font-style:normal">${badge}</i>${items?.some(s=>s.slug)?'<a class="vm-origin" '+(state.coverSlug?'href="/realizacje/'+escape(state.coverSlug)+'"':'hidden')+'>Zobacz projekt</a>':''}</span>
  <div class="vm-control${arrows?' vm-control-arrows':''}" role="group" aria-label="Wybór kadru">
  ${arrows?prev:''}
  ${n===3?(items?.length===1?[]:[1,2,3].slice(0,items?.length??3)).map(i=>`<button data-index="${i}" aria-label="Kadr ${i}" aria-pressed="${i===start+1}"><img width="88" height="54" src="${escape(items?.[i-1]?.thumb||"/design/"+(items?.[i-1]?.demo||i)+"-160.webp")}" alt=""></button>`).join(''):`<div class="vm-counter"><b>01</b><i></i>03</div>

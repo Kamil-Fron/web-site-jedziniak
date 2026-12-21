@@ -33,10 +33,10 @@ document.addEventListener('visibilitychange',checkSession);
 window.addEventListener('online',checkSession);
 async function api(url,options={}){
  let response;
- try{response=await fetch(url,{credentials:'same-origin',...options})}catch{throw Error('Brak połączenia. Spróbuj ponownie.')}
+ try{response=await fetch(url,{credentials:'same-origin',...options})}catch{throw Object.assign(Error('Brak połączenia. Spróbuj ponownie.'),{network:true,outcome:'uncertain'})}
  if(response.status===401){leavePanel();throw Object.assign(Error('Sesja wygasła.'),{session:true})}
  const json=await response.json().catch(()=>null);
- if(!response.ok)throw Error(json?.errors?.join(' ')||json?.error||(response.status===429?'Za dużo prób. Spróbuj później.':'Operacja się nie powiodła. Spróbuj ponownie.'));
+ if(!response.ok)throw Object.assign(Error(json?.errors?.join(' ')||json?.error||(response.status===429?'Za dużo prób. Spróbuj później.':'Operacja się nie powiodła. Spróbuj ponownie.')),{status:response.status,outcome:json?.outcome,historySaved:json?.historySaved,requestId:json?.requestId,firstAt:json?.firstAt,expiresAt:json?.expiresAt,inProgress:!!json?.inProgress,blocked:!!json?.blocked,expired:!!json?.expired,retryWithOriginalKey:!!json?.retryWithOriginalKey});
  return json;
 }
 const send=(url,method,body)=>api(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -914,8 +914,21 @@ async function connectionInfo(){
  try{
   const data=await api('/api/admin/studio');
   const more=el('div','','desk-more'),fb=el('p',fbState.textContent);
-  more.append(el('p',data.expired?'Poprzedni termin jest już ukryty.':data.availability||'Dostępność ukryta.'),fb,
-   el('p','Bez konfiguracji e-mail · '+data.tasks.filter(x=>x.notify_status==='not_configured').length));
+  const notif=data.mail?.notifications,replies=data.mail?.replies;
+  const notifText=notif?.configured
+   ?'Powiadomienia e-mail: skonfigurowane'+(notif.testMode?' (tryb TEST · tylko dozwolona skrzynka)':'')
+   :'Powiadomienia e-mail: nieskonfigurowane'+(notif?.missing?.length?' (brak: '+notif.missing.join(', ')+')':'');
+  const replyText=replies?.ready
+   ?'Odpowiedzi e-mail z panelu: gotowe'+(replies.testMode?' (tryb TEST · wysyłka wyłącznie na '+replies.forcedRecipient+')':'')
+   :'Odpowiedzi e-mail z panelu: zablokowane'+(replies?.missing?.length?' (brak: '+replies.missing.join(', ')+')':'');
+  more.append(
+   el('p',data.expired?'Poprzedni termin jest już ukryty.':data.availability||'Dostępność ukryta.'),
+   fb,
+   el('p',notifText),
+   el('p',replyText),
+   el('p',notif?.deliveryNote||'Wskaźnik konfiguracji nie potwierdza doręczenia wiadomości do skrzynki.','hint'),
+   el('p','Bez konfiguracji e-mail (sprawy aktywne) · '+data.tasks.filter(x=>x.notify_status==='not_configured').length)
+  );
   q("#desk-status").replaceChildren(more);
  }catch{target.textContent='Nie udało się odczytać stanu połączeń.'}
 }
@@ -1595,7 +1608,15 @@ function appointment(item,m){
  const esc=x=>x.replaceAll('\\','\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&');
  ics.onclick=()=>{
   const stamp=new Date().toISOString().split('.')[0].replace(/[-:]/g,'')+'Z';
-  downloadFile(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VikiMeble//PL','BEGIN:VEVENT','UID:'+item.id+'@vikimeble.invalid','DTSTAMP:'+stamp,'DTSTART;TZID=Europe/Warsaw:'+start,'DTEND;TZID=Europe/Warsaw:'+end,'SUMMARY:'+text,'LOCATION:'+esc(location),'DESCRIPTION:'+esc(m.description),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'pomiar.ics','text/calendar');
+  const host=(location.hostname||'vikimeble.local').replace(/[^a-z0-9.-]/gi,'');
+  downloadFile([
+   'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VikiMeble//PL',
+   'BEGIN:VTIMEZONE','TZID:Europe/Warsaw',
+   'BEGIN:STANDARD','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU','TZOFFSETFROM:+0200','TZOFFSETTO:+0100','TZNAME:CET','END:STANDARD',
+   'BEGIN:DAYLIGHT','DTSTART:19700329T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','TZNAME:CEST','END:DAYLIGHT',
+   'END:VTIMEZONE',
+   'BEGIN:VEVENT','UID:'+item.id+'@'+host,'DTSTAMP:'+stamp,'DTSTART;TZID=Europe/Warsaw:'+start,'DTEND;TZID=Europe/Warsaw:'+end,'SUMMARY:'+text,'LOCATION:'+esc(location),'DESCRIPTION:'+esc(m.description),'END:VEVENT','END:VCALENDAR',''
+  ].join('\r\n'),'pomiar.ics','text/calendar');
  };
  google.onclick=()=>{
   if(confirm('Przekazać termin, lokalizację i opis pomiaru do Kalendarza Google?'))
@@ -2257,12 +2278,226 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    dirty=false;
   }
   function openMessage(){
-   const text=reply.querySelector('textarea'),select=reply.querySelector('select'),launch=reply.querySelector('button');
+   const text=reply.querySelector('textarea'),select=reply.querySelector('select');
    text.rows=8;
-   const copy=button('Kopiuj treść','secondary'),feedback=el('p');feedback.setAttribute('role','status');
+   const subjectInput=el('input');subjectInput.type='text';subjectInput.name='mailSubject';subjectInput.maxLength=180;subjectInput.required=true;
+   const defaultSubject=()=>select.value==='Potwierdzenie pomiaru'?'Potwierdzenie terminu pomiaru · VikiMeble':select.value==='Po montażu i opinia'||select.value==='Opinia'?'Dziękujemy za współpracę · VikiMeble':'Odpowiedź na zapytanie · VikiMeble';
+   subjectInput.value=defaultSubject();
+   let requestId=crypto.randomUUID(),sendingMail=false,mailState=null,uncertainLock=false,lockedSignature='',sentUnrecorded=false,blockedReason='',firstAttemptAt=0,expiresAt=0,matchingHistory=false,matchSeq=0;
+   let serverReplies=Array.isArray(item.meta?.replies)?item.meta.replies.slice():[];
+   const keyWindowMs=()=>Number(mailState?.keyWindowMs)||23*3600000;
+   const actualRecipient=()=>mailState?.testMode?mailState.forcedRecipient:item.email;
+   const signature=()=>JSON.stringify([item.id,actualRecipient(),mailState?.replyTo||'',subjectInput.value.trim(),text.value.trim()]);
+   const replyFingerprint=async parts=>{
+    if(!globalThis.crypto?.subtle)return '';
+    const bytes=new TextEncoder().encode(JSON.stringify(parts));
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+   };
+   const metaBox=el('div','','case-mail-meta'),stateBanner=el('p','Sprawdzam konfigurację wysyłki…','case-mail-banner');
+   stateBanner.setAttribute('role','status');
+   metaBox.append(el('p','Odbiorca z karty: '+item.email,'case-mail-recipient'),stateBanner);
+   const retryBox=el('label','','check case-mail-retry-check');retryBox.hidden=true;
+   const retryConfirm=el('input');retryConfirm.type='checkbox';
+   retryBox.append(retryConfirm,el('span','Sprawdziłem historię sprawy i panel dostawcy — chcę ponowić tę samą wiadomość z tym samym kluczem wysyłki.'));
+   const sendBtn=button('Wyślij','case-mail-send');sendBtn.disabled=true;
+   const copy=button('Kopiuj treść','secondary'),feedback=el('p','','case-mail-feedback');feedback.setAttribute('role','status');
+   const actionRow=el('div','','case-mail-actions');actionRow.append(sendBtn,copy);
+   const note=el('p','Prywatne załączniki klienta nie są dołączane. Wskaźnik konfiguracji i przyjęcie wiadomości przez dostawcę nie potwierdzają doręczenia do skrzynki odbiorcy.','hint');
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(text.value);feedback.textContent='Skopiowano treść.'}catch{text.select();feedback.textContent='Skopiuj zaznaczoną treść.'}};
-   show('Przygotuj wiadomość',[el('p',item.email),labelled('Szablon',select),labelled('Treść wiadomości',text),copy,launch,feedback],null);
-   const initial=text.value;f.oninput=f.onchange=()=>{dirty=text.value!==initial};
+   const syncSendState=()=>{
+    if(sentUnrecorded){sendBtn.disabled=true;sendBtn.textContent='Wysłano · sprawdź historię';return}
+    if(uncertainLock&&expiresAt&&Date.now()>=expiresAt){
+     uncertainLock=false;retryBox.hidden=true;retryConfirm.checked=false;
+     blockedReason='Upłynął bezpieczny okres utrzymywania klucza wysyłki przez dostawcę dla poprzedniej niepewnej próby tej wiadomości. Wysyłka identycznej treści jest zablokowana, aby uniknąć duplikatu — sprawdź panel dostawcy lub zmień treść.';
+     feedback.className='case-mail-feedback is-uncertain';feedback.setAttribute('role','alert');feedback.textContent=blockedReason;
+    }
+    if(blockedReason){sendBtn.disabled=true;sendBtn.textContent='Zablokowano · sprawdź dostawcę';return}
+    if(sendingMail||matchingHistory||!mailState?.ready){sendBtn.disabled=true;return}
+    if(uncertainLock){
+     sendBtn.disabled=!retryConfirm.checked;
+     sendBtn.textContent='Ponów z tym samym kluczem';
+    }else{
+     sendBtn.disabled=false;
+     sendBtn.textContent='Wyślij';
+    }
+   };
+   retryConfirm.onchange=syncSendState;
+   const syncHistoryMatch=async(preserveLocalFeedback=false)=>{
+    if(!mailState?.ready){matchingHistory=false;syncSendState();return}
+    const seq=++matchSeq;
+    const subject=subjectInput.value.trim(),message=text.value.trim(),currentSig=signature();
+    if(subject.length<3||message.length<3){
+     if(!uncertainLock||currentSig!==lockedSignature){
+      blockedReason='';uncertainLock=false;lockedSignature='';firstAttemptAt=0;expiresAt=0;retryConfirm.checked=false;retryBox.hidden=true;
+      requestId=crypto.randomUUID();
+     }
+     matchingHistory=false;syncSendState();return;
+    }
+    matchingHistory=true;syncSendState();
+    const fp=await replyFingerprint([item.id,actualRecipient(),mailState.replyTo||'',subject,message]);
+    if(seq!==matchSeq||!sendBtn.isConnected)return;
+    matchingHistory=false;
+    const sameFp=fp?serverReplies.filter(r=>r.fingerprint===fp):[];
+    const now=Date.now(),win=keyWindowMs();
+    const sentMatch=[...sameFp].reverse().find(r=>r.state==='sent'&&now-Number(r.firstAt||r.at||0)<win);
+    const activeMatch=[...sameFp].reverse().find(r=>r.state==='pending'||r.state==='uncertain');
+    if(sentMatch){
+     requestId=sentMatch.id;uncertainLock=false;lockedSignature=currentSig;firstAttemptAt=Number(sentMatch.firstAt||sentMatch.at||0);expiresAt=firstAttemptAt+win;
+     retryBox.hidden=true;retryConfirm.checked=false;
+     blockedReason='Ta dokładnie wiadomość została już przyjęta przez dostawcę ('+new Date(sentMatch.at).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Warsaw'})+'). Sprawdź historię sprawy — ponowna wysyłka identycznej treści jest zablokowana.';
+     feedback.className='case-mail-feedback is-uncertain';feedback.setAttribute('role','alert');feedback.textContent=blockedReason;
+     syncSendState();return;
+    }
+    if(activeMatch){
+     const fAt=Number(activeMatch.firstAt||activeMatch.at||0),exp=fAt+win;
+     requestId=activeMatch.id;firstAttemptAt=fAt;expiresAt=exp;lockedSignature=currentSig;
+     if(now>=exp){
+      uncertainLock=false;retryBox.hidden=true;retryConfirm.checked=false;
+      blockedReason='Upłynął bezpieczny okres utrzymywania klucza wysyłki przez dostawcę dla poprzedniej niepewnej próby tej wiadomości. Ponowienie groziłoby duplikatem — sprawdź panel dostawcy lub zmień treść przed nową wysyłką.';
+      feedback.className='case-mail-feedback is-uncertain';feedback.setAttribute('role','alert');feedback.textContent=blockedReason;
+      syncSendState();return;
+     }
+     blockedReason='';uncertainLock=true;retryBox.hidden=false;
+     if(!preserveLocalFeedback){
+      retryConfirm.checked=false;
+      feedback.className='case-mail-feedback is-uncertain';feedback.setAttribute('role','alert');
+      feedback.textContent=activeMatch.state==='pending'
+       ?'Dla tej wiadomości trwała lub nie została rozstrzygnięta wcześniejsza próba wysyłki. Zachowano pierwotny klucz — sprawdź historię sprawy i panel dostawcy przed ewentualnym ponowieniem.'
+       :'Poprzednia próba wysyłki tej samej wiadomości miała nieznany wynik. Zachowano pierwotny klucz — sprawdź historię sprawy i panel dostawcy przed ewentualnym ponowieniem.';
+     }
+     syncSendState();return;
+    }
+    if(uncertainLock&&currentSig===lockedSignature){
+     blockedReason='';syncSendState();return;
+    }
+    blockedReason='';uncertainLock=false;lockedSignature='';firstAttemptAt=0;expiresAt=0;retryConfirm.checked=false;retryBox.hidden=true;
+    requestId=crypto.randomUUID();
+    if(!preserveLocalFeedback){feedback.className='case-mail-feedback';feedback.setAttribute('role','status');feedback.textContent=''}
+    syncSendState();
+   };
+   const prevSelectChange=select.onchange;
+   let lastAutoSubject=subjectInput.value;
+   select.onchange=()=>{
+    if(prevSelectChange)prevSelectChange();
+    const nextAuto=defaultSubject();
+    if(!subjectInput.value.trim()||subjectInput.value===lastAutoSubject){subjectInput.value=lastAutoSubject=nextAuto}
+    void syncHistoryMatch();
+   };
+   const markMailDirty=()=>{
+    dirty=text.value!==initialBody||subjectInput.value!==initialSubject;
+    void syncHistoryMatch();
+   };
+   sendBtn.onclick=async()=>{
+    await syncHistoryMatch(true);
+    if(sendingMail||sentUnrecorded||blockedReason||!mailState?.ready||(uncertainLock&&!retryConfirm.checked))return;
+    const subject=subjectInput.value.trim(),message=text.value.trim();
+    if(subject.length<3||message.length<3){
+     feedback.className='case-mail-feedback is-rejected';
+     feedback.setAttribute('role','alert');feedback.textContent='Wpisz temat (min. 3 znaki) i treść wiadomości.';return;
+    }
+    const expectedRecipient=actualRecipient();
+    const currentSig=signature();
+    if(!firstAttemptAt||lockedSignature!==currentSig){
+     firstAttemptAt=Date.now();expiresAt=firstAttemptAt+keyWindowMs();
+    }
+    sendingMail=true;sendBtn.disabled=true;subjectInput.disabled=text.disabled=select.disabled=retryConfirm.disabled=true;
+    feedback.className='case-mail-feedback';
+    feedback.setAttribute('role','status');feedback.textContent='Wysyłam wiadomość…';
+    try{
+     const out=await send('/api/admin/inquiries-v2/reply','POST',{leadId:item.id,requestId,subject,message,expectedRecipient});
+     changed=true;dirty=false;uncertainLock=false;lockedSignature='';blockedReason='';retryBox.hidden=true;retryConfirm.checked=false;
+     if(out.historySaved===false){
+      sentUnrecorded=true;
+      feedback.className='case-mail-feedback is-uncertain';
+      feedback.setAttribute('role','alert');
+      feedback.textContent=out.warning||'Dostawca poczty przyjął wiadomość, ale nie potwierdzono zapisu w historii sprawy. Odśwież kartę i sprawdź logi przed kolejną próbą.';
+      syncSendState();
+      return;
+     }
+     exitPage();resetToTop();
+     await load(null,out.duplicate?'Ta wiadomość była już wcześniej przyjęta przez dostawcę (brak duplikatu).':'Wiadomość przyjęta przez dostawcę poczty (nie potwierdza doręczenia).');
+    }catch(err){
+     if(err.session)return;
+     if(err.requestId)requestId=err.requestId;
+     if(err.firstAt)firstAttemptAt=err.firstAt;
+     if(err.expiresAt)expiresAt=err.expiresAt;
+     feedback.setAttribute('role','alert');
+     const isBlocked=err.outcome==='blocked'||err.blocked||err.expired;
+     const isUncertain=err.network||err.outcome==='uncertain'||err.inProgress||err.retryWithOriginalKey||err.status===502||err.status===504;
+     if(isBlocked||isUncertain){
+      const fp=await replyFingerprint([item.id,expectedRecipient,mailState.replyTo||'',subject,message]);
+      if(fp){
+       const rec={id:requestId,fingerprint:fp,firstAt:firstAttemptAt,at:Date.now(),state:err.inProgress?'pending':'uncertain'};
+       serverReplies=[...serverReplies.filter(r=>r.id!==requestId),rec];
+      }
+     }
+     if(isBlocked){
+      uncertainLock=false;lockedSignature=currentSig;retryConfirm.checked=false;retryBox.hidden=true;
+      blockedReason=err.message||'Upłynął bezpieczny okres utrzymywania klucza wysyłki przez dostawcę. Sprawdź panel dostawcy.';
+      feedback.className='case-mail-feedback is-uncertain';
+      feedback.textContent=blockedReason;
+     }else if(isUncertain){
+      // Keep exact same requestId and firstAttemptAt only for identical lead+recipient+replyTo+subject+body; block blind retry.
+      blockedReason='';uncertainLock=true;lockedSignature=currentSig;retryConfirm.checked=false;retryBox.hidden=false;
+      feedback.className='case-mail-feedback is-uncertain';
+      feedback.textContent=err.message||'Nieznany wynik wysyłki (błąd połączenia). Wiadomość mogła zostać już przyjęta — zachowano pierwotny klucz; sprawdź historię i panel dostawcy przed ponowieniem.';
+     }else{
+      blockedReason='';uncertainLock=false;lockedSignature='';firstAttemptAt=0;expiresAt=0;retryConfirm.checked=false;retryBox.hidden=true;
+      requestId=crypto.randomUUID();
+      feedback.className='case-mail-feedback is-rejected';
+      feedback.textContent='Odmowa wysyłki: '+(err.message||'Wiadomość nie została przyjęta.')+' Treść pozostała w edytorze.';
+     }
+    }finally{
+     sendingMail=false;
+     if(sendBtn.isConnected){
+      subjectInput.disabled=text.disabled=select.disabled=retryConfirm.disabled=false;
+      syncSendState();
+     }
+    }
+   };
+   show('Napisz e-mail',[metaBox,labelled('Temat',subjectInput),labelled('Szablon',select),labelled('Treść wiadomości',text),retryBox,actionRow,feedback,note],null,subjectInput);
+   const initialBody=text.value,initialSubject=subjectInput.value;
+   f.oninput=f.onchange=e=>{if(e.target!==retryConfirm)markMailDirty()};
+   void (async()=>{
+    try{
+     const [statusRes,freshLead]=await Promise.all([
+      api('/api/admin/inquiries-v2/reply-status'),
+      api('/api/admin/inquiries-v2?lead='+encodeURIComponent(item.id)).catch(()=>null)
+     ]);
+     mailState=statusRes;
+     if(Array.isArray(freshLead)&&freshLead[0]?.meta&&Array.isArray(freshLead[0].meta.replies)){
+      serverReplies=freshLead[0].meta.replies.slice();
+     }
+     if(!metaBox.isConnected)return;
+     const parts=[];
+     if(mailState.ready){
+      if(mailState.testMode){
+       parts.push(el('p','Odbiorca z karty: '+item.email,'case-mail-card-email'));
+       const actual=el('p','','case-mail-actual');
+       actual.append(el('strong','Faktyczny odbiorca (TEST): '),mailState.forcedRecipient);
+       parts.push(actual);
+      }else{
+       const actual=el('p','','case-mail-actual');
+       actual.append(el('strong','Odbiorca: '),item.email);
+       parts.push(actual);
+      }
+      parts.push(el('p',mailState.replyTo?'Odpowiedzi zwrotne (Reply-To): '+mailState.replyTo+' · bez synchronizacji z panelem.':'Brak osobnego Reply-To (VIKI_REPLY_TO) — odpowiedzi trafią na adres nadawcy.','hint'));
+     }else{
+      parts.push(el('p','Odbiorca z karty: '+item.email,'case-mail-card-email'));
+      const blocked=el('p',mailState.reason||'Wysyłka e-mail z panelu jest niedostępna.','case-mail-blocked');
+      blocked.setAttribute('role','alert');
+      parts.push(blocked);
+     }
+     metaBox.replaceChildren(...parts);
+     await syncHistoryMatch();
+    }catch(err){
+     if(err.session||!metaBox.isConnected)return;
+     stateBanner.setAttribute('role','alert');
+     stateBanner.className='case-mail-blocked';
+     stateBanner.textContent='Nie udało się sprawdzić konfiguracji wysyłki. Spróbuj ponownie później.';
+     sendBtn.disabled=true;
+    }
+   })();
   }
   function openQuote(){
    const decision=el('select');decision.setAttribute('aria-label','Decyzja klienta');
@@ -2289,8 +2524,11 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    };
   }
   showToast(notice,noticeUntil,undoAction);
+  const hasPhone=!!(item.phone&&/\d/.test(item.phone));
+  const telHref=hasPhone?'tel:'+item.phone.replace(/[^+0-9]/g,''):'';
+  const hasEmail=!!(item.email&&/^[^\s<>?&#]+@[^\s<>?&#]+\.[^\s<>?&#]+$/.test(item.email));
   const quick=el('div','','case-links'),next=el('div','','case-next'),history=el('section','','case-log');
-  if(item.phone&&/\d/.test(item.phone)){const tel=el('a','Zadzwoń','secondary');tel.href='tel:'+item.phone.replace(/[^+0-9]/g,'');quick.append(tel)}
+  if(hasPhone){const tel=el('a','Zadzwoń','secondary');tel.href=telHref;quick.append(tel)}
   if(reply?.querySelector('button'))action(quick,'Napisz',openMessage);
   action(quick,'Notatka',openNote);
   action(quick,'Rozmowa',openCall);
@@ -2299,7 +2537,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   const ask=()=>show('Podziękowanie i opinia',[thanks,review],'Zapisz');
   const candidates=[
    ['Pierwszy kontakt','Zapisz rozmowę',openCall],
-   [item.reminder?'Kontakt · '+item.reminder:'Skontaktuj się','Zapisz rozmowę',openCall],
+   [item.reminder?'Kontakt · '+item.reminder:'Skontaktuj się','Zapisz notatkę z rozmowy',openCall],
    ['Ustal termin pomiaru','Umów pomiar',()=>openVisit()],
    m.state==='Odwołany'?['Pomiar odwołany','Umów ponownie',()=>openVisit(false,true)]:m.date&&!m.state?['Pomiar · '+stamp(m),'Pomiar wykonany',()=>{
     show('Potwierdź wykonanie pomiaru',[el('p',stamp(m)),field('notes')],'Zapisz wykonanie');
@@ -2313,7 +2551,29 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    ['Sprawa zamknięta','Przejdź do historii',()=>{history.scrollIntoView({block:'start'});history.focus({preventScroll:true})}]
   ];
   const [heading,label,fn]=n<3&&m.state==='Odwołany'?['Pomiar odwołany','Umów ponownie',()=>openVisit(false,true)]:candidates[n];
-  next.append(el('small','Następny krok'),el('h3',heading));action(next,label,fn);
+  next.append(el('small','Następny krok'),el('h3',heading));
+  if(n===1&&m.state!=='Odwołany'){
+   const contactStep=el('div','','case-contact-step');
+   if(hasPhone){
+    const number=el('p','','case-contact-value');number.append(el('strong',item.phone.trim()));
+    const callLink=el('a','Zadzwoń','case-contact-primary');callLink.href=telHref;
+    contactStep.append(number,callLink);
+    if(hasEmail){
+     contactStep.append(el('p','E-mail: '+item.email.trim(),'case-contact-alt'));
+     action(contactStep,'Napisz e-mail',openMessage,'case-contact-secondary');
+    }
+   }else if(hasEmail){
+    const address=el('p','','case-contact-value');address.append(el('strong',item.email.trim()));
+    contactStep.append(address);
+    action(contactStep,'Napisz e-mail',openMessage,'case-contact-primary');
+   }else{
+    contactStep.append(el('p','Brak zapisanego numeru telefonu i adresu e-mail.','case-contact-missing'));
+   }
+   action(contactStep,'Zapisz notatkę z rozmowy',openCall,'case-contact-note');
+   next.append(contactStep);
+  }else{
+   action(next,label,fn);
+  }
   if(reminderStamp)statusArea.append(el('span','Przypomnienie: '+reminderStamp,'case-reminder-date'));
   function toggleActions(open){actions.hidden=!open;more.setAttribute('aria-expanded',String(open))}
   more.onclick=()=>toggleActions(actions.hidden);
@@ -2344,7 +2604,8 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   history.setAttribute('aria-label','Historia kontaktu');history.tabIndex=-1;history.append(el('h3','Historia kontaktu'));
   const events=[{time:item.created_at,text:item.notify_status==='manual'?'Dodano sprawę':'Otrzymano zapytanie'},
    ...item.history.map(h=>({time:h.time,text:'Status · '+h.status})),
-   ...(item.meta.calls||[]).map(c=>({time:c.at,text:'Rozmowa · '+c.text}))];
+   ...(item.meta.calls||[]).map(c=>({time:c.at,text:'Rozmowa · '+c.text})),
+   ...(item.meta.replies||[]).filter(r=>r.state==='sent'||r.state==='uncertain'||r.state==='pending').map(r=>({time:r.at,text:(r.state==='sent'?'E-mail przyjęty przez dostawcę · ':r.state==='pending'?'E-mail · próba w toku / niepotwierdzona · ':'E-mail · nieznany wynik wysyłki · ')+r.subject+' → '+r.to}))];
   for(const ev of events.sort((a,b)=>b.time-a.time)){
    const row=el('div');row.append(el('time',new Date(ev.time).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Warsaw'})),el('p',ev.text));history.append(row);
   }

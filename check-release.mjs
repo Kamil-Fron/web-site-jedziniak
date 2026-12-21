@@ -102,13 +102,19 @@ try{
  for(const name of migrations)db.exec(readFileSync(join(root,name),'utf8'))
  db.prepare('INSERT INTO sessions(id,expires) VALUES(?,?)').run(key,Math.floor(Date.now()/1000)+3600)
  const home=await request('test','/')
- verify(home.status===200&&/vm-hero/.test(await home.text())&&/noindex/.test(home.headers.get('x-robots-tag')),'TEST V2 · wzorzec i noindex')
- for(const path of ['/','/galeria.html','/kuchnia.html','/salon.html','/lazienka.html','/sypialnia.html','/inne.html','/wizytowka.html']){
+ const homeTestHtml=await home.text()
+ verify(home.status===200&&/vm-hero/.test(homeTestHtml)&&/noindex/.test(home.headers.get('x-robots-tag'))&&!/rel=["']canonical["']/i.test(homeTestHtml),'TEST V2 · wzorzec, noindex i brak kanonicznego adresu produkcji')
+ for(const path of ['/','/index.html','/galeria.html','/kuchnia.html','/salon.html','/lazienka.html','/sypialnia.html','/inne.html','/wizytowka.html']){
   const r=await request('production',path)
   const html=await r.text()
-  verify(r.ok&&(path==='/'?/vm-hero/:/vm-nav/).test(html),path+' · układ strony')
+  const isHome=path==='/'||path==='/index.html'
+  verify(r.ok&&(isHome?/vm-hero/:/vm-nav/).test(html),path+' · układ strony')
   const robots=html.match(/<meta[^>]+name=["']robots["'][^>]*>/ig)||[]
   verify(r.ok&&!/noindex/i.test((r.headers.get('x-robots-tag')||'')+robots.join('')),path+' · brak blokady indeksacji wydania')
+  const expectedCanonical=origin+(isHome?'/':path)
+  verify(html.includes(`<link rel="canonical" href="${expectedCanonical}">`)&&html.includes(`<meta property="og:url" content="${expectedCanonical}">`),path+' · canonical i og:url w profilu wydania')
+  verify(!/images\.unsplash\.com/i.test(html),path+' · brak zewnętrznych hotlinków Unsplash')
+  if(isHome)verify(html.includes('"@type":"LocalBusiness"')&&html.includes('"@type":"WebSite"'),path+' · JSON-LD LocalBusiness i WebSite')
  }
  for(const path of ['/api/admin/hero','/api/admin/materials']){
   const test=await request('test',path,true),prod=await request('production',path,true)
@@ -130,7 +136,8 @@ try{
  }
  for(const name of ['https://outside.example.invalid','https://qa.example.workers.dev','http://example.invalid']){
   const alt=await worker.fetch(new Request(name+'/'),{...env,STAGE_MODE:'production',PUBLIC_ORIGIN:name.includes('outside')?origin:name})
-  verify(alt.ok&&/noindex/.test(alt.headers.get('x-robots-tag'))&&/noindex/.test(await alt.text()),name+' · blokada indeksowania')
+  const altHtml=await alt.text()
+  verify(alt.ok&&/noindex/.test(alt.headers.get('x-robots-tag'))&&/noindex/.test(altHtml)&&!/rel=["']canonical["']/i.test(altHtml),name+' · blokada indeksowania')
  }
  await compareLayout()
  db.exec(`INSERT INTO photos(id,filename,category,alt,mime) VALUES(11,'example.png','kuchnia','Próba','image/png');

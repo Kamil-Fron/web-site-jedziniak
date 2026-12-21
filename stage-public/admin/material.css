@@ -8,6 +8,7 @@
 #mt-preview button{position:absolute;transform:translate(-50%,-50%);background:#19372dca;border:1px solid white;color:white;width:44px;height:44px;min-height:0;padding:0;border-radius:50%}
 #mt-preview button[aria-pressed=true]{background:#f8f5ed;color:#19372d;box-shadow:0 0 0 5px #ffffff50}
 #mt-images:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;max-height:300px;overflow:auto}
-#mt-images button{height:80px;padding:0}
+#mt-images button{position:relative;height:80px;padding:0;overflow:hidden}
+#mt-images .picker-badge{position:absolute;left:4px;bottom:4px;padding:2px 5px;border-radius:4px;background:#19372de6;color:#fffefa;font-size:.7rem;font-weight:600;line-height:1.2}
 #mt-fields input[type=range]{padding:0;accent-color:#19372d}
 #mt-fields textarea{min-height:88px}

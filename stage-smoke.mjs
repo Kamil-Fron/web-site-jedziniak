@@ -71,20 +71,23 @@ try{
    await one('/api/admin/testimonials/'+review.id,'PUT',{author:'Próba automatyczna',quote:'Po edycji.',rating:4,published:true,order:2},200);
    assert.ok((await get()).some(x=>x.id===review.id&&x.quote==='Po edycji.'&&x.rating===4));
  });
- await check('Formularz zapisuje zgłoszenie; skrzynka dostępna tylko po zalogowaniu',async()=>{
-   const bad={name:'Test',email:'błędny',message:'Wiadomość próbna'};
-   await one('/api/contact','POST',bad,400,false);
-   const payload={name:'Próba automatyczna',email:'test@example.invalid',message:'Zgłoszenie testowe, nie od klienta.'};
-   const cross=await req('/api/contact','POST',payload,false,false,'https://inny.example.invalid');assert.equal(cross.status,403);
-   await one('/api/contact','POST',payload,201,false);
-   contact=(await (await one('/api/admin/inbox','GET',undefined,200)).json()).find(x=>x.message===payload.message);
-   assert.ok(contact);assert.equal(contact.delivery,'stored');
+ await check('Stary formularz wycofany (410); nowy formularz zapisuje i skrzynki wymagają logowania',async()=>{
+   const legacy={name:'Próba automatyczna',email:'test@example.invalid',message:'Zgłoszenie testowe, nie od klienta.'};
+   const cross=await req('/api/contact','POST',legacy,false,false,'https://inny.example.invalid');assert.equal(cross.status,403);
+   await one('/api/contact','POST',legacy,410,false);
+   await one('/api/admin/inbox','GET',undefined,200);
+   const form=new FormData();
+   form.set('name','Próba automatyczna');form.set('email','test@example.invalid');form.set('message','Zgłoszenie testowe, nie od klienta.');
+   const created=await fetch(base+'/api/v2/inquiry',{method:'POST',headers:{Origin:base},body:form});
+   assert.equal(created.status,201);
+   contact=(await (await one('/api/admin/inquiries-v2','GET',undefined,200)).json()).find(x=>x.message==='Zgłoszenie testowe, nie od klienta.');
+   assert.ok(contact);assert.equal(contact.notify_status,'not_configured');
  });
  await check('Usuwanie danych próbnych',async()=>{
    await one('/api/gallery/'+photo.id,'DELETE',undefined,200);
    await one(photo.src,'GET',undefined,404,false);
    await one('/api/admin/testimonials/'+review.id,'DELETE',undefined,200);
-   await one('/api/admin/inbox/'+contact.id,'DELETE',undefined,200);
+   await one('/api/admin/inquiries-v2/'+contact.id,'DELETE',undefined,200);
  });
  await check('Wylogowanie unieważnia sesję',async()=>{
    await one('/api/logout','POST',undefined,200);

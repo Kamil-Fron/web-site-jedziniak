@@ -8,7 +8,8 @@
 #hero-editor .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
 #hero-editor .actions button{width:auto;min-height:44px}
 #hero-choices div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr));gap:8px}
-#hero-choices div button{padding:3px}
+#hero-choices div button{position:relative;padding:3px}
+#hero-choices .picker-badge{position:absolute;left:5px;bottom:5px;padding:2px 6px;border-radius:4px;background:#19372de6;color:#fffefa;font-size:.72rem;font-weight:600;line-height:1.2}
 #hero-choices img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 #hero-list details[open]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
 #hero-list summary{grid-column:1/-1}
