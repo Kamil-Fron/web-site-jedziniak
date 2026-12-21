@@ -1,32 +1,17 @@
 (()=>{
  const button=document.querySelector('[data-save-project]'),feedback=document.querySelector('[data-project-feedback]');
- if(button){
-  const key='viki.inspirations.1',id=button.dataset.saveProject;
-  function saved(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
-  function sync(){
-   const on=!!saved()[id];
-   button.setAttribute('aria-pressed',String(on));
-   button.textContent=on?'✓ Zapisana inspiracja':'Zapisz inspirację';
-  }
+ const album=window.vikiInspirations;
+ if(button&&album?.saveButton){
+  album.saveButton(button.dataset.saveProject,{button,label:'Zapisz inspirację',active:'Zapisana inspiracja',feedback});
   button.hidden=false;
-  button.onclick=()=>{
-   const all=saved(),on=!!all[id];
-   if(on)delete all[id];
-   else if(Object.keys(all).length>=30){feedback.textContent='Masz już 30 zapisanych inspiracji.';return}
-   else all[id]={note:'',like:''};
-   try{localStorage.setItem(key,JSON.stringify(all));
-    const album=window.vikiInspirations?.saved;
-    if(album){if(on)delete album[id];else album[id]=all[id]}
-    window.dispatchEvent(new Event('viki-saved'));sync();feedback.textContent=on?'Usunięto z inspiracji.':'Zapisano w „Moich inspiracjach”.'}
-   catch{feedback.textContent='Nie udało się zapisać w tej przeglądarce.'}
-  };
-  sync();for(const event of ['pageshow','storage','viki-saved'])window.addEventListener(event,sync);
  }
  const photos=[...document.querySelectorAll('[data-project-image]')];
  if(!photos.length||!('HTMLDialogElement' in window))return;
  const dlg=document.createElement('dialog');dlg.className='studio-lightbox project-viewer';dlg.setAttribute('aria-label','Zdjęcia realizacji');
  dlg.innerHTML='<div class="studio-lightbox-controls"><button type="button" data-prev aria-label="Poprzednie zdjęcie">←</button><button type="button" data-next aria-label="Następne zdjęcie">→</button><button type="button" data-close>Zamknij</button></div><div class="v-frame"><img alt=""></div><p class="project-photo-count" aria-live="polite"></p>';
- document.body.append(dlg);
+ const actions=document.createElement('div'),response=document.createElement('p');
+ actions.className='v-primary v-actions';response.className='work-notice';response.setAttribute('role','status');
+ dlg.append(actions);document.body.append(dlg);
  const prev=dlg.querySelector('[data-prev]'),next=dlg.querySelector('[data-next]'),close=dlg.querySelector('[data-close]'),img=dlg.querySelector('img');
  prev.hidden=next.hidden=photos.length===1;
  let pos=0,from;
@@ -45,6 +30,14 @@
  const display=window.vikiFrame?.(dlg,photos,show);
  function show(i){
   pos=(i+photos.length)%photos.length;const a=photos[pos];
+  if(album?.saveButton){
+   const id='f'+a.dataset.photoId;
+   const ask=document.createElement('a');ask.href='/index.html?wybor='+id+'#contact';ask.textContent='Zapytaj o podobne meble';
+   const focused=actions.contains(document.activeElement)?document.activeElement.tagName:null;
+   response.textContent='';
+   actions.replaceChildren(album.saveButton(id,{label:'Zapisz zdjęcie',feedback:response}),ask,response);
+   if(focused)actions.querySelector(focused)?.focus({preventScroll:true});
+  }
   display?.(pos,photos.length,document.querySelector('main h1').textContent,document.querySelector('.day-frame small')?.textContent);
   const alt=a.querySelector('img').alt
   if(window.vikiLoadPhoto)window.vikiLoadPhoto(frame,a.href,alt,details(a),state,()=>show(pos))

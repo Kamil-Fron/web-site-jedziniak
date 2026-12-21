@@ -18,17 +18,43 @@
  }
  const projectGrid=q('#home-project-grid');
  if(projectGrid&&Array.isArray(s.homeProjects)){
-  for(const p of s.homeProjects.slice(0,3)){
-   if(!/^[a-z0-9-]+$/.test(p.slug||''))continue;
-   const a=document.createElement('a'),img=document.createElement('img'),copy=document.createElement('div'),title=document.createElement('h3');
-   a.className='home-project-card';a.href='/realizacje/'+p.slug;
-   img.alt=p.alt||'';img.loading='lazy';img.src=p.src;img.width=480;img.height=300;
-   title.textContent=p.title;copy.append(title);
-   if(p.summary){const summary=document.createElement('p');summary.textContent=p.summary;copy.append(summary);}
-   const more=document.createElement('span');more.className='text-link';more.textContent='Zobacz realizację';copy.append(more);
-   a.append(img,copy);projectGrid.append(a);
+  const section=q('#home-projects'),heading=q('#home-projects-title');
+  const categories={kuchnia:'Kuchnie',sypialnia:'Szafy i garderoby',salon:'Salon',lazienka:'Łazienki',inne:'Inne zabudowy'};
+  const create=(tag,cls,text)=>{const x=document.createElement(tag);x.className=cls;if(text)x.textContent=text;return x};
+  const cards=s.homeProjects.filter(p=>/^[a-z0-9-]+$/.test(p.slug||'')).slice(0,3);
+  const album=window.vikiInspirations;
+  const feedback=create('p','project-saved-status');feedback.setAttribute('role','status');
+  for(const p of cards){
+   const article=create('article','home-work'),link=create('a','home-project-card'),img=create('img',''),copy=create('div','home-copy');
+   const demo=p.slug.startsWith('demo-v2-');
+   link.href='/realizacje/'+p.slug;
+   img.alt='';img.loading='lazy';img.decoding='async';img.width=480;img.height=300;
+   img.sizes='auto, (max-width:760px) 90vw, '+(cards.length===1?'55vw':cards.length===2?'45vw':'34vw');
+   img.srcset=p.src+' 480w, '+p.src.split('?')[0]+' 1600w';img.src=p.src;
+   const photo=create('div','home-work-image');photo.append(img);
+   if(demo)photo.append(create('span','work-demo','DEMO'));
+   const total=p.photoCount;
+   const amount=total&&album?.photoCount?.(total);
+   copy.append(create('span','work-meta',(categories[p.category]||'Realizacja')+(amount?' · '+amount:'')),create('h3','',p.title));
+   if(p.summary)copy.append(create('p','home-summary',p.summary));
+   const arrow=create('span','home-work-arrow','↗');arrow.setAttribute('aria-hidden','true');
+   copy.append(arrow);
+   link.append(photo,copy);article.append(link);
+   if(album?.saveButton)article.append(album.saveButton('p'+p.slug,{title:p.title,feedback}));
+   projectGrid.append(article);
   }
-  if(projectGrid.childElementCount)q('#home-projects').hidden=false;
+  if(cards.length){
+   heading.replaceChildren('Wybrane ',create('i','','realizacje'));
+   section.append(feedback);
+  }else if(document.body.classList.contains('vm-home-live')){
+   // No opt-in from the editor: offer the gallery without featuring an unselected project.
+   section.classList.add('home-portfolio-link');
+   heading.replaceChildren('Realizacje ',create('i','','pracowni'));
+   section.querySelector('.kicker').textContent='Galeria';
+   heading.after(create('p','home-gallery-hint','Zapisz ulubione zdjęcia i dołącz je do zapytania.'));
+   projectGrid.hidden=true;
+  }
+  if(cards.length||section.classList.contains('home-portfolio-link'))section.hidden=false;
  }
  if(s.availability&&q('.viki-contact-intro')){
   const note=document.createElement('p');note.textContent=s.availability;note.className='intro';q('.viki-contact-intro').append(note);

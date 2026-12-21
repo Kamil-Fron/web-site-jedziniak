@@ -157,7 +157,13 @@ async function handle(req,env){
  if(p==='/api/site-settings'&&m==='GET'){
   const [settings,workshopPhoto]=await Promise.all([readSettings(db),db.prepare('SELECT version,alt FROM workshop_photo WHERE id=1').first()]);
   const covers=await all(db.prepare("SELECT c.slot,f.filename,f.alt,f.title,f.slug FROM page_covers c JOIN public_photos f ON f.id=c.photo WHERE f.project IS NOT NULL"+await photoFilter('f.')));
-  const homeProjects=u.searchParams.get('view')==='home'?await all(db.prepare("SELECT filename,alt,slug,title,category,json_extract(details,'$.summary') AS summary FROM public_photos WHERE project IS NOT NULL AND position=0 AND json_extract(details,'$.featuredHome')=1 AND lower(alt) NOT LIKE 'zdjęcie przykładowe:%'"+await photoFilter()+" ORDER BY id DESC LIMIT 3")):[];
+  const homeProjects=u.searchParams.get('view')==='home'?await all(db.prepare(`
+   SELECT f.filename,f.alt,f.slug,f.title,f.category,json_extract(f.details,'$.summary') AS summary,
+          (SELECT count(*) FROM public_photos shot WHERE shot.project=f.project) AS photoCount
+   FROM public_photos f
+   WHERE f.project IS NOT NULL AND f.position=0 AND json_extract(f.details,'$.featuredHome')=1
+     AND lower(f.alt) NOT LIKE 'zdjęcie przykładowe:%'${await photoFilter('f.')}
+   ORDER BY f.id DESC LIMIT 3`)):[];
   return json({...publicSettings(settings.settings),workshopPhoto:workshopPhoto||null,covers:Object.fromEntries(covers.map(r=>[r.slot,{src:'/images/'+r.filename,alt:r.alt,title:r.title,slug:r.slug}])),homeProjects:homeProjects.map(({filename,...p})=>({...p,src:'/images/'+filename+'?size=small'}))});
  }
  if(p==='/api/workshop-photo'&&m==='GET'){

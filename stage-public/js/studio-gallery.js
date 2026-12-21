@@ -6,6 +6,9 @@
  const picks=new Set();
  const grid=document.querySelector(category?'#gallery-grid':'#gallery-all');
  const status=document.querySelector('#gallery-state');
+ const catalog=!meeting&&(!!grid?.closest('.gr-album')||!!category);
+ const byProject=new Map();
+ const isDemo=a=>!!a.project?.slug?.startsWith('demo-v2-');
  const isInspiration=a=>!a.project&&/^zdjęcie przykładowe:/i.test(a.alt);
  const photoTitle=a=>a.project?.title||(isInspiration(a)?a.alt.replace(/^zdjęcie przykładowe:\s*/i,''):a.alt);
  const names={kuchnia:'Kuchnie',sypialnia:'Szafy i garderoby',salon:'Salon',lazienka:'Łazienki',inne:'Inne zabudowy'};
@@ -33,7 +36,7 @@
   const words=normal(s).replace(/bez\s+uchwyt\w*|bezuchwyt\w*/g,'bezuchwyt').replace(/\bdab\b|debow\w*/g,'drew dab').split(/[^a-z0-9]+/);
   return [...new Set(words.filter(w=>w.length>1&&!['na','do','pod','we','ze'].includes(w)).map(w=>stems.find(t=>w.startsWith(t))||w))];
  }
- const keywords=a=>terms([names[a.category],a.alt,a.project?.title,a.project?.summary,a.project?.description,...Object.keys(labels).map(k=>a.project?.[k])].join(' '));
+ const keywords=a=>terms([names[a.category],a.alt,...(byProject.get(a.project?.id)||[]).map(x=>x.alt),a.project?.title,a.project?.summary,a.project?.description,...Object.keys(labels).map(k=>a.project?.[k])].join(' '));
  const index=new WeakMap();
  function score(a,query){
   if(!index.has(a))index.set(a,keywords(a));
@@ -48,37 +51,35 @@
  const {notes,share}=album||{};
  let rows=[],items=[],pos=0,from,scroll;
  const idOf=a=>'f'+a.id,projectOf=a=>'p'+a.project.slug;
- const find=id=>rows.find(a=>idOf(a)===id||a.project?.position===0&&projectOf(a)===id);
  const url=a=>'/galeria.html?'+new URLSearchParams({...a.project&&{realizacja:a.project.slug},foto:a.id});
  const ask=ids=>'/index.html?wybor='+ids.join(',')+'#contact';
  const bar=make('div',null,'v-actions');
  const dlg=make('dialog',null,'studio-lightbox');
  dlg.setAttribute('aria-label','Przeglądanie zdjęć');
+ const workNotice=make('p',null,'work-notice');workNotice.setAttribute('role','status');
+ const feedback=make('p',null,'work-notice');feedback.setAttribute('role','status');
  const openSaved=action('',()=>album.open());
  openSaved.setAttribute('aria-haspopup','dialog');
  openSaved.disabled=true;
- const warning=make('span');warning.setAttribute('role','status');
  bar.classList.add('gallery-tools');bar.hidden=true;
- if(!meeting){bar.append(openSaved,warning);const nav=document.querySelector('.studio-filters');nav?nav.after(bar):grid.before(bar)}document.body.append(dlg);
+ if(!meeting){
+  bar.append(openSaved);
+  const nav=document.querySelector('.studio-filters');
+  nav?nav.after(bar):grid.before(bar);
+  grid.before(workNotice);
+ }
+ document.body.append(dlg);
  if(!meeting){window.addEventListener('viki-saved',count);window.addEventListener('storage',count);window.addEventListener('viki-inquiry-inspirations',count)}
  let searchToggle;
- function count(){const n=Object.keys(saved).length;const available=album?.availableIds().length??n;openSaved.textContent=available?'Moje inspiracje ('+available+')':'Moje inspiracje';openSaved.hidden=!n;bar.hidden=!n&&!searchToggle&&!warning.textContent}
- function persist(){
-  count();
-  if(!album.persist())warning.textContent='Przeglądarka nie zapisała zmian na tym urządzeniu.';
+ function count(){
+  const n=album?.availableIds().length||0;
+  openSaved.textContent=n?'Moje inspiracje ('+n+')':'Moje inspiracje';
+  openSaved.hidden=!Object.keys(saved).length;
+  bar.hidden=openSaved.hidden&&!searchToggle;
  }
- function heart(id,label){
-  const b=action('',()=>{
-   if(saved[id])delete saved[id]
-   else if(Object.keys(saved).length<30)saved[id]={note:'',like:''};
-   else return alert('Możesz zachować do 30 inspiracji.');
-   persist();
-   if(saved[id])window.vikiEvent('Zapisanie',find(id)?.id);
-   if(dlg.open)preference();
-  });
-  b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21 3.8 13C-3 5.4 7 0 12 7c5-7 15-1.6 8.2 6Z"/></svg>';
-  b.append(label);b.dataset.save=id;b.setAttribute('aria-label','Zapisz lub usuń: '+(label||'zdjęcie'));
-  b.setAttribute('aria-pressed',String(!!saved[id]));return b;
+ function heart(id,label,title=''){
+  return album.saveButton(id,{label,title,feedback:label?feedback:workNotice,
+   onChange:()=>{if(dlg.open)preference()}});
  }
  dlg.innerHTML='<div class="studio-lightbox-controls"><button data-prev aria-label="Poprzednie zdjęcie">←</button><button data-next aria-label="Następne zdjęcie">→</button><button data-close>Zamknij</button></div><div class="v-frame"><img alt=""></div><div role="status"></div><div class="v-caption" aria-live="polite"></div><div class="v-primary v-actions"></div><div class="v-photo-options"><div class="v-more-controls"><button data-zoom>Powiększ</button><button data-full>Pełny ekran</button></div><div class="v-strip"></div><div class="v-extra v-actions"></div><div class="v-like"></div><div class="v-more"></div></div>';
  const q=s=>dlg.querySelector(s),frame=q('.v-frame'),im=q('img'),state=q('[role=status]');
@@ -86,19 +87,21 @@
   const id=idOf(items[pos]);
   q('.v-like').replaceChildren(...(saved[id]?[notes(id)]:[]));
  }
- function zoom(on){frame.classList.toggle('zoom',on);q('[data-zoom]').textContent=on?'Pomniejsz':'Powiększ'}
+ function zoom(on){if(display)return;frame.classList.toggle('zoom',on);q('[data-zoom]').textContent=on?'Pomniejsz':'Powiększ'}
  const display=!meeting&&window.vikiFrame?.(dlg);
  let stripItems;
  function show(){
   const a=items[pos],p=a.project;
-  if(!meeting)window.vikiEvent('Zdjęcie',a.id);zoom(false);state.textContent='Ładowanie zdjęcia…';
+  feedback.textContent='';
+  if(!meeting)window.vikiEvent('Zdjęcie',a.id);
+  zoom(false);state.textContent='Ładowanie zdjęcia…';
   if(window.vikiLoadPhoto)window.vikiLoadPhoto(frame,a.src,a.alt,p?.points?.filter(x=>x.photo===a.id),state,show);
   else{
   im.onload=()=>state.textContent='';
   im.onerror=()=>state.replaceChildren(action('Nie udało się wczytać. Spróbuj ponownie',show));
   im.alt=a.alt;im.src=a.src;
   }
-  q('.v-caption').textContent=(isInspiration(a)?'Inspiracja aranżacyjna · ':'')+photoTitle(a)+' · '+(pos+1)+' z '+items.length;
+  q('.v-caption').textContent=(isDemo(a)?'DEMO · ':isInspiration(a)?'Inspiracja aranżacyjna · ':'')+photoTitle(a)+' · '+(pos+1)+' z '+items.length;
   q('[data-prev]').disabled=q('[data-next]').disabled=items.length<2;
   const strip=q('.v-strip');
   if(stripItems!==items){
@@ -112,10 +115,15 @@
   strip.querySelector('[aria-current=true]')?.removeAttribute('aria-current');
   strip.children[pos]?.setAttribute('aria-current','true');
   const actions=q('.v-primary'),more=q('.v-more'),extra=q('.v-extra'),contact=make('a','Zapytaj o podobne meble');
-  contact.href=ask([idOf(a)]);actions.replaceChildren(contact,heart(idOf(a),'Zdjęcie'));
-  extra.replaceChildren();if(p)extra.append(heart(projectOf(a),'Całość'));
-  extra.append(action('Udostępnij',()=>share(url(a))));
-  preference();more.replaceChildren();
+  const focused=actions.contains(document.activeElement)?document.activeElement.tagName:null;
+  actions.replaceChildren();extra.replaceChildren();more.replaceChildren();
+  if(!meeting){
+   contact.href=ask([idOf(a)]);
+   actions.append(heart(idOf(a),'Zapisz zdjęcie'),contact,feedback);
+   if(p)extra.append(heart(projectOf(a),'Zapisz całą realizację'));
+   extra.append(action('Udostępnij',()=>share(url(a))));
+   preference();
+  }
   if(p){
    const points=p.points?.filter(x=>x.photo===a.id)||[];
    if(points.length&&!window.vikiLoadPhoto){
@@ -171,11 +179,11 @@
    for(const v of [p.summary,p.description])if(v)d.append(make('p',v));
    for(const [k,l] of Object.entries(labels))if(p[k])d.append(make('p',l+': '+p[k]));
    if(d.childElementCount>1)more.append(d);
-   const other=rows.filter(x=>x.category===a.category&&x.project?.position===0&&x.project.id!==p.id);
+   const other=rows.filter(x=>x.category===a.category&&x.project?.position===0&&x.project.id!==p.id&&isDemo(x)===isDemo(a));
    const match=terms([p.colors,p.materials,p.tags,p.layout,p.style].join(' '));
    other.sort((x,y)=>score(y,match)-score(x,match));
-   const page=make('a','Strona realizacji');page.href=projectHref(p.slug);more.append(page);
-   for(const x of other.slice(0,3)){const link=make('a','Zobacz też · '+x.project.title);link.href=url(x);more.append(link)}
+   if(!display){const page=make('a','Strona realizacji');page.href=projectHref(p.slug);more.append(page)}
+   for(const x of other.slice(0,3)){const link=make('a',(isDemo(x)?'DEMO · ':'Zobacz też · ')+x.project.title);link.href=url(x);more.append(link)}
   }
   if(meeting){
    more.replaceChildren();q('.v-like').replaceChildren();q('.v-photo-options').hidden=true;
@@ -186,8 +194,9 @@
    q('[data-close]').textContent='Zakończ';
   }
   if(!dlg.open){dlg.showModal();q('[data-close]').focus()}
-  if(display)display(pos,items.length,photoTitle(a),isInspiration(a)?'Inspiracja aranżacyjna':names[a.category]);
-  strip.scrollLeft=(strip.children[pos]?.offsetLeft||0)-strip.clientWidth/2+30;
+  if(display)display(pos,items.length,photoTitle(a),isDemo(a)?'Projekt DEMO':isInspiration(a)?'Inspiracja aranżacyjna':names[a.category],p?projectHref(p.slug):null);
+  if(!display)strip.scrollLeft=(strip.children[pos]?.offsetLeft||0)-strip.clientWidth/2+30;
+  if(focused)actions.querySelector(focused)?.focus({preventScroll:true});
   dlg.scrollTop=0;
  }
  function update(push=false){
@@ -199,7 +208,7 @@
  function go(i){pos=(i+items.length)%items.length;update();show()}
  function open(a,b,push){
   scroll=scrollY;from=b;
-  items=rows.filter(x=>a.project?x.project?.id===a.project.id:!x.project&&x.category===a.category&&isInspiration(x)===isInspiration(a)).sort((x,y)=>(x.project?.position??0)-(y.project?.position??0));
+  items=a.project?byProject.get(a.project.id):rows.filter(x=>!x.project&&x.category===a.category&&isInspiration(x)===isInspiration(a));
   pos=items.indexOf(a);if(push)update(true);show();
  }
  function restore(){
@@ -221,7 +230,7 @@
   from?.focus({preventScroll:true});scrollTo(0,scroll)};
  q('[data-close]').onclick=leave;
  q('[data-prev]').onclick=()=>go(pos-1);q('[data-next]').onclick=()=>go(pos+1);
- q('[data-zoom]').onclick=()=>zoom(!frame.classList.contains('zoom'));
+ if(!display)q('[data-zoom]').onclick=()=>zoom(!frame.classList.contains('zoom'));
  const full=q('[data-full]');
  full.onclick=async()=>{
   const expanded=dlg.classList.toggle('expanded');
@@ -239,21 +248,64 @@
   const t=e.changedTouches[0],dx=t.clientX-start.clientX;
   if(Math.abs(dx)>Math.max(48,Math.abs(t.clientY-start.clientY)*1.5))go(pos+(dx<0?1:-1));
  };
- function tile(a){
+ function tile(a,indexInGroup){
   const fig=make('figure'),pic=image(a);
-  if(layout&&layout!=='3')pic.removeAttribute('sizes');
-  pic.width=640;pic.height=450;pic.srcset=a.src+'?size=small 1x, '+a.src+' 2x';
-  if(layout&&layout!=='3')pic.removeAttribute('srcset');
-  if(a.project){
-   const link=make('a',null,'gallery-project-link');
-   link.href=projectHref(a.project.slug);
-   pic.alt='';link.append(pic,make('span',a.project.title,'gallery-project-title'));
-   fig.append(link,heart(projectOf(a),''));
-  }else{
-   const b=action('',()=>open(a,b,true));b.setAttribute('aria-label','Powiększ: '+a.alt);b.append(pic);
-   fig.append(b,heart(idOf(a),''));
-   if(isInspiration(a))fig.append(make('figcaption','Inspiracja · '+photoTitle(a)));
+  const title=photoTitle(a),p=a.project,demo=isDemo(a),idea=isInspiration(a);
+  pic.width=640;pic.height=450;
+  if(!catalog&&(!layout||layout==='3'))pic.srcset=a.src+'?size=small 1x, '+a.src+' 2x';
+  if(!catalog){
+   if(p){
+    const link=make('a',null,'gallery-project-link');
+    link.href=projectHref(p.slug);
+    pic.alt='';link.append(pic,make('span',p.title,'gallery-project-title'));
+    fig.append(link);
+   }else{
+    const b=action('',()=>open(a,b,true));b.setAttribute('aria-label','Powiększ: '+a.alt);b.append(pic);fig.append(b);
+    if(idea)fig.append(make('figcaption','Inspiracja · '+title));
+   }
+   if(demo)fig.append(make('span','DEMO','work-demo'));
+   fig.append(heart(p?projectOf(a):idOf(a),'',title));
+   return fig;
   }
+  const main=!!p&&!demo&&indexInGroup%3===0;
+  fig.className='work-tile'+(main?' work-feature':'')+(idea?' work-idea':'');
+  if(main&&!indexInGroup){pic.loading='eager';pic.fetchPriority='high'}
+  pic.sizes=(main?'(min-width:761px) 57vw, ':'(min-width:761px) 44vw, ')+'90vw';
+  pic.srcset=a.src+'?size=small 480w, '+a.src+' 1600w';
+  pic.alt='';
+  const media=make('div',null,'work-media'),preview=action('',()=>open(a,preview,true));
+  preview.setAttribute('aria-label','Powiększ: '+(p?title:a.alt));
+  preview.setAttribute('aria-haspopup','dialog');preview.className='work-open';
+  const zoom=make('span',null,'work-zoom');
+  zoom.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>';
+  preview.append(pic,zoom);
+  media.append(preview,heart(p?projectOf(a):idOf(a),'',title));
+  if(demo||idea)media.append(make('span',demo?'DEMO':'Inspiracja',demo?'work-demo':'idea-tag'));
+  const info=make('figcaption',null,'work-copy');
+  const shots=p?byProject.get(p.id):null;
+  const n=shots?.length;
+  info.append(make('span',names[a.category]+(p?' · '+album.photoCount(n):''),'work-meta'));
+  if(p){
+   const link=make('a',null,'gallery-project-link');
+   link.href=projectHref(p.slug);
+   link.append(make('span',title,'gallery-project-title'));
+   if(main&&p.summary)link.append(make('span',p.summary,'work-summary'));
+   const more=make('span','Zobacz projekt','work-link'),arrow=make('span','↗');
+   arrow.setAttribute('aria-hidden','true');more.append(arrow);
+   link.append(more);info.append(link);
+   if(main&&n>1){
+    const strip=make('div',null,'work-shots');
+    for(const [i,shot] of shots.slice(1,4).entries()){
+     const thumb=action('',()=>open(shot,thumb,true)),imageNode=image(shot,true);
+     thumb.setAttribute('aria-label','Powiększ zdjęcie '+(i+2)+' · '+(shot.alt||title));
+     thumb.setAttribute('aria-haspopup','dialog');imageNode.alt='';thumb.append(imageNode);
+     if(i===2&&n>4)thumb.append(make('span','+'+(n-4)));
+     strip.append(thumb);
+    }
+    info.append(strip);
+   }
+  }else info.append(make('span',title||names[a.category],'gallery-project-title'));
+  fig.append(media,info);
   return fig;
  }
  function group(where,list){
@@ -265,14 +317,14 @@
   const batch=12;
   let shown=0;
   function append(focus){
-   const next=covers.slice(shown,shown+batch).map(tile);
+   const next=covers.slice(shown,shown+batch).map((a,i)=>tile(a,shown+i));
    wrap.append(...next);
    if(layout==='2')requestAnimationFrame(()=>wrap.onscroll?.());
    shown+=next.length;
    progress.textContent='Wyświetlono '+shown+' z '+covers.length;
    if(shown===covers.length)more.remove();
    more.textContent='Pokaż więcej';
-   if(focus)next[0]?.querySelector('a,button')?.focus();
+   if(focus)(next[0]?.querySelector('.gallery-project-link')||next[0]?.querySelector('button'))?.focus();
   }
   if(layout==='2'&&covers.length>1){
    const rail=make('div',null,'gr-rail'),counter=make('span');
@@ -325,6 +377,12 @@
     start.className=finish.className='cta';
     grid.append(start,finish);return;
    }
+   for(const a of rows)if(a.project){
+    const id=a.project.id;
+    if(!byProject.has(id))byProject.set(id,[]);
+    byProject.get(id).push(a);
+   }
+   for(const photos of byProject.values())photos.sort((a,b)=>a.project.position-b.project.position);
    window.vikiEvent('Galeria');
    const nav=document.querySelector('.studio-filters'),filters=nav?[...nav.querySelectorAll('a')]:[];
    const keys=['',...Object.keys(names)];
@@ -345,7 +403,17 @@
    clearSearch.className='secondary';clearSearch.hidden=true;
    const fallback=make('a',null,'secondary');fallback.hidden=true;
    grid.before(label,note,clearSearch,fallback);
-   if(rows.length>12||rows.some(x=>x.project)){
+   const jump=make('a','Inspiracje ↓','work-jump');
+   jump.href='#inspiracje-aranzacyjne';jump.hidden=true;
+   if(catalog){
+    grid.classList.add('work-catalog');
+    const tools=make('div',null,'work-search');
+    label.replaceChildren(search);label.hidden=false;
+    search.setAttribute('aria-label','Szukaj w galerii');search.placeholder='Szukaj, np. dąb';
+    searchToggle=action('',()=>search.focus());searchToggle.setAttribute('aria-label','Szukaj');
+    searchToggle.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>';
+    tools.append(searchToggle,label);bar.prepend(tools);bar.append(jump);
+   }else if(rows.length>12||rows.some(x=>x.project)){
     searchToggle=action('Szukaj',()=>{label.hidden=!label.hidden;searchToggle.setAttribute('aria-expanded',String(!label.hidden));if(!label.hidden)search.focus();else{search.value='';search.oninput()}});
     searchToggle.setAttribute('aria-controls',label.id);searchToggle.setAttribute('aria-expanded','false');bar.append(searchToggle);
    }
@@ -356,15 +424,25 @@
     const query=terms(search.value);
     const covers=available.filter(x=>!x.project||x.project.position===0);
     const matching=query.length?covers.map(x=>[x,score(x,query)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]):covers;
-    const works=matching.filter(x=>!isInspiration(x));
+    const works=matching.filter(x=>!isInspiration(x)&&!isDemo(x));
+    const demos=matching.filter(isDemo);
     const examples=matching.filter(isInspiration);
+    workNotice.textContent='';
+    jump.hidden=!examples.length||!(works.length||demos.length);
     status.hidden=true;note.textContent=query.length?(matching.length?'Wyniki: '+matching.length:'Brak wyników. Spróbuj podać kategorię lub sam kolor.'):'';
     clearSearch.hidden=!(query.length&&!matching.length);
     if(works.length)group(grid,works);
+    if(demos.length){
+     const section=make('section',null,'gallery-demos'),title=make('h2','Projekty demonstracyjne');
+     title.id='przyklady-demo';section.setAttribute('aria-labelledby',title.id);
+     section.append(title,make('p','Dane próbne do prezentacji galerii.','gallery-examples-note'));
+     grid.append(section);group(section,demos);
+    }
     if(examples.length){
      const section=make('section',null,'gallery-examples'),heading=make('h2','Inspiracje ');
      heading.append(make('i','aranżacyjne'));
-     heading.id='inspiracje-aranzacyjne';section.setAttribute('aria-labelledby',heading.id);
+     section.id='inspiracje-aranzacyjne';section.tabIndex=-1;
+     heading.id='gallery-ideas-title';section.setAttribute('aria-labelledby',heading.id);
      section.append(heading,make('p','Pomysły na Twoje wnętrze. To nie są realizacje naszej pracowni.','gallery-examples-note'));
      grid.append(section);group(section,examples);
     }
@@ -389,8 +467,8 @@
    });
    function restoreSearch(){
     search.value=readSearch();
-    label.hidden=!search.value;
-    searchToggle?.setAttribute('aria-expanded',String(!label.hidden));
+    label.hidden=!catalog&&!search.value;
+    if(!catalog)searchToggle?.setAttribute('aria-expanded',String(!label.hidden));
    }
    search.oninput=()=>{
     const link=new URL(location.href);

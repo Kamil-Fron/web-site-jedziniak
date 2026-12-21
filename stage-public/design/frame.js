@@ -9,14 +9,13 @@ window.vikiFrame=(dlg,photos,show)=>{
  const top=q('.ff-top'),bottom=q('.ff-bottom')
  const count=q('.project-photo-count,.v-caption')
  top.append(count)
- stage.prepend(frame)
- stage.append(q('[data-prev]'),q('[data-next]'))
+ const prev=q('[data-prev]'),next=q('[data-next]')
+ stage.replaceChildren(top,prev,frame,next,bottom,q('[role=status]'))
  const close=q('[data-close]')
  close.setAttribute('aria-label','Zamknij')
  close.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4L20 20M20 4L4 20"/></svg>'
  let strip=q('.v-strip')
  if(photos){
-  stage.append(q("[role=status]"))
   strip=document.createElement('div')
   strip.className='v-strip'
   if(photos.length>1)photos.forEach((a,j)=>{
@@ -28,33 +27,69 @@ window.vikiFrame=(dlg,photos,show)=>{
   })
   const zoom=document.createElement('button')
   zoom.type='button';zoom.dataset.zoom=''
-  zoom.onclick=()=>{zoom.textContent=frame.classList.toggle('zoom')?'Pomniejsz':'Powiększ'}
   top.append(zoom)
  }else{
   top.append(q('[data-full]'),q('[data-zoom]'))
-  stage.append(q('[role=status]'))
   const more=document.createElement('button')
-  more.className='ff-more';more.textContent='Opcje zdjęcia ↓'
-  more.onclick=()=>{const a=q('.v-primary a');a.focus({preventScroll:true});dlg.scrollTop=stage.offsetHeight}
+  more.type='button';more.className='ff-more';more.textContent='Więcej opcji ↓'
+  more.onclick=()=>{
+   const first=q('.v-extra button,.v-extra a')
+   if(first){first.focus({preventScroll:true});first.scrollIntoView({block:'center',behavior:'instant'})}
+  }
   q('.ff-copy').append(more)
+  const back=document.createElement('button')
+  back.type='button';back.className='ff-back';back.textContent='Wróć do zdjęcia ↑'
+  back.onclick=()=>{dlg.scrollTop=0;more.focus({preventScroll:true})}
+  q('.v-photo-options').append(back)
  }
+ const zoom=q('[data-zoom]')
+ const full=q('[data-full]')
+ const icon=path=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+ const syncZoom=()=>{
+  const enlarged=frame.classList.contains('zoom')
+  const label=enlarged?'Pomniejsz':'Powiększ'
+  zoom.title=label;zoom.setAttribute('aria-label',label)
+  zoom.innerHTML=icon('M19 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0m-2 6 6 6M7.5 10h7'+(enlarged?'':'M11 6.5v7'))
+ }
+ function toggleZoom(event){
+  const area=frame.getBoundingClientRect()
+  const x=event?event.clientX-area.left:area.width/2
+  const y=event?event.clientY-area.top:area.height/2
+  if(frame.classList.toggle('zoom')){
+   // Keep the selected detail under the pointer. The toolbar zooms around the centre.
+   frame.scrollLeft=x
+   frame.scrollTop=y
+  }else frame.scrollLeft=frame.scrollTop=0
+  syncZoom()
+ }
+ zoom.onclick=()=>toggleZoom()
+ if(full)full.hidden=!document.fullscreenEnabled
  top.append(close)
  controls.remove()
  bottom.append(strip)
- img.onclick=()=>q('[data-zoom]').click()
- return (pos,total,title,label)=>{
+ const primary=q('.v-primary')
+ if(primary)bottom.append(primary)
+ img.onclick=toggleZoom
+ return (pos,total,title,label,href)=>{
   frame.classList.remove('zoom')
   frame.scrollTop=frame.scrollLeft=0
-  q('[data-zoom]').textContent='Powiększ'
+  syncZoom()
   count.textContent=(pos+1)+' z '+total
   const heading=q('.ff-title')
   const [first,...rest]=title.trim().split(/\s+/)
   const italic=document.createElement('i')
   italic.textContent=rest.join(' ')
-  heading.replaceChildren(first+' ',italic)
+  if(href){
+   const link=document.createElement('a')
+   link.href=href;link.append(first+' ',italic)
+   link.setAttribute('aria-label','Strona realizacji: '+title)
+   const focused=heading.contains(document.activeElement)
+   heading.replaceChildren(link)
+   if(focused)link.focus({preventScroll:true})
+  }else heading.replaceChildren(first+' ',italic)
   heading.title=title
   q('.ff-copy small').textContent=label||'Realizacje'
-  strip.hidden=total<2
+  strip.hidden=prev.hidden=next.hidden=total<2
   if(photos){
    strip.querySelector('[aria-current]')?.removeAttribute('aria-current')
    strip.children[pos]?.setAttribute('aria-current','true')
@@ -167,6 +202,7 @@ window.vikiPins=(host,img,points)=>{
  host.clearPins=()=>{
   observer.disconnect()
   host.removeEventListener('click',dismiss,true)
+  host.removeEventListener('scroll',onScroll)
   scope.removeEventListener("keydown",escape,true)
   host.onpointerleave=host.onpointermove=null
  }

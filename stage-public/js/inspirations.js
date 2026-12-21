@@ -60,9 +60,13 @@
    }
   }catch{}
  }
- function syncButtons(){
-  document.querySelectorAll('[data-save]').forEach(b=>b.setAttribute('aria-pressed',String(!!saved[b.dataset.save])));
+ function syncSave(b){
+  const on=!!saved[b.dataset.save];
+  b.setAttribute('aria-pressed',String(on));
+  const label=b.querySelector('[data-favorite-label]');
+  if(label)label.textContent=on?label.dataset.saved:label.dataset.favoriteLabel;
  }
+ function syncButtons(){document.querySelectorAll('[data-save]').forEach(syncSave)}
  function persist(){
   let ok=true;
   try{localStorage.setItem(key,JSON.stringify(saved))}catch{ok=false}
@@ -80,14 +84,36 @@
   }).finally(()=>{pending=null});
   return pending;
  }
- function heart(id,label){
-  const button=action(label,()=>{
-   if(saved[id])delete saved[id];
-   else if(Object.keys(saved).length<30){saved[id]={note:'',like:''};window.vikiEvent?.('Zapisanie',find(id)?.id)}
-   else return alert('Możesz zachować do 30 inspiracji.');
-   persist();
-  });
-  button.dataset.save=id;button.setAttribute('aria-pressed',String(!!saved[id]));
+ // All public save controls use the same album and preserve its notes across pages.
+ function saveButton(id,{button=make('button'),label='',active='Zapisano',title='',feedback,icon=true,onChange}={}){
+  button.type='button';button.dataset.save=id;button.replaceChildren();
+  if(icon)button.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21 3.8 13C-3 5.4 7 0 12 7c5-7 15-1.6 8.2 6Z"/></svg>';
+  if(label){
+   const text=make('span',label);
+   text.dataset.favoriteLabel=label;text.dataset.saved=active;button.append(text);
+  }else{
+   button.setAttribute('aria-label','Zapisz w inspiracjach: '+title);
+   button.title='Zapisz w inspiracjach';
+  }
+  const notify=message=>{if(feedback){feedback.removeAttribute('data-success');feedback.textContent=message}else if(message)alert(message)};
+  button.onclick=()=>{
+   const before=saved[id];
+   if(before)delete saved[id];
+   else if(Object.keys(saved).length<30)saved[id]={note:'',like:''};
+   else return notify('Możesz zachować do 30 inspiracji.');
+   if(!persist()){
+    if(before)saved[id]=before;else delete saved[id];
+    syncButtons();window.dispatchEvent(new Event('viki-saved'));
+    return notify('Nie udało się zapisać zmian na tym urządzeniu.');
+   }
+   if(!before)window.vikiEvent?.('Zapisanie',find(id)?.id);
+   if(feedback){
+    feedback.setAttribute('data-success','');
+    feedback.textContent=before?'Usunięto z inspiracji.':'Zapisano w „Moich inspiracjach”.';
+   }
+   onChange?.();
+  };
+  syncSave(button);
   return button;
  }
  async function share(path){
@@ -179,9 +205,10 @@
   for(const id of ids){
    const a=find(id),card=make('article');
    if(a){
-    const link=make('a');link.append(make('small',(id.startsWith('p')?'Realizacja':/^zdjęcie przykładowe:/i.test(a.alt)?'Inspiracja':'Zdjęcie')+' / '+String(ids.indexOf(id)+1).padStart(2,'0')),make('span',id.startsWith('p')?a.project.title:a.alt.replace(/^zdjęcie przykładowe:\s*/i,'')));
+    const kind=a.project?.slug.startsWith('demo-v2-')?'DEMO':id.startsWith('p')?'Realizacja':/^zdjęcie przykładowe:/i.test(a.alt)?'Inspiracja':'Zdjęcie';
+    const link=make('a');link.append(make('small',kind+' / '+String(ids.indexOf(id)+1).padStart(2,'0')),make('span',id.startsWith('p')?a.project.title:a.alt.replace(/^zdjęcie przykładowe:\s*/i,'')));
     link.prepend(image(a,true));link.href=id.startsWith('p')?'/realizacje/'+a.project.slug:url(a);card.append(link);
-    if(shared)card.append(heart(id,'Zapisz'));
+    if(shared)card.append(saveButton(id,{label:'Zapisz',icon:false}));
     else card.append(notes(id,false));
    }else card.append(make('p','Ta inspiracja jest niedostępna.'));
    if(!shared)card.append(action('Usuń',()=>{delete saved[id];persist();render(null)}));
@@ -237,5 +264,10 @@
   for(const event of ['viki-saved','viki-inquiry-inspirations','storage','pageshow'])addEventListener(event,syncShortcut);
   syncShortcut();
  }
- window.vikiInspirations={saved,notes,persist,share,open,loadRows,draft,attach,editDraft,detach,clearDraft,restoreDraft,availableIds};
+ const plural=new Intl.PluralRules('pl');
+ function photoCount(n){
+  const form=plural.select(n);
+  return n+' '+(form==='one'?'zdjęcie':form==='few'?'zdjęcia':'zdjęć');
+ }
+ window.vikiInspirations={photoCount,saved,notes,persist,share,open,loadRows,saveButton,draft,attach,editDraft,detach,clearDraft,restoreDraft,availableIds};
 })();

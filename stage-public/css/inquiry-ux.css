@@ -7,6 +7,8 @@
 .studio .viki-form #v-selection ul{margin:.25rem 0 0;padding:0;list-style:none}
 .studio .viki-form #v-selection li{display:grid;min-width:0;border-bottom:1px solid var(--line);padding:.25rem 0}
 .inquiry-inspiration-head{display:flex;align-items:center;justify-content:space-between;gap:.45rem;min-width:0}
+.inquiry-inspiration-head>div:first-child{min-width:0;overflow-wrap:anywhere}
+.inquiry-inspiration-head small{display:block;color:#415448;font-size:.81rem;line-height:1.35}
 .inquiry-inspiration-actions{display:flex;align-items:center;gap:.15rem;flex:none}
 .inquiry-inspiration-actions button{display:inline-grid;place-items:center}
 .inquiry-inspiration-actions svg{pointer-events:none}

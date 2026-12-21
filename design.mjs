@@ -90,6 +90,7 @@ export async function withNavigation(response){
  if(/src="\/js\/(project-view|studio-gallery)\.js/.test(page)){
   page=page.replace('<head>','<head><script defer src="/design/frame.js"></script>')
    .replace('<meta charset="utf-8">','<meta charset="utf-8"><link rel="stylesheet" href="/design/frame.css">')
+  if(page.includes('id="gallery-grid"'))page=page.replace('</head>','<link rel="stylesheet" href="/design/gallery.css"></head>')
   if(!page.includes('/design/frame.js'))page=page.replace('<html lang="pl">','<html lang="pl"><head><script defer src="/design/frame.js"></script>')
  }
  if(!page.includes('/js/inspirations.js'))page=page.replace('<head>','<head>'+albumScript)

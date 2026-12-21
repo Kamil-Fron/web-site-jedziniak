@@ -1,61 +1,60 @@
-#main.daylight{max-width:none;width:100%;padding:0 0 64px;background:#faf7ef;color:#19372d}
-.day-frame{display:flex;flex-direction:column;align-items:start;justify-content:space-between;position:relative;isolation:isolate;min-height:calc(100svh - var(--bar,80px));padding:30px 5vw 6vh;gap:32px;color:#fff;background:#19372d}
-#main .day-frame .breadcrumb{margin:0;font:14px Arial;color:inherit}
-.day-frame a{text-decoration:none;color:inherit}
-.day-frame [data-project-image]{position:absolute;inset:0;z-index:-1;cursor:zoom-in}
-.day-frame img{display:block;width:100%;height:100%;object-fit:cover}
-.day-frame [data-project-image]:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d190fd1,transparent 85%),linear-gradient(#121a1240,transparent 30%,#13180999)}
-.day-frame [data-project-image]:focus-visible{outline:3px solid white;outline-offset:-6px}
-.day-frame [data-project-image] span{position:absolute;bottom:16px;right:16px;background:#182a22cc;color:white;padding:10px 15px;font:14px Arial}
-.day-frame .project-intro{max-width:80%;pointer-events:none}
-.day-frame .project-actions>*{pointer-events:auto}
-#main .day-frame h1{font:500 clamp(36px,4vw,68px)/1.04 "Cormorant Garamond",Georgia,serif;color:inherit;margin:12px 0 16px;letter-spacing:-.04em;text-wrap:balance}
-.day-frame i{display:block}
-.day-frame small{font:11px Arial;letter-spacing:.21em;text-transform:uppercase}
-#main .day-frame .project-intro p{font:16px/1.5 Arial;color:inherit;max-width:39ch}
-.day-frame .project-actions{margin-top:24px;gap:14px;align-items:center}
-.day-frame .project-actions>*{border-radius:0;font:14px Arial;padding:16px 21px}
-.day-frame .cta{background:#faf7ef;color:#19372d}
-.day-frame .project-actions button{background:none;color:inherit;border:0;padding:12px 0}
-.day-frame .project-actions button:before{content:'♡';font-size:21px;vertical-align:middle;margin-right:8px}
-.daylight>section,.daylight>p{margin:32px 5vw}
-.daylight #project-photos-title{position:absolute;clip-path:inset(100%)}
-.daylight .project-photos{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:16px}
+#main.daylight{max-width:none;width:100%;padding:0 0 64px;background:#f9f6ee;color:#19372d;--serif:'Cormorant Garamond',Georgia,serif}
+.daylight>section,.daylight>p,.daylight>.day-frame{width:min(90%,1500px);margin-inline:auto}
+#main.daylight>section{margin-top:clamp(34px,4vw,70px);border-top:1px solid #aeb9aa;padding-top:clamp(23px,2.4vw,42px)}
+#main .day-frame{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);align-items:center;gap:14px clamp(26px,4vw,78px);padding-top:16px}
+#main .day-frame .breadcrumb{grid-column:1/-1;margin:0;font:15px system-ui,sans-serif;color:inherit}
+.day-frame a{color:inherit;text-decoration:none}
+.day-frame .breadcrumb a{gap:12px}
+.day-frame .breadcrumb a:hover{text-decoration:underline;text-underline-offset:5px}
+.daylight .detail-photo,.daylight [data-project-image]{position:relative;display:block;min-width:0}
+.daylight [data-project-image]{cursor:zoom-in}
+.day-frame img{display:block;width:100%;height:auto;max-height:min(65svh,740px);object-fit:contain;background:#ebe6db}
+.day-frame [data-project-image] span{position:absolute;bottom:14px;right:14px;background:#12271cce;color:white;padding:10px 16px;font:14px system-ui,sans-serif;border-radius:30px}
+#main.daylight :is(a,button):focus-visible{outline:3px solid #21563d;outline-offset:3px;box-shadow:0 0 0 3px #fffdf6}
+.day-frame .project-intro{min-width:0;overflow-wrap:anywhere}
+#main .day-frame h1{font:500 clamp(35px,4vw,70px)/1 var(--serif);color:inherit;margin:12px 0 18px;letter-spacing:-.045em;text-wrap:pretty}
+.day-frame small,.daylight .project-facts dt{color:#485b4e;font:600 .72rem/1.45 system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase}
+#main .day-frame .project-intro p,.daylight .project-facts p{font-size:clamp(1rem,1.15vw,1.13rem);line-height:1.55;color:#425448;max-width:44ch;margin:0}
+#main .day-frame .project-intro p.project-demo{margin-bottom:13px;font-size:.94rem;color:#573816;background:#fff2cf;padding:8px 12px}
+.day-frame .project-actions{margin:clamp(18px,2vw,34px) 0 0;gap:10px}
+#main .day-frame .project-actions :is(a,button){border-radius:0;font:500 .93rem/1.35 system-ui,sans-serif;padding:13px clamp(12px,1.3vw,24px);min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:9px}
+#main .day-frame .project-actions [hidden]{display:none}
+.day-frame .project-actions .cta{background:#193d31;color:white;border:1px solid #193d31}
+.day-frame .project-actions .cta:hover{background:#285541}
+.day-frame .project-actions button{background:none;color:inherit;border:1px solid #8e9f8e}
+.day-frame .project-actions button:is(:hover,[aria-pressed=true]){background:#ebeee4}
+.day-frame [aria-pressed=true] svg{color:#99372c}
+#main .day-frame .project-intro [data-project-feedback]{font-size:.92rem;margin-top:8px}
+#main.daylight section h2{color:inherit;font:500 clamp(28px,2.7vw,46px)/1.07 var(--serif);letter-spacing:-.03em;margin:0 0 18px}
+.daylight .project-photos,.daylight .project-pair{gap:clamp(12px,1.6vw,26px);align-items:center;margin-top:0}
+.daylight .project-photos{grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
 .daylight .project-photos a:first-child{grid-column:auto}
-.daylight .project-photos a img{height:100%;object-fit:cover}
-@media(max-width:760px){
- .day-frame{align-items:stretch;gap:18px;padding:18px 5vw 0;background:none;color:inherit;min-height:0}
- .day-frame [data-project-image]{position:relative;height:32svh;z-index:auto}
- .day-frame [data-project-image]:before{display:none}
- .day-frame .project-intro{max-width:100%;pointer-events:auto}
- #main .day-frame h1{font-size:clamp(30px,8.5vw,40px);margin:10px 0 14px}
- #main .day-frame .project-intro p{font-size:15px;margin:0}
- .day-frame .project-actions{gap:12px;margin:12px 0 0}
- .day-frame .project-actions>*{font-size:13px;padding:14px 12px}
- .day-frame .cta{background:#19372d;color:white}
- .daylight .day-album{margin-top:18px}
- .daylight .project-photos{gap:6px}
- .daylight .project-photos a{height:10svh}
+.daylight .project-photos a img,.daylight .project-photos a:first-child img{height:auto;max-height:58svh;aspect-ratio:1.5;object-fit:cover}
+.daylight .project-photos .detail-photo a img,.daylight .project-photos a:only-child img{object-fit:contain}
+.daylight .project-photos>a:only-child img{aspect-ratio:auto}
+.daylight .project-facts p{max-width:70ch}
+.daylight .project-facts dl{margin-top:22px;gap:16px 3vw}
+.daylight .project-facts dl div{padding-top:14px}
+.daylight .project-facts dd{margin-top:8px}
+@media(min-width:761px) and (max-width:1140px){
+ #main .day-frame{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ .daylight .project-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .daylight .project-photos>:only-child{grid-column:1/-1}
 }
-
-/* Projekt i jego opis pozostają widoczne razem. */
-#main .day-frame{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:22px 4vw;padding:26px 5vw 0;min-height:0;background:transparent;color:inherit}
-.day-frame .breadcrumb{grid-column:1/-1}
-.day-frame [data-project-image]{position:relative;display:block;height:auto;z-index:auto}
-.day-frame [data-project-image]:before{display:none}
-.day-frame img{height:auto;max-height:58svh;object-fit:contain;background:#ebe6db}
-.day-frame .project-intro{max-width:none;min-width:0;pointer-events:auto;overflow-wrap:anywhere}
-#main .day-frame h1{font-size:clamp(30px,3vw,49px)}
-#main .day-frame .project-intro p{font:16px/1.55 Arial;color:inherit}
-.day-frame .project-actions{flex-wrap:wrap;gap:10px 18px}
-.day-frame .cta{background:#19372d;color:white}
-.daylight .detail-photo{position:relative;min-width:0}
-.daylight .project-photos .detail-photo a{display:block;height:auto}
-.daylight .project-photos .detail-photo img{object-fit:contain}
-#main.daylight #project-photos-title{position:static;clip-path:none;font-size:26px;margin:0 0 14px}
 @media(max-width:760px){
- #main .day-frame{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:16px}
+ #main .day-frame{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:6px}
  .day-frame .project-intro{grid-row:2}
- .day-frame .project-intro i{display:inline}
- .daylight .project-photos .detail-photo{grid-column:1/-1}
+ #main .day-frame .breadcrumb{font-size:.89rem}
+ #main .day-frame h1{font-size:clamp(34px,9vw,50px);margin:7px 0 12px}
+ #main .day-frame .project-intro p{font-size:.97rem}
+ .day-frame .project-actions{margin-top:15px;gap:8px}
+ #main .day-frame .project-actions :is(a,button){flex:1 1 43%;padding:10px 8px;min-height:46px;font-size:.86rem;gap:5px}
+ .day-frame .project-actions svg{flex:none}
+ .daylight .project-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .daylight .project-photos>:only-child,.daylight .project-photos .detail-photo{grid-column:1/-1}
+ #main.daylight>section{margin-top:26px;padding-top:18px}
+ #main.daylight section h2{margin-bottom:14px}
+}
+@media(max-width:370px){
+ #main .day-frame .project-actions :is(a,button){flex-basis:100%}
 }

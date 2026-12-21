@@ -21,6 +21,7 @@ for(const args of [
  ['qa-v2-inquiry-delete.mjs'],
  ['qa-photo-pins.mjs'],
  ['qa-v2-inspirations.mjs'],
+ ['qa-v2-public-portfolio.mjs'],
  ['qa-v2-gallery-paths.mjs'],
  ['qa-v2-gallery-facebook.mjs'],
  ['qa-v2-offer.mjs'],

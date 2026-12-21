@@ -356,7 +356,10 @@ function setupContact(form,btn){
  const item=key=>{
   const whole=key.startsWith('p');
   const a=rows?.find(x=>whole?x.project?.position===0&&'p'+x.project.slug===key:'f'+x.id===key);
-  return a?{key,id:a.id,category:a.category,whole,title:a.project?.title||a.alt||'Zdjęcie',photo:a.src,project:a.project?.slug}:null;
+  if(!a)return null;
+  const demo=a.project?.slug?.startsWith('demo-v2-');
+  const kind=a.project?(demo?'DEMO · ':'')+(whole?'Cała realizacja':'Zdjęcie '+(a.project.position+1)):'';
+  return {key,id:a.id,category:a.category,whole,title:a.project?.title||a.alt||'Zdjęcie',kind,photo:a.src,project:a.project?.slug};
  };
  const active=()=>[...draft.keys()].map(item).filter(Boolean).map(c=>({...c,...draft.get(c.key)}));
  function syncCategory(){
@@ -394,28 +397,31 @@ function setupContact(form,btn){
    box.append(text('p','Dołączone do zapytania'));
    const list=document.createElement('ul');
    for(const c of picked){
-    const row=document.createElement('li'),remove=iconButton('trash','Usuń: '+c.title);
+    const label=c.title+(c.kind?' · '+c.kind:'');
+    const row=document.createElement('li'),remove=iconButton('trash','Usuń: '+label);
     remove.onclick=()=>{
      album.detach(c.key);
      const next=box.querySelector('button')||form.elements.message;next.focus({preventScroll:true});
     };
     const head=text('div','');head.className='inquiry-inspiration-head';
     const tools=text('div','');tools.className='inquiry-inspiration-actions';
-    const edit=iconButton('edit','Edytuj notatkę: '+c.title);
+    const edit=iconButton('edit','Edytuj notatkę: '+label);
     const editor=document.createElement('div');editor.className='inquiry-inspiration-editor';editor.hidden=true;
     editor.id='inquiry-note-'+c.key;
     edit.setAttribute('aria-controls',editor.id);edit.setAttribute('aria-expanded','false');
     edit.dataset.editInspiration=c.key;
-    tools.append(edit,remove);head.append(text('span',c.title),tools);
+    const title=document.createElement('div');title.append(text('span',c.title));
+    if(c.kind)title.append(text('small',c.kind));
+    tools.append(edit,remove);head.append(title,tools);
     const noteLabel=text('label','Notatka do zapytania');
     const note=document.createElement('textarea');note.rows=2;note.maxLength=300;note.value=c.requestNote||'';
     noteLabel.append(note);
     const preview=document.createElement('img');preview.className='inquiry-inspiration-preview';
     preview.alt='';preview.width=96;preview.height=64;preview.decoding='async';
     const previewLink=document.createElement('a');previewLink.className='inquiry-inspiration-link';
-    previewLink.href=c.project?'/realizacje/'+encodeURIComponent(c.project):'/galeria.html?foto='+encodeURIComponent(c.id);
+    previewLink.href=c.whole?'/realizacje/'+encodeURIComponent(c.project):'/galeria.html?foto='+encodeURIComponent(c.id);
     previewLink.target='_blank';previewLink.rel='noopener noreferrer';previewLink.hidden=!c.photo;
-    const linkLabel=(c.project?'Otwórz projekt: ':'Otwórz zdjęcie: ')+c.title+' (nowa karta)';
+    const linkLabel=(c.whole?'Otwórz projekt: ':'Otwórz zdjęcie: ')+label+' (nowa karta)';
     previewLink.setAttribute('aria-label',linkLabel);previewLink.title=linkLabel;
     previewLink.append(preview);
     preview.onerror=()=>{previewLink.hidden=true};
@@ -460,7 +466,7 @@ function setupContact(form,btn){
     const label=document.createElement('label'),check=document.createElement('input');
     label.className='inquiry-choice';check.type='checkbox';check.disabled=draft.size>=30;
     check.onchange=()=>{if(check.checked){album.attach([c.key]);box.querySelector('button')?.focus({preventScroll:true})}};
-    label.append(check,text('span',c.title));favorites.append(label);
+    label.append(check,text('span',c.title+(c.kind?' · '+c.kind:'')));favorites.append(label);
    }
    if(draft.size>=30)favorites.append(text('p','Do zapytania można dołączyć do 30 inspiracji.'));
   }
