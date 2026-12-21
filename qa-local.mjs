@@ -175,7 +175,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   assert.equal(await field('day').evaluate(d=>d.validity.valueMissing),true);
   assert.equal((await (await api.get('/api/admin/inquiries-v2?lead='+id)).json())[0].meeting.state,'Odwołany');
   await field('day').fill('2027-07-19');await field('time').fill('11:30');await save('Umówiony pomiar');
-  await act('Przypomnienie');await field('reminderTime').fill('08:15');await save('Umówiony pomiar');
+  await drawer.locator('.case-reminder').click();await field('reminderTime').fill('08:15');await save('Umówiony pomiar');
   const studio=async()=> (await (await api.get('/api/admin/studio')).json()).tasks.find(x=>x.id===id);
   const booked=await studio();
   assert.equal(booked.day,'2027-07-19');
@@ -234,6 +234,9 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   await admin.getByLabel('Data kalendarza').fill('2027-07-01');
   await admin.locator('.cal-day[data-date="2027-07-22"]').click();
   await admin.locator('.cal-agenda .type-1').filter({hasText:'KartaQA'}).click();
+  await drawer.locator('.case-next').waitFor();
+  await drawer.locator('.case-option').filter({hasText:'Montaż'}).click();
+  await drawer.locator('.case-install-list .case-option').first().click();
   await field('installState').selectOption('Odwołany');await save('Zamknięte');
   assert.equal((await studio()).installState,'Odwołany');
   await admin.keyboard.press('Escape');
@@ -339,6 +342,8 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   const appointments=admin.locator('.cal-agenda .type-1').filter({hasText:'MontażWebQA'});
   assert.equal(await appointments.count(),2);
   await appointments.filter({hasText:'14:00'}).click();
+  await drawer.locator('.case-home').waitFor();
+  await drawer.getByRole('button',{name:'Przesuń montaż 2027-08-03 14:00',exact:true}).click();
   await field('installTime').waitFor({state:'visible'});
   assert.equal(await field('installTime').inputValue(),'14:00');
   await field('installDay').fill('2027-08-05');await saveVisit(newWeb,'15:00');
@@ -349,9 +354,13 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   assert.equal((await api.put('/api/admin/inquiries-v2',{headers,data:legacy})).status(),200);
   assert.deepEqual((await readLead(newWeb)).meeting.installs,web.meeting.installs);
   await day.fill('2027-08-03');await appointments.filter({hasText:'08:00'}).click();
+  await drawer.locator('.case-home').waitFor();
+  await drawer.getByRole('button',{name:'Przesuń montaż 2027-08-03 08:00',exact:true}).click();
   await field('installState').selectOption('Wykonany');await saveVisit(newWeb,'08:00');
   assert.equal((await readLead(newWeb)).meeting.installs[1].state,'');
   await day.fill('2027-08-05');await appointments.filter({hasText:'15:00'}).click();
+  await drawer.locator('.case-home').waitFor();
+  await drawer.getByRole('button',{name:'Przesuń montaż 2027-08-05 15:00',exact:true}).click();
   await field('installState').selectOption('Wykonany');
   await drawer.getByRole('button',{name:'Zapisz montaż',exact:true}).click();
   await drawer.getByText('Zapisano zmiany.').waitFor();

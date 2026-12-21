@@ -120,9 +120,10 @@ export async function editHero(req,db,imageType,production=false){
   const owner="EXISTS(SELECT 1 FROM site_settings WHERE id=1 AND json_extract(config,'$.hero.version')=?)"
   const change=db.prepare(`INSERT INTO site_settings(id,revision,config)
     SELECT 1,0,json_object('hero',json(?)) WHERE coalesce((${slot}),0)=?
+    AND NOT EXISTS(SELECT 1 FROM json_each(?) i WHERE NOT EXISTS(SELECT 1 FROM public_photos WHERE id=i.value))
     AND (?='' OR EXISTS(SELECT 1 FROM site_settings WHERE id=1))
     ON CONFLICT(id) DO UPDATE SET config=json_set(config,'$.hero',json_extract(excluded.config,'$.hero'))
-    WHERE coalesce(json_extract(config,'$.hero.version'),'')=? RETURNING id`).bind(JSON.stringify(state),current.cover,current.version,current.version)
+    WHERE coalesce(json_extract(config,'$.hero.version'),'')=? RETURNING id`).bind(JSON.stringify(state),current.cover,JSON.stringify(state.slides.filter(s=>s.id).map(s=>s.id)),current.version,current.version)
   const result=await db.batch([change,...files.map(([name,data])=>db.prepare('INSERT INTO photo_bytes SELECT ?,? WHERE '+owner).bind(name,data,state.version)),
     db.prepare("DELETE FROM page_covers WHERE slot='home' AND "+owner).bind(state.version)])
   if(!result[0].results.length)return conflict()

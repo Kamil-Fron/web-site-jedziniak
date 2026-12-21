@@ -207,10 +207,19 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  const previousViewport=client.viewportSize()
  for(const width of [320,390,430,768,1366]){
   await client.setViewportSize({width,height:844})
-  const cover=await client.locator('.day-frame [data-project-image]').boundingBox()
-  const intro=await client.locator('.day-frame .project-intro').boundingBox()
-  if(width<=760)assert(intro.y+intro.height<=cover.y+1)
-  else assert(cover.x+cover.width<=intro.x)
+  const {cover,intro}=await client.locator('.day-frame').evaluate(async frame=>{
+   // Let resize/layout and active font loads settle; do not compare two different layouts.
+   await new Promise(resolve=>requestAnimationFrame(resolve))
+   await document.fonts.ready
+   return new Promise(resolve=>requestAnimationFrame(()=>{
+    const rect=selector=>frame.querySelector(selector)?.getBoundingClientRect().toJSON()
+    resolve({cover:rect('[data-project-image]'),intro:rect('.project-intro')})
+   }))
+  })
+  assert(cover?.width>0&&cover.height>0&&intro?.width>0&&intro.height>0,`Project cover and intro are visible at ${width}px`)
+  const geometry=`Project at ${width}px: cover (${cover.x}, ${cover.y}, ${cover.width}, ${cover.height}), intro (${intro.x}, ${intro.y}, ${intro.width}, ${intro.height})`
+  if(width<=760)assert(intro.bottom<=cover.top+1,geometry)
+  else assert(cover.right<=intro.left,geometry)
   const brand=client.locator('header a.vm-brand')
   assert.equal(await brand.getAttribute('href'),'/index.html')
   assert(await brand.isVisible())
@@ -475,6 +484,8 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  await admin.getByLabel('Data kalendarza').fill('2027-01-21')
  await admin.getByLabel('Okres kalendarza').selectOption('Tydzień')
  await admin.locator('.desk-calendar button').filter({has:admin.locator('time[datetime^="2027-01-21T"]')}).first().click()
+ await admin.waitForSelector('.case-drawer .case-next:visible')
+ await admin.locator('.case-drawer').getByRole('button',{name:'Przesuń pomiar',exact:true}).click()
  await admin.waitForSelector('.case-drawer [name=day]:visible')
  await admin.getByRole('button',{name:'Zamknij ×',exact:true}).click()
  if(await admin.locator('.switch-more').isVisible())await admin.locator('.switch-more').click()

@@ -30,3 +30,9 @@ Rozwój odbywa się na develop. Źródłem aplikacji są worker.mjs, jego moduł
 
 Przed wdrożeniem uruchom npm ci --ignore-scripts i node check-local.mjs. Testuj w izolacji. Dozwolonym celem testowym jest wyłącznie chroniony vikimeble-podglad-v2 ze swoją D1, Basic, osobną sesją admina i noindex. Bez publikacji, wiadomości i automatycznych migracji. Produkcja, domeny i zmiany w poprzednim podglądzie wymagają osobnej decyzji właściciela.
 
+
+## Kosz całych realizacji (21.12.2026)
+
+W edycji istniejącego projektu „Przenieś realizację do kosza” ukrywa kartę i wszystkie jej zdjęcia, bez kasowania plików i bez zmiany wcześniejszych postów na Facebooku. W panelu: **Realizacje → Wybór i kosz → Pokaż kosz**, sekcja „Realizacje w koszu”. Przywrócenie zwraca poprzednią widoczność projektu (szkic albo na stronie), dotychczasowe dane, okładki i kolejność; osobno usunięte zdjęcia pozostają w swoim koszu. Nie wprowadzamy automatycznego ani trwałego usuwania. Stan kosza i poprzednia widoczność są przechowywane atomowo w metadanych realizacji, bez migracji D1.
+
+Na karcie aktywnej realizacji można niezależnie zmienić widoczność w galerii, wyróżnienie na wizytówce i wyświetlanie na stronie głównej. Wyróżnienia są zapamiętywane w szkicach, ale działają publicznie dopiero po publikacji realizacji. Wizytówka pokazuje maksymalnie trzy publiczne projekty, w pierwszej kolejności wyróżnione; strona główna do trzech zaznaczonych publicznych projektów. Zmiana zapisuje tylko wskazane pole i wymaga bieżącej rewizji.

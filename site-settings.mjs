@@ -67,7 +67,7 @@ export function publicSettings(v){
  return {availability,companyName,contactName,location,phone,email,serviceArea,about,facebookUrl,googleMapsUrl};
 }
 export async function readSettings(db){
- const row=await db.prepare("SELECT revision,json_remove(config,'$.hero') AS config FROM site_settings WHERE id=1").first();
+ const row=await db.prepare("SELECT revision,json_remove(config,'$.hero','$.trashRetention') AS config FROM site_settings WHERE id=1").first();
  return row?{revision:row.revision,settings:{...defaults,...JSON.parse(row.config)}}:{revision:0,settings:{...defaults}};
 }
 export async function writeSettings(db,b){

@@ -141,8 +141,10 @@ export async function createInquiry(db,env,form,recipient,hideDemo=false){
    inspirations.push({id,whole,note:requestNote?.trim()||'',like,title:row.title||row.alt});
   }
  }
+ const photoSelection=JSON.stringify(inspirations.map(x=>x.id));
+ const invalidSelection='EXISTS(SELECT 1 FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM public_photos WHERE id=j.value'+(hideDemo?' AND '+visiblePhoto():'')+'))';
  const statements=[
-  db.prepare("INSERT INTO lead_v2(id,created_at,name,email,town,category,message,notify_status) VALUES(?,?,?,?,?,?,?,'pending')").bind(id,Date.now(),data.name,data.email,data.town,data.category,data.message),
+  db.prepare("INSERT INTO lead_v2(id,created_at,name,email,town,category,message,notify_status) SELECT ?,?,?,?,?,?,?,'pending' WHERE NOT "+invalidSelection).bind(id,Date.now(),data.name,data.email,data.town,data.category,data.message,photoSelection),
   db.prepare("INSERT INTO lead_delivery VALUES(?,1,?,'pending')").bind(id,Date.now()),
   db.prepare('INSERT INTO lead_context VALUES(?,?,?,?,?)').bind(id,data.phone,data.preference,data.requested,JSON.stringify(inspirations)),
   ...data.attachments.map((file,i)=>db.prepare('INSERT INTO lead_file_v2(id,lead_id,sort_order,mime,data) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),id,i,file.mime,file.bytes))
@@ -150,6 +152,7 @@ export async function createInquiry(db,env,form,recipient,hideDemo=false){
  if(data.project)statements.push(db.prepare('INSERT INTO inquiry_detail_v3(lead_id,dimensions) VALUES(?,?)').bind(id,data.dimensions));
  try{await db.batch(statements)}catch(err){
   if(await db.prepare('SELECT 1 FROM lead_v2 WHERE id=?').bind(id).first())return {ok:true};
+  if(await db.prepare('SELECT 1 WHERE '+invalidSelection).bind(photoSelection).first())return e('Jedna z inspiracji jest już niedostępna. Odśwież stronę.',409);
   throw err;
  }
  await finishDelivery(db,env,recipient,id,1);
@@ -220,8 +223,11 @@ export async function saveWork(db,b){
   if(m.install!==undefined)visits=m.install===null?previousVisits.slice(1):[{...m.install,id:previousVisits[0]?.id||'legacy'},...previousVisits.slice(1)];
  }
  const reminderTime=b.reminder?(m.reminderTime??(b.reminder===row.reminder?oldMeeting.reminderTime:'')??''):'';
+ const rawReminderNote=b.reminder?(m.reminderNote??(b.reminder===row.reminder?oldMeeting.reminderNote:'')??''):'';
  const clock=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
  if(reminderTime!==''&&!clock(reminderTime))return e('Sprawdź godzinę przypomnienia.');
+ if(typeof rawReminderNote!=='string'||rawReminderNote.length>240)return e('Opis przypomnienia może mieć maksymalnie 240 znaków.');
+ const reminderNote=rawReminderNote.trim();
  if(!Array.isArray(visits)||visits.length>60||visits.some(x=>!x||typeof x.id!=='string'||x.id!=='legacy'&&!idOK(x.id)||
   !short(x.date,10)||!validDay(x.date)||!clock(x.time)||!Number.isInteger(x.minutes)||x.minutes<5||x.minutes>1440||
   !short(x.address,160)||!short(x.note,500)||!['','Odwołany','Wykonany'].includes(x.state))||
@@ -235,9 +241,18 @@ export async function saveWork(db,b){
  const closureReason=status==='Zamknięte'&&typeof b.meta?.reason==='string'&&b.meta.reason.length<=240?b.meta.reason.trim():'';
  const history=JSON.parse(row.history||'[]');
  if((row.status||statuses[0])!==status)history.push({status,time:Date.now(),...(scheduled&&status===statuses[6]?{reason:'install-scheduled'}:{}),...(closureReason?{closureReason}:{})});
+ if(m.state==='Odwołany'&&oldMeeting.state!=='Odwołany'&&m.date){
+  history.push({event:'Pomiar odwołany',detail:[m.date,m.time].filter(Boolean).join(' · '),time:Date.now()});
+ }
+ for(const v of fittings){
+  const prevVisit=previousVisits.find(x=>x.id===v.id);
+  if(v.state==='Odwołany'&&prevVisit?.state!=='Odwołany'){
+   history.push({event:'Montaż odwołany',detail:[v.date,v.time,v.note].filter(Boolean).join(' · '),time:Date.now()});
+  }
+ }
  const legacy=fittings[0];
  const fitting=legacy?{date:legacy.date,time:legacy.time,minutes:legacy.minutes,address:legacy.address,note:legacy.note,state:legacy.state}:null;
- const args=[status,b.notes,b.reminder,JSON.stringify({install:fitting,installs:fittings,reminderTime,state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
+ const args=[status,b.notes,b.reminder,JSON.stringify({install:fitting,installs:fittings,reminderTime,...(reminderNote?{reminderNote}:{}),state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
  const stmt=b.revision?await db.prepare('UPDATE lead_work SET revision=revision+1,status=?,notes=?,reminder=?,meeting=?,archived=?,history=? WHERE lead_id=? AND revision=? RETURNING revision').bind(...args,b.revision):
  await db.prepare('INSERT INTO lead_work(status,notes,reminder,meeting,archived,history,lead_id,revision) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT DO NOTHING RETURNING revision').bind(...args);
  if(!b.meta)return await stmt.first()||conflict;

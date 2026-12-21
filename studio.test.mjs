@@ -511,3 +511,108 @@ test('Walidacja /api/upload odrzuca fałszywy plik, niezgodny MIME i nieskonwert
  assert.match((await directAvif.json()).error,/AVIF.*panel/i)
  sql.close()
 })
+test('Etap 2: odwołanie pomiaru/montażu zostawia ślad bez psucia statystyk, montaż z wcześniejszego etapu ustawia W realizacji, brak regresji i auto-wznowienia',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','002-site-settings','004-facebook-publish','005-inquiry-v2','006-workshop-and-project','007-projects','008-leads','009-studio','010-reviews','011-covers','012-delivery','013-platform','014-cases','015-previews'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const sess='c'.repeat(64)
+ sql.prepare('INSERT INTO sessions VALUES(?,?)').run(sess,Math.floor(Date.now()/1000)+3600)
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const db={prepare:prep,batch:async xs=>{const out=[];for(const x of xs)out.push(await x.all());return out}}
+ const id='88888888-8888-4888-8888-888888888888'
+ const v1='11111111-1111-4111-8111-111111111111',v2='22222222-2222-4222-8222-222222222222'
+ sql.prepare("INSERT INTO lead_v2 VALUES(?,?,'Klient Etap2','e2@example.invalid','Dębica','kuchnia','Zapytanie etap 2','manual')").run(id,Date.now())
+ const baseMeta={quote:'12000',order:'',priority:'',reason:'',contact:'',review:false}
+ const s1=await saveWork(db,{id,revision:0,status:'Wysłana wycena',notes:'Notatka bazowa',reminder:'2027-08-10',archived:false,meeting:{date:'2027-08-05',time:'10:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'',buffer:0,installs:[]},meta:baseMeta})
+ assert.equal(s1.revision,1)
+ // 1. Przesunięcie pomiaru na etapie Wysłana wycena nie cofa etapu
+ const s2=await saveWork(db,{id,revision:1,status:'Wysłana wycena',notes:'Notatka bazowa',reminder:'2027-08-10',archived:false,meeting:{date:'2027-08-06',time:'11:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'',buffer:0,installs:[]},meta:baseMeta})
+ assert.equal(s2.revision,2)
+ let [lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Wysłana wycena')
+ // 2. Odwołanie pomiaru zostawia ślad w historii, nie zmienia etapu ani przypomnienia
+ const s3=await saveWork(db,{id,revision:2,status:'Wysłana wycena',notes:'Notatka bazowa',reminder:'2027-08-10',archived:false,meeting:{date:'2027-08-06',time:'11:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'Odwołany',buffer:0,installs:[]},meta:baseMeta})
+ assert.equal(s3.revision,3)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Wysłana wycena')
+ assert.equal(lead.reminder,'2027-08-10')
+ assert.ok(lead.history.some(h=>h.event==='Pomiar odwołany'&&h.detail.includes('2027-08-06')))
+ // 3. Nowy montaż z wcześniejszego etapu ustawia W realizacji
+ const inst1={id:v1,date:'2027-08-15',time:'09:00',minutes:180,address:'Polna 1',note:'Etap 1',state:''}
+ const s4=await saveWork(db,{id,revision:3,status:'Wysłana wycena',notes:'Notatka bazowa',reminder:'2027-08-10',archived:false,meeting:{date:'2027-08-06',time:'11:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'Odwołany',buffer:0,installChange:v1,installs:[inst1]},meta:baseMeta})
+ assert.equal(s4.revision,4)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'W realizacji')
+ // 4. Dopisanie drugiego montażu i odwołanie wyłącznie pierwszego (drugi nietknięty, status nadal W realizacji)
+ const inst2={id:v2,date:'2027-08-16',time:'12:00',minutes:120,address:'Polna 1',note:'Etap 2',state:''}
+ const s5=await saveWork(db,{id,revision:4,status:'W realizacji',notes:'Notatka bazowa',reminder:'2027-08-10',archived:false,meeting:{date:'2027-08-06',time:'11:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'Odwołany',buffer:0,installChange:v2,installs:[inst1,inst2]},meta:baseMeta})
+ assert.equal(s5.revision,5)
+ const s6=await saveWork(db,{id,revision:5,status:'W realizacji',notes:'Notatka bazowa',reminder:'2027-08-10',archived:false,meeting:{date:'2027-08-06',time:'11:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'Odwołany',buffer:0,installChange:v1,installs:[{...inst1,state:'Odwołany'},inst2]},meta:baseMeta})
+ assert.equal(s6.revision,6)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'W realizacji')
+ assert.equal(lead.meeting.installs.find(x=>x.id===v1).state,'Odwołany')
+ assert.equal(lead.meeting.installs.find(x=>x.id===v2).state,'')
+ assert.ok(lead.history.some(h=>h.event==='Montaż odwołany'&&h.detail.includes('Etap 1')))
+ // 5. Raport /api/admin/studio nie ma klucza "undefined" w transitions po wpisach odwołania
+ const env={STAGE_MODE:'test',VIKI_PUBLIC_PREVIEW:'true',ADMIN_PASSWORD:'secret-admin-pass-1234',RATE_SECRET:'rate-secret-1234',DB:db,ASSETS:{fetch:async()=>new Response('',{status:404})}}
+ const studioRes=await worker.fetch(new Request('https://example.invalid/api/admin/studio',{headers:{Cookie:'viki_session='+sess}}),env)
+ assert.equal(studioRes.status,200)
+ const studioJson=await studioRes.json()
+ assert.equal('undefined' in studioJson.transitions,false)
+ // 6. Zakończone nie wznawia się przy dopisaniu lub edycji montażu
+ const s7=await saveWork(db,{id,revision:6,status:'Zakończone',notes:'Notatka bazowa',reminder:'',archived:false,meeting:{date:'2027-08-06',time:'11:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'Odwołany',buffer:0,installChange:v2,installs:[{...inst1,state:'Odwołany'},{...inst2,state:'Wykonany'}]},meta:baseMeta})
+ assert.equal(s7.revision,7)
+ const v3='33333333-3333-4333-8333-333333333333'
+ const s8=await saveWork(db,{id,revision:7,status:'Zakończone',notes:'Notatka bazowa',reminder:'',archived:false,meeting:{date:'2027-08-06',time:'11:00',duration:60,town:'Dębica',address:'Polna 1',description:'Pomiar testowy',state:'Odwołany',buffer:0,installChange:v3,installs:[{...inst1,state:'Odwołany'},{...inst2,state:'Wykonany'},{id:v3,date:'2027-08-20',time:'10:00',minutes:60,address:'Polna 1',note:'Poprawka',state:''}]},meta:baseMeta})
+ assert.equal(s8.revision,8)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Zakończone')
+ sql.close()
+})
+test('Etap 3: opcjonalny opis przypomnienia (reminderNote) w JSON bez migracji, oddzielny od notatek i zgodny ze starszymi rekordami',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','002-site-settings','004-facebook-publish','005-inquiry-v2','006-workshop-and-project','007-projects','008-leads','009-studio','010-reviews','011-covers','012-delivery','013-platform','014-cases','015-previews'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const sess='d'.repeat(64)
+ sql.prepare('INSERT INTO sessions VALUES(?,?)').run(sess,Math.floor(Date.now()/1000)+3600)
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const db={prepare:prep,batch:async xs=>{const out=[];for(const x of xs)out.push(await x.all());return out}}
+ const legacyId='77777777-7777-4777-8777-777777777777'
+ sql.prepare("INSERT INTO lead_v2 VALUES(?,?,'Klient Starszy','old-rem@example.invalid','Dębica','kuchnia','Starszy rekord bez reminderNote','manual')").run(legacyId,Date.now())
+ // Starszy zapis w JSON bez pola reminderNote
+ sql.prepare("INSERT INTO lead_work(lead_id,revision,status,notes,reminder,meeting,archived,history) VALUES(?,1,'W trakcie rozmowy','Prywatna notatka klienta','2027-09-02',?,0,'[]')").run(legacyId,JSON.stringify({reminderTime:'09:15',date:'',time:'',duration:60,town:'',address:'',description:'',state:'',buffer:0,installs:[]}))
+ const env={STAGE_MODE:'test',VIKI_PUBLIC_PREVIEW:'true',ADMIN_PASSWORD:'secret-admin-pass-1234',RATE_SECRET:'rate-secret-1234',DB:db,ASSETS:{fetch:async()=>new Response('',{status:404})}}
+ let studioRes=await worker.fetch(new Request('https://example.invalid/api/admin/studio',{headers:{Cookie:'viki_session='+sess}}),env)
+ assert.equal(studioRes.status,200)
+ let task=(await studioRes.json()).tasks.find(x=>x.id===legacyId)
+ assert.equal(task.reminder,'2027-09-02')
+ assert.equal(task.reminderTime,'09:15')
+ assert.equal(task.reminderNote,null)
+ // Zapis opcjonalnego reminderNote bez ruszania notes
+ const baseMeeting={date:'',time:'',duration:60,town:'',address:'',description:'',state:'',buffer:0,installs:[]}
+ const tooLong=await saveWork(db,{id:legacyId,revision:1,status:'W trakcie rozmowy',notes:'Prywatna notatka klienta',reminder:'2027-09-02',archived:false,meeting:{...baseMeeting,reminderTime:'09:15',reminderNote:'x'.repeat(241)}})
+ assert.equal(tooLong.status,400)
+ const saved=await saveWork(db,{id:legacyId,revision:1,status:'W trakcie rozmowy',notes:'Prywatna notatka klienta',reminder:'2027-09-02',archived:false,meeting:{...baseMeeting,reminderTime:'09:15',reminderNote:'  Oddzwonić w sprawie próbki dębu  '}})
+ assert.equal(saved.revision,2)
+ let [lead]=await listInquiries(db,{lead:legacyId})
+ assert.equal(lead.notes,'Prywatna notatka klienta')
+ assert.equal(lead.meeting.reminderNote,'Oddzwonić w sprawie próbki dębu')
+ // Starszy klient zapisujący sprawę bez pola reminderNote nie kasuje zapisanego opisu przy zachowaniu tej samej daty
+ const kept=await saveWork(db,{id:legacyId,revision:2,status:'W trakcie rozmowy',notes:'Zaktualizowana notatka prywatna',reminder:'2027-09-02',archived:false,meeting:{...baseMeeting,reminderTime:'09:15'}})
+ assert.equal(kept.revision,3)
+ ;[lead]=await listInquiries(db,{lead:legacyId})
+ assert.equal(lead.notes,'Zaktualizowana notatka prywatna')
+ assert.equal(lead.meeting.reminderNote,'Oddzwonić w sprawie próbki dębu')
+ // /api/admin/studio zwraca reminderNote
+ studioRes=await worker.fetch(new Request('https://example.invalid/api/admin/studio',{headers:{Cookie:'viki_session='+sess}}),env)
+ task=(await studioRes.json()).tasks.find(x=>x.id===legacyId)
+ assert.equal(task.reminderNote,'Oddzwonić w sprawie próbki dębu')
+ // Usunięcie przypomnienia czyści także reminderTime i reminderNote, zachowując prywatną notatkę
+ const cleared=await saveWork(db,{id:legacyId,revision:3,status:'W trakcie rozmowy',notes:'Zaktualizowana notatka prywatna',reminder:'',archived:false,meeting:{...baseMeeting,reminderTime:'',reminderNote:''}})
+ assert.equal(cleared.revision,4)
+ ;[lead]=await listInquiries(db,{lead:legacyId})
+ assert.equal(lead.reminder,'')
+ assert.equal(lead.meeting.reminderTime,'')
+ assert.equal(lead.meeting.reminderNote,undefined)
+ assert.equal(lead.notes,'Zaktualizowana notatka prywatna')
+ sql.close()
+})

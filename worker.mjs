@@ -8,7 +8,8 @@ import {publicSite,releasePage} from './release-profile.mjs';
 import {retryDelivery,saveWork,fittingVisits,markInquiryOpened,createInquiry,listInquiries,inquiryFile,deleteInquiry,replyMailStatus,sendInquiryReply,notificationMailStatus} from './inquiries-v2.mjs';
 import {facebookStatus,publishFacebook} from './facebook-publish.mjs';
 import {warsawDay,readSettings,writeSettings,publicSettings} from './site-settings.mjs';
-import {galleryPhoto,uploadGroup,saveProject} from './projects.mjs';
+import {galleryPhoto,uploadGroup,saveProject,activeProject,setProjectArchive,setProjectVisibility} from './projects.mjs';
+import {trashTarget,inspectTrash,purgeTrash,newPhotoArchiveToken,readTrashRetention,saveTrashRetention,runTrashRetention,trashAutomationReady,trashCron} from './gallery-trash.mjs';
 const cats = ['kuchnia','salon','sypialnia','lazienka','inne'];
 const enc = new TextEncoder();
 const eq = (a,b) => {if(typeof a!=='string'||typeof b!=='string') return false; const A=enc.encode(a),B=enc.encode(b);let x=A.length^B.length;for(let i=0;i<Math.max(A.length,B.length);i++)x|=(A[i]||0)^(B[i]||0);return x===0};
@@ -240,7 +241,7 @@ async function handle(req,env){
    all(db.prepare('SELECT batch_key,phase,created_at,permalink FROM facebook_posts ORDER BY created_at DESC LIMIT 100')),
    all(db.prepare('SELECT event,d.category,p.title,d.project,SUM(total) AS n FROM studio_daily d LEFT JOIN projects p ON d.project=p.id WHERE day BETWEEN ? AND ?'+projectFilter+' GROUP BY event,d.category,d.project').bind(since,until)),
    all(db.prepare("SELECT i.created_at,w.history,coalesce(ci.source,'Formularz') source,json_extract(ci.meta,'$.order') amount,json_extract(ci.meta,'$.calls[0].at') contacted FROM lead_v2 i LEFT JOIN lead_work w ON i.id=w.lead_id LEFT JOIN case_info ci ON ci.lead_id=i.id WHERE (i.created_at>=? OR w.history IS NOT NULL)"+caseFilter).bind(Date.parse(previous)-86400000)),
-   all(db.prepare("SELECT i.id,i.name,i.category,i.town AS place,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.reminderTime') AS reminderTime,json_extract(w.meeting,'$.installs') AS installJson,json_extract(w.meeting,'$.install.date') AS installDay,json_extract(w.meeting,'$.install.time') AS installTime,json_extract(w.meeting,'$.install.minutes') AS installMinutes,json_extract(w.meeting,'$.install.address') AS installAddress,json_extract(w.meeting,'$.install.note') AS installNote,json_extract(w.meeting,'$.install.state') AS installState,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.address') AS meeting_address,json_extract(w.meeting,'$.description') AS meeting_description,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0"+caseFilter)),
+   all(db.prepare("SELECT i.id,i.name,i.category,i.town AS place,COALESCE(w.status,'Nowe') AS status,w.reminder,json_extract(w.meeting,'$.reminderTime') AS reminderTime,json_extract(w.meeting,'$.reminderNote') AS reminderNote,json_extract(w.meeting,'$.installs') AS installJson,json_extract(w.meeting,'$.install.date') AS installDay,json_extract(w.meeting,'$.install.time') AS installTime,json_extract(w.meeting,'$.install.minutes') AS installMinutes,json_extract(w.meeting,'$.install.address') AS installAddress,json_extract(w.meeting,'$.install.note') AS installNote,json_extract(w.meeting,'$.install.state') AS installState,json_extract(w.meeting,'$.date') AS day,json_extract(w.meeting,'$.time') AS time,json_extract(w.meeting,'$.duration') AS duration,json_extract(w.meeting,'$.town') AS town,json_extract(w.meeting,'$.address') AS meeting_address,json_extract(w.meeting,'$.description') AS meeting_description,json_extract(w.meeting,'$.buffer') AS buffer,json_extract(w.meeting,'$.state') AS state,json_extract(ci.meta,'$.review') AS review,json_array_length(ci.meta,'$.calls') AS calls,i.notify_status FROM lead_v2 i LEFT JOIN case_info ci ON ci.lead_id=i.id LEFT JOIN lead_work w ON w.lead_id=i.id WHERE COALESCE(w.archived,0)=0"+caseFilter)),
    readSettings(db)
   ]);
   const stats=()=>({sources:{},transitions:{},inquiries:0,orders:0,cents:0,contacted:0,minutes:0});
@@ -255,11 +256,11 @@ async function handle(req,env){
    }
    for(const change of JSON.parse(row.history||'[]')){
     const group=period(change.time);
-    if(group)group.transitions[change.status]=(group.transitions[change.status]||0)+1;
+    if(group&&change.status)group.transitions[change.status]=(group.transitions[change.status]||0)+1;
    }
   }
   const {transitions,inquiries}=current;
-  const portfolioStatus=await db.prepare("SELECT count(*) FILTER(WHERE published=0) AS hidden,count(*) FILTER(WHERE published=1 AND (json_extract(details,'$.seoTitle') IS NULL OR json_extract(details,'$.seoDescription') IS NULL)) AS incomplete FROM projects WHERE 1=1"+await photoFilter()).first();
+  const portfolioStatus=await db.prepare("SELECT count(*) FILTER(WHERE published=0) AS hidden,count(*) FILTER(WHERE published=1 AND (json_extract(details,'$.seoTitle') IS NULL OR json_extract(details,'$.seoDescription') IS NULL)) AS incomplete FROM projects WHERE "+activeProject+await photoFilter()).first();
   return json({since,until,previous,current,prior,portfolioStatus,drafts,history,events,transitions,inquiries,mail:{notifications:notificationMailStatus(env,settings.settings),replies:replyMailStatus(env,settings.settings)},tasks:tasks.map(({installJson,...t})=>({...t,installs:fittingVisits({installs:installJson?JSON.parse(installJson):null,install:{date:t.installDay,time:t.installTime,minutes:t.installMinutes,address:t.installAddress,note:t.installNote,state:t.installState}})})),today,availability:publicSettings(settings.settings).availability,expired:!!settings.settings.availability&&!!settings.settings.untilMonth&&settings.settings.untilMonth<today.slice(0,7)});
  }
  if(p==='/api/admin/drafts'&&m==='POST'){
@@ -371,6 +372,30 @@ async function handle(req,env){
   ]);
   return json({id:b.id},201);
  }
+ if(p==='/api/admin/gallery-trash-retention'){
+   if(!await isAdmin())return deny();
+   const ready=trashAutomationReady(env);
+   if(m==='GET')return json({policy:await readTrashRetention(db),automationReady:ready});
+   if(m==='POST')return json(await runTrashRetention(db,env));
+   if(m!=='PUT')return fail('Niedozwolona metoda.',405);
+   let data;try{data=await body(req,512)}catch{return fail('Nieprawidłowe dane.',400)}
+   const out=await saveTrashRetention(db,data);
+   return out.error?fail(out.error,out.status):json({policy:out,automationReady:ready});
+ }
+ if(p==='/api/admin/gallery-trash'&&m==='POST'){
+   if(!await isAdmin())return deny();
+   let data;try{data=await body(req,512)}catch{return fail('Nieprawidłowe dane.',400)}
+   const target=trashTarget(data);
+   if(!target||!['inspect','purge'].includes(data.action)||data.action==='purge'&&data.confirm!==true)return fail('Wskaż pozycję z kosza i potwierdź nieodwracalne usunięcie.',400);
+   const result=await (data.action==='inspect'?inspectTrash:purgeTrash)(db,env,target);
+   return result.error?fail(result.error,result.status):json(result);
+ }
+ if((p==='/api/admin/projects/archive'||p==='/api/admin/projects/visibility')&&m==='PUT'){
+   if(!await isAdmin())return deny();
+   let data;try{data=await body(req,512)}catch{return fail('Nieprawidłowe dane.',400)}
+   const out=await (p.endsWith('/archive')?setProjectArchive(db,data):setProjectVisibility(db,data));
+   return out.error?fail(out.error,out.status):json(out);
+ }
  if(p==='/api/admin/projects'&&m==='POST'){
    if(!await isAdmin())return deny();
    let data;try{data=await body(req,24000)}catch{return fail('Nieprawidłowe dane.',400)}
@@ -462,8 +487,9 @@ async function handle(req,env){
    const duplicate=()=>db.prepare('SELECT 1 FROM image_keys WHERE digest IN (SELECT value FROM json_each(?))').bind(JSON.stringify(hashes)).first();
    const repeat=()=>fail('Identyczne zdjęcie znajduje się już w galerii lub w koszu. Sprawdź poprzednią partię.',409);
    if(new Set(hashes).size!==made.length||await duplicate())return await receipt(db,key,fingerprint)||repeat();
+   const archivedTarget=()=>destination&&destination!=='new'&&!inspiration&&typeof destination==='string'&&db.prepare('SELECT 1 FROM projects WHERE id=? AND NOT ('+activeProject+')').bind(destination).first();
    const group=await uploadGroup(db,b,c,made,labels[c]);
-   if(!group)return fail('Sprawdź kategorię, tytuł i limit 60 zdjęć w realizacji.',400);
+   if(!group)return await archivedTarget()?fail('Realizacja jest w koszu. Przywróć ją przed dodaniem zdjęć.',409):fail('Sprawdź kategorię, tytuł i limit 60 zdjęć w realizacji.',400);
    const written=[];
    try {
      for(const x of made){await storage(env).put(x.file,x.bytes);written.push(x.file)}
@@ -477,6 +503,7 @@ async function handle(req,env){
      for(const file of written)if(!await db.prepare('SELECT 1 FROM photos WHERE filename=?').bind(file).first())await storage(env).delete(file);
      if(result)return result;
      if(await duplicate())return repeat();
+     if(await archivedTarget())return fail('Realizacja jest w koszu. Przywróć ją przed dodaniem zdjęć.',409);
      throw e;
    }
  }
@@ -488,22 +515,25 @@ async function handle(req,env){
   const selected='SELECT value FROM json_each(?)';
   let op;
   if(b.action==='restore'){
+   const archivedParent=()=>db.prepare('SELECT 1 FROM detached JOIN projects ON projects.id=detached.project WHERE NOT ('+activeProject+') AND detached.photo IN ('+selected+') LIMIT 1').bind(ids).first();
+   const restoreProjectFirst=()=>fail('Najpierw przywróć realizację, do której należy zdjęcie.',409);
+   if(await archivedParent())return restoreProjectFirst();
    try{
     const out=await db.batch([
      db.prepare('INSERT INTO project_photos SELECT f.filename,d.project,COALESCE((SELECT MAX(position) FROM project_photos WHERE project=d.project),-1)+row_number() OVER (PARTITION BY d.project ORDER BY d.photo) FROM detached d JOIN photos f ON f.id=d.photo WHERE d.photo IN ('+selected+')').bind(ids),
-     db.prepare('UPDATE projects SET revision=revision+1 WHERE id IN (SELECT project FROM detached WHERE photo IN ('+selected+'))').bind(ids),
+     db.prepare('UPDATE projects SET revision=CASE WHEN '+activeProject+' THEN revision+1 ELSE NULL END WHERE id IN (SELECT project FROM detached WHERE photo IN ('+selected+'))').bind(ids),
      db.prepare('DELETE FROM detached WHERE photo IN ('+selected+')').bind(ids),
      db.prepare('DELETE FROM photo_archive WHERE photo IN ('+selected+') RETURNING photo').bind(ids)
     ]);
     return json({changed:out[3].results.length});
-   }catch{return fail('Nie przywrócono zdjęć. Sprawdź limit 60 ujęć w realizacji.',409)}
+   }catch{return await archivedParent()?restoreProjectFirst():fail('Nie przywrócono zdjęć. Sprawdź limit 60 ujęć w realizacji.',409)}
   }
-  if(b.action==='archive')op=db.prepare('INSERT OR IGNORE INTO photo_archive SELECT id,? FROM gallery_index WHERE project IS NULL AND id IN ('+selected+') RETURNING photo').bind(Date.now(),ids);
+  if(b.action==='archive')op=db.prepare('INSERT OR IGNORE INTO photo_archive SELECT id,? FROM gallery_index WHERE project IS NULL AND id IN ('+selected+') RETURNING photo').bind(newPhotoArchiveToken(),ids);
   if(b.action==='move'&&cats.includes(b.category))op=db.prepare('UPDATE photos SET category=? WHERE id IN ('+selected+') AND id NOT IN (SELECT photo FROM photo_archive) AND filename NOT IN (SELECT filename FROM project_photos) RETURNING id').bind(b.category,ids);
   if(b.action==='describe'&&b.ids.length===1){
    const alt=textField(b.alt,160);
    if(!alt||/^zdjęcie przykładowe:/i.test(alt))return fail('Podaj opis zdjęcia.',400);
-   op=db.prepare("UPDATE photos SET alt=? WHERE id=? AND lower(alt) NOT LIKE 'zdjęcie przykładowe:%' RETURNING id").bind(alt,b.ids[0]);
+   op=db.prepare("UPDATE photos SET alt=? WHERE id=? AND lower(alt) NOT LIKE 'zdjęcie przykładowe:%' AND filename NOT IN (SELECT filename FROM project_photos JOIN projects ON projects.id=project_photos.project WHERE NOT ("+activeProject+")) RETURNING id").bind(alt,b.ids[0]);
   }
   if(b.action==='describe-inspiration'&&b.ids.length===1){
    const alt=textField(b.alt,130);
@@ -517,7 +547,7 @@ async function handle(req,env){
  const photoId=trimId(p.split('/').pop());
  if(p.startsWith('/api/gallery/') && photoId && m==='DELETE'){
    if(!await isAdmin())return deny();
-   const r=await db.prepare('INSERT OR IGNORE INTO photo_archive SELECT id,? FROM gallery_index WHERE id=? AND project IS NULL RETURNING photo').bind(Date.now(),photoId).first();
+   const r=await db.prepare('INSERT OR IGNORE INTO photo_archive SELECT id,? FROM gallery_index WHERE id=? AND project IS NULL RETURNING photo').bind(newPhotoArchiveToken(),photoId).first();
    if(!r&&await db.prepare('SELECT 1 FROM photos WHERE id=?').bind(photoId).first())return fail('Zdjęcie należy do realizacji.',409);
    if(!r)return fail('Brak zdjęcia.',404);
 
@@ -546,8 +576,11 @@ async function handle(req,env){
      if(projectSlug&&!await db.prepare('SELECT 1 FROM projects WHERE slug=?').bind(projectSlug).first())return fail('Brak realizacji.',400);
      const edit=m==='PUT';
      const first=edit?db.prepare('UPDATE reviews SET author=?,quote=?,rating=?,published=?,sort_order=? WHERE id=? RETURNING *').bind(...a,id):db.prepare('INSERT INTO reviews(author,quote,rating,published,sort_order) VALUES(?,?,?,?,?) RETURNING *').bind(...a);
-     const meta=db.prepare('INSERT OR REPLACE INTO review_info SELECT id,?,?,?,?,? FROM reviews WHERE id='+(edit?'?':'last_insert_rowid()')).bind(source,original,day,projectSlug,Number(b.featured===true),...(edit?[id]:[]));
-     const [result]=await db.batch([first,meta]);
+     const meta=db.prepare("INSERT OR REPLACE INTO review_info SELECT id,?,?,?,CASE WHEN ?='' OR EXISTS(SELECT 1 FROM projects WHERE slug=?) THEN ? ELSE NULL END,? FROM reviews WHERE id="+(edit?'?':'last_insert_rowid()')).bind(source,original,day,projectSlug,projectSlug,projectSlug,Number(b.featured===true),...(edit?[id]:[]));
+     let result;
+     try{[result]=await db.batch([first,meta])}
+     catch(err){if(projectSlug&&!await db.prepare('SELECT 1 FROM projects WHERE slug=?').bind(projectSlug).first())return fail('Brak realizacji.',409);throw err}
+
      const r=result.results[0];
      if(r)Object.assign(r,{source,original,review_day:day,project_slug:projectSlug,featured:b.featured});
      return r?json(mapReview(r),m==='PUT'?200:201):fail('Brak opinii.',404);
@@ -583,7 +616,11 @@ async function handle(req,env){
  }
  return env.ASSETS.fetch(req);
 }
-export default {async fetch(req,env){
+export default {async scheduled(controller,env){
+ if(!trashAutomationReady(env)||controller.cron!==trashCron)return;
+ try{await runTrashRetention(env.DB,env,{now:controller.scheduledTime,dryRun:false})}
+ catch{console.error('Nie udało się przeprowadzić porządkowania kosza.')}
+},async fetch(req,env){
  const url=new URL(req.url);
  let r;try{
   r=await handle(req,env);
