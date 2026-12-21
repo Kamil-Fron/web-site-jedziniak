@@ -616,3 +616,38 @@ test('Etap 3: opcjonalny opis przypomnienia (reminderNote) w JSON bez migracji, 
  assert.equal(lead.notes,'Zaktualizowana notatka prywatna')
  sql.close()
 })
+test('Powód zamknięcia: zapis innej decyzji ignoruje roboczy powód i zachowuje wcześniejszy zapisany powód oraz historię',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','005-inquiry-v2','006-workshop-and-project','008-leads','012-delivery','014-cases'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const db={prepare:prep,batch:async xs=>{const out=[];for(const x of xs)out.push(await x.all());return out}}
+ const id='66666666-6666-4666-8666-666666666666'
+ sql.prepare("INSERT INTO lead_v2 VALUES(?,?,'Klient Powód','p@example.invalid','Dębica','kuchnia','Zapytanie testowe','manual')").run(id,Date.now())
+ const emptyMeeting={date:'',time:'',duration:60,town:'Dębica',address:'',description:'',state:'',buffer:0,installs:[]}
+ // 1. Zapis innej decyzji niż Zamknięte nie może zapisać roboczego powodu
+ const s1=await saveWork(db,{id,revision:0,status:'Wysłana wycena',notes:'',reminder:'',archived:false,meeting:emptyMeeting,meta:{quote:'14000',order:'',priority:'',reason:'roboczy powód nie do zapisu',contact:'',review:false}})
+ assert.equal(s1.revision,1)
+ let [lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Wysłana wycena')
+ assert.equal(lead.meta.reason,'')
+ // 2. Walidacja długości powodu nadal działa
+ const bad=await saveWork(db,{id,revision:1,status:'Zamknięte',notes:'',reminder:'',archived:false,meeting:emptyMeeting,meta:{quote:'14000',order:'',priority:'',reason:'x'.repeat(241),contact:'',review:false}})
+ assert.equal(bad.status,400)
+ // 3. Zapis Rezygnacji (Zamknięte) zachowuje powód w karcie i historii
+ const s2=await saveWork(db,{id,revision:1,status:'Zamknięte',notes:'',reminder:'',archived:false,meeting:emptyMeeting,meta:{quote:'14000',order:'',priority:'',reason:'za wysoka wycena',contact:'',review:false}})
+ assert.equal(s2.revision,2)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Zamknięte')
+ assert.equal(lead.meta.reason,'za wysoka wycena')
+ assert.ok(lead.history.some(h=>h.status==='Zamknięte'&&h.closureReason==='za wysoka wycena'))
+ // 4. Po ponownym otwarciu zapis innej decyzji nie nadpisuje ani nie kasuje wcześniejszego zapisanego powodu i historii
+ const s3=await saveWork(db,{id,revision:2,status:'Wysłana wycena',notes:'',reminder:'',archived:false,meeting:emptyMeeting,meta:{quote:'14000',order:'',priority:'',reason:'',contact:'',review:false}})
+ assert.equal(s3.revision,3)
+ const s4=await saveWork(db,{id,revision:3,status:'W realizacji',notes:'',reminder:'',archived:false,meeting:emptyMeeting,meta:{quote:'14000',order:'13500',priority:'',reason:'roboczy po wznowieniu',contact:'',review:false}})
+ assert.equal(s4.revision,4)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'W realizacji')
+ assert.equal(lead.meta.reason,'za wysoka wycena')
+ assert.ok(lead.history.some(h=>h.status==='Zamknięte'&&h.closureReason==='za wysoka wycena'))
+ sql.close()
+})

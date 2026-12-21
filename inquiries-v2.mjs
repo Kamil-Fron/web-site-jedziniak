@@ -265,7 +265,8 @@ export async function saveWork(db,b){
   if(calls.length>=200)return e('Limit 200 wpisów kontaktu. Skorzystaj z notatek.');
   calls.push({at:Date.now(),text:contact.trim()});
  }
- const meta=JSON.stringify({quote,order,priority,reason,calls,review:old.review||(review?Date.now():null)});
+ const nextReason=status==='Zamknięte'?reason:(old.reason||'');
+ const meta=JSON.stringify({quote,order,priority,reason:nextReason,calls,review:old.review||(review?Date.now():null)});
  // A stale write must also roll back changes to the case details.
  // json_patch updates only work fields so concurrent $.replies updates are never overwritten.
  try{

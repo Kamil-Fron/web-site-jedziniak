@@ -186,24 +186,36 @@ try {
     assert.ok(emptyFacts.pWidth > 600, `Description uses full comfortable width without empty column at ${vp.width}px`);
   }
 
-  // === PART 2 & 3A: Home page WITHOUT published reviews — Oferta margins, Hero untouched, Opinie hidden right after Materiały ===
-  for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 900 }, { width: 1920, height: 1080 }]) {
+  // === PART 2 & 3A: Home page WITHOUT published reviews — Oferta full-bleed bg + constrained content, Hero/Kontakt untouched, Opinie hidden right after Materiały ===
+  for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 900 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }, { width: 1536, height: 864 }]) {
     await page.setViewportSize(vp);
     await page.goto('/');
     await page.locator('#home-projects:not([hidden])').waitFor();
     await page.locator('#offer .of-tour').waitFor();
     const home = await page.evaluate(() => {
       const hero = document.querySelector('.vm-hero').getBoundingClientRect();
-      const tour = document.querySelector('#offer .of-tour').getBoundingClientRect();
+      const tourEl = document.querySelector('#offer .of-tour');
+      const tour = tourEl.getBoundingClientRect();
       const layer = document.querySelector('#offer .of-layer[data-on="true"]').getBoundingClientRect();
+      const photoEl = document.querySelector('#offer .of-layer[data-on="true"] .of-photo');
+      const photo = photoEl.getBoundingClientRect();
+      const h2 = document.querySelector('#offer .of-lead [data-slide="0"] h2').getBoundingClientRect();
+      const p = document.querySelector('#offer .of-lead [data-slide="0"] p').getBoundingClientRect();
+      const cta = document.querySelector('#offer .of-lead [data-slide="0"] a').getBoundingClientRect();
+      const controls = document.querySelector('#offer .of-controls').getBoundingClientRect();
+      const tabs = document.querySelector('#offer .of-tabs').getBoundingClientRect();
       const foot = document.querySelector('#offer .of-foot').getBoundingClientRect();
       const portfolio = document.querySelector('#home-projects').getBoundingClientRect();
+      const contact = document.querySelector('#contact').getBoundingClientRect();
       const mat = document.getElementById('materialy-viki');
       const rev = document.getElementById('testimonials');
       return {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         innerWidth: window.innerWidth,
-        hero, tour, layer, foot, portfolio,
+        hero, tour, layer, photo,
+        photoFit: getComputedStyle(photoEl).objectFit,
+        scrim: getComputedStyle(tourEl, '::after').backgroundImage,
+        h2, p, cta, controls, tabs, foot, portfolio, contact,
         nextAfterMat: mat?.nextElementSibling?.id,
         nextAfterRev: rev?.nextElementSibling?.id,
         revHidden: rev?.hidden
@@ -213,24 +225,31 @@ try {
     assert.equal(home.nextAfterMat, 'testimonials', 'Opinie must be placed directly after Materiały i detale in DOM');
     assert.equal(home.nextAfterRev, 'contact', 'Kontakt must follow Opinie directly');
     assert.equal(home.revHidden, true, 'Opinie must remain hidden when no published reviews exist');
-    // Hero-03 stays full-bleed
+    // Hero, Kontakt, and Oferta background all stay full-bleed edge-to-edge without distortion
     assert.ok(home.hero.left <= 1 && Math.abs(home.hero.width - home.innerWidth) <= 2, `Hero stays full-bleed at ${vp.width}px`);
+    assert.ok(home.contact.left <= 1 && Math.abs(home.contact.width - home.innerWidth) <= 2, `Kontakt stays full-bleed at ${vp.width}px`);
+    assert.ok(home.tour.left <= 1 && Math.abs(home.tour.width - home.innerWidth) <= 2, `Oferta tour bg is full-bleed at ${vp.width}px (got left=${home.tour.left}, w=${home.tour.width})`);
+    assert.ok(home.layer.left <= 1 && Math.abs(home.layer.width - home.innerWidth) <= 2, `Oferta image layer is full-bleed at ${vp.width}px`);
+    assert.ok(home.photo.left <= 1 && Math.abs(home.photo.width - home.innerWidth) <= 2, `Oferta photo is full-bleed at ${vp.width}px`);
+    assert.equal(home.photoFit, 'cover', `Oferta photo uses object-fit: cover at ${vp.width}px`);
+    assert.match(home.scrim, /linear-gradient/, `Oferta keeps dark gradient overlay at ${vp.width}px`);
 
     if (vp.width >= 1366) {
-      // Desktop: entire Oferta carousel (tour box + image layer + footer) matches Portfolio side margins!
-      assert.ok(Math.abs(home.tour.left - home.portfolio.left) <= 1.5, `Oferta left (${home.tour.left}) matches Portfolio left (${home.portfolio.left}) at ${vp.width}px`);
-      assert.ok(Math.abs(home.tour.right - home.portfolio.right) <= 1.5, `Oferta right (${home.tour.right}) matches Portfolio right (${home.portfolio.right}) at ${vp.width}px`);
-      assert.ok(Math.abs(home.layer.left - home.portfolio.left) <= 1.5, `Oferta image layer left matches Portfolio left at ${vp.width}px`);
-      assert.ok(Math.abs(home.layer.right - home.portfolio.right) <= 1.5, `Oferta image layer right matches Portfolio right at ${vp.width}px`);
-      assert.ok(Math.abs(home.foot.left - home.portfolio.left) <= 1.5, `Oferta foot left matches Portfolio left at ${vp.width}px`);
-      assert.ok(Math.abs(home.foot.right - home.portfolio.right) <= 1.5, `Oferta foot right matches Portfolio right at ${vp.width}px`);
-    } else {
-      // Mobile 390px: carousel stays full-bleed as before
-      assert.ok(home.tour.left <= 1 && Math.abs(home.tour.width - home.innerWidth) <= 2, 'Mobile Oferta carousel stays full-bleed');
+      // Desktop & wide screens: background is full-bleed, while heading, copy, CTA, controls, tabs & footer stay strictly constrained and centered!
+      assert.ok(home.h2.left > home.portfolio.left + 20, `Oferta heading stays inset inside Portfolio bounds at ${vp.width}px`);
+      assert.ok(Math.abs(home.h2.left - home.p.left) <= 1.5 && Math.abs(home.h2.left - home.cta.left) <= 1.5 && Math.abs(home.h2.left - home.tabs.left) <= 1.5, `Oferta left content column stays aligned at ${vp.width}px`);
+      assert.ok(Math.abs(home.controls.right - home.tabs.right) <= 1.5, `Oferta controls right edge aligns with tabs at ${vp.width}px`);
+      const leftMargin = home.tabs.left;
+      const rightMargin = home.innerWidth - home.tabs.right;
+      assert.ok(Math.abs(leftMargin - rightMargin) <= 2, `Oferta inner content is centered symmetrically at ${vp.width}px (L=${leftMargin}, R=${rightMargin})`);
+      assert.ok(home.tabs.width <= 1374, `Oferta tabs never stretch beyond constrained width at ${vp.width}px (got ${home.tabs.width})`);
+      assert.ok(home.p.width <= 420, `Oferta description measure stays compact at ${vp.width}px (got ${home.p.width})`);
+      assert.ok(Math.abs(home.foot.left - home.portfolio.left) <= 1.5, `Oferta foot left (${home.foot.left}) matches Portfolio left (${home.portfolio.left}) at ${vp.width}px`);
+      assert.ok(Math.abs(home.foot.right - home.portfolio.right) <= 1.5, `Oferta foot right (${home.foot.right}) matches Portfolio right (${home.portfolio.right}) at ${vp.width}px`);
     }
   }
 
-  // Interactive check on Oferta carousel (desktop 1366 px): navigation, tabs, pause/play, reduced motion
+  // Interactive check on Oferta carousel (desktop 1366 px): buttons, tabs, keyboard arrows/Home/End, pause/play, reduced motion
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto('/');
   const offer = page.locator('#offer');
@@ -242,10 +261,42 @@ try {
   assert.equal(await playBtn.getAttribute('data-playing'), 'false');
   await offer.getByRole('button', { name: /Salon/ }).click();
   assert.equal(await offer.locator('.of-lead h2:visible').textContent(), 'Salon');
+  // Keyboard navigation on tabs
+  const salonTab = offer.locator('.of-tabs button[aria-pressed="true"]');
+  await salonTab.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await offer.locator('.of-lead h2:visible').textContent(), 'Łazienki');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await offer.locator('.of-lead h2:visible').textContent(), 'Salon');
+  await page.keyboard.press('End');
+  assert.equal(await offer.locator('.of-lead h2:visible').textContent(), 'Inne zabudowy');
+  await page.keyboard.press('Home');
+  assert.equal(await offer.locator('.of-lead h2:visible').textContent(), 'Kuchnie');
   await playBtn.click();
   assert.equal(await playBtn.getAttribute('data-playing'), 'true');
   await playBtn.click();
   assert.equal(await playBtn.getAttribute('data-playing'), 'false');
+
+  // Touch swipe check on mobile 390 px
+  const touchCtx = await browser.newContext({ baseURL: base, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const touchPage = await touchCtx.newPage();
+  await touchPage.goto('/');
+  await touchPage.locator('#offer .of-tour').waitFor();
+  await touchPage.locator('#offer .of-tour').evaluate(el => {
+    const t0 = new Touch({ identifier: 1, target: el, clientX: 300, clientY: 300 });
+    const t1 = new Touch({ identifier: 1, target: el, clientX: 120, clientY: 305 });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [t0], changedTouches: [t0], bubbles: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t1], bubbles: true }));
+  });
+  assert.equal(await touchPage.locator('#offer .of-lead h2:visible').textContent(), 'Szafy i garderoby', 'Touch swipe left advances Oferta slide');
+  await touchPage.locator('#offer .of-tour').evaluate(el => {
+    const t0 = new Touch({ identifier: 2, target: el, clientX: 120, clientY: 300 });
+    const t1 = new Touch({ identifier: 2, target: el, clientX: 300, clientY: 302 });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [t0], changedTouches: [t0], bubbles: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t1], bubbles: true }));
+  });
+  assert.equal(await touchPage.locator('#offer .of-lead h2:visible').textContent(), 'Kuchnie', 'Touch swipe right returns Oferta slide');
+  await touchCtx.close();
 
   // Reduced motion check
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -288,7 +339,7 @@ try {
 
   assert.deepEqual(errors, [], 'Zero page errors expected');
   await ctx.close();
-  console.log('OK qa-v2-desktop-layout (O realizacji 2-col/2x2/long/empty, Oferta desktop margins = Portfolio, Opinie under Materiały with/without reviews, 390/1366/1920 px)');
+  console.log('OK qa-v2-desktop-layout (O realizacji 2-col/2x2/long/empty, Oferta full-bleed bg + constrained content + keyboard/touch, Opinie under Materiały, 390/1366/1536/1920/2560 px)');
 } finally {
   await browser.close();
   server.kill();

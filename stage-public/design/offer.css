@@ -45,8 +45,9 @@
 #offer .of-lead h2{font-size:clamp(56px,6.6vw,124px);margin:16px 0}
 @media(min-width:761px){
  #offer.of-live .of-lead h2{font-size:var(--vm-section-title-size)}
- #offer.of-live.of-3{padding-top:clamp(32px,3.6vw,56px);padding-inline:max(5%,calc((100% - 1500px) / 2))}
- #offer.of-live.of-3 .of-tour{margin-inline:0;padding:clamp(36px,4vw,72px) clamp(28px,3.6vw,64px) 18px}
+ #offer.of-live.of-3{padding-inline:0}
+ #offer.of-live.of-3 .of-tour{margin-inline:0;padding:clamp(36px,4vw,72px) calc(max(5%,(100% - 1500px) / 2) + clamp(28px,3.6vw,64px)) 18px}
+ #offer.of-live.of-3 .of-foot{width:min(90%,1500px);margin-inline:auto}
 }
 #offer .of-lead a{height:auto;padding:10px 0;border-bottom:1px solid;margin-top:12px}
 .of-lead,.of-tabs button{min-width:0;overflow-wrap:anywhere}

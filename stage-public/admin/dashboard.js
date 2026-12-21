@@ -2896,9 +2896,15 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    const decision=el('select');decision.setAttribute('aria-label','Decyzja klienta');
    decision.add(new Option('Bez zmiany etapu',status));
    for(const i of [4,5,6,8])if(i!==n&&i>=n)decision.add(new Option(({4:'Przygotowuję wycenę',5:'Potwierdzam wysłanie wyceny',6:'Klient zaakceptował ofertę',8:'Rezygnacja'})[i],statuses[i]));
-   decision.onchange=()=>propose(decision.value);
-   show('Wycena i zamówienie',[field('quote'),field('order'),labelled('Decyzja klienta',decision),field('reason')],'Zapisz wycenę');
-
+   const reasonWrap=field('reason'),reasonInput=fields.reason;
+   const syncReason=()=>{
+    const closing=decision.value===statuses[8];
+    reasonWrap.hidden=!closing;
+    reasonInput.disabled=!closing;
+   };
+   decision.onchange=()=>{propose(decision.value);syncReason()};
+   syncReason();
+   show('Wycena i zamówienie',[field('quote'),field('order'),labelled('Decyzja klienta',decision),reasonWrap],'Zapisz wycenę');
   }
   function openReopen(){
    const target=el('select');target.setAttribute('aria-label','Etap po ponownym otwarciu');
@@ -3200,7 +3206,8 @@ function leadForm(item,shortcuts,onSaved){
      extra.installChange=change.visit.id;
     }
    }
-   const result=await send('/api/admin/inquiries-v2','PUT',{id:item.id,revision:item.revision||0,status:d.status,meta:{review:review.checked,priority:d.priority,quote:d.quote,order:d.order,reason:d.reason,contact:d.contact},notes:d.notes,reminder:d.reminder,archived:archive.checked,meeting:{...extra,state:d.state,buffer:Number(d.buffer),date:d.day,time:d.time,duration:Number(d.duration),town:d.town,address:d.address,description:d.description}});
+   const reasonValue=d.status==='Zamknięte'&&!f.elements.reason.disabled?(d.reason??''):(item.meta.reason||'');
+   const result=await send('/api/admin/inquiries-v2','PUT',{id:item.id,revision:item.revision||0,status:d.status,meta:{review:review.checked,priority:d.priority,quote:d.quote,order:d.order,reason:reasonValue,contact:d.contact},notes:d.notes,reminder:d.reminder,archived:archive.checked,meeting:{...extra,state:d.state,buffer:Number(d.buffer),date:d.day,time:d.time,duration:Number(d.duration),town:d.town,address:d.address,description:d.description}});
    if(f.dataset.picks===meetingPicks.join(','))meetingPicks=[];
    try{if(onSaved)onSaved(result);else{await loadInbox();flash('Zapisano obsługę zapytania.')}}catch{flash('Sprawa zapisana. Nie udało się odświeżyć listy. Odśwież zapytania.',true)}
   }catch(err){msg.textContent=err.message+' Wpisane zmiany są nadal w tym formularzu.'}finally{save.disabled=false}
