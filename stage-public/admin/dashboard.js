@@ -1740,6 +1740,241 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
  }
  let dirty=false,changed=false,saving=false,firstLoad=true;
  let position=0,originIndex=-1,returnAction=null,focusAfterSave='';
+ const attachmentUrls=new Map(),attachmentTasks=new Map();
+ let photoModal=null,closePhotoModal=null;
+ const attachmentAllowedMime=new Set(['image/jpeg','image/png','image/webp']);
+ function attachmentEndpoint(leadId,fileId){
+  return '/api/admin/inquiries-v2/'+encodeURIComponent(leadId)+'/'+encodeURIComponent(fileId);
+ }
+ function revokeAttachments(){
+  if(closePhotoModal)closePhotoModal(false);
+  if(photoModal){photoModal.remove();photoModal=null}
+  for(const url of attachmentUrls.values())URL.revokeObjectURL(url);
+  attachmentUrls.clear();attachmentTasks.clear();
+ }
+ function loadAttachmentUrl(leadId,fileId,force=false){
+  const key=leadId+'/'+fileId;
+  if(!force&&attachmentUrls.has(key))return Promise.resolve(attachmentUrls.get(key));
+  if(!force&&attachmentTasks.has(key))return attachmentTasks.get(key);
+  if(force&&attachmentUrls.has(key)){URL.revokeObjectURL(attachmentUrls.get(key));attachmentUrls.delete(key)}
+  const task=(async()=>{
+   let response;
+   try{response=await fetch(attachmentEndpoint(leadId,fileId),{credentials:'same-origin',cache:'no-store'})}
+   catch{throw Error('Brak połączenia. Nie udało się wczytać zdjęcia.')}
+   if(response.status===401){leavePanel();throw Object.assign(Error('Sesja wygasła.'),{session:true})}
+   if(!response.ok)throw Error(response.status===404?'Nie znaleziono zdjęcia.':'Nie udało się wczytać zdjęcia.');
+   const mime=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+   if(!attachmentAllowedMime.has(mime))throw Error('Nieobsługiwany format zdjęcia.');
+   const blob=await response.blob();
+   if(!blob.size)throw Error('Nie udało się wczytać zdjęcia.');
+   const url=URL.createObjectURL(blob);
+   if(!dialog.open){URL.revokeObjectURL(url);throw Error('Zamknięto kartę.')}
+   attachmentUrls.set(key,url);
+   return url;
+  })().finally(()=>{if(attachmentTasks.get(key)===task)attachmentTasks.delete(key)});
+  attachmentTasks.set(key,task);
+  return task;
+ }
+ function createClientAttachments(item){
+  const section=el('section','','case-attachments-section');
+  section.setAttribute('aria-label','Zdjęcia od klienta');
+  section.append(el('h3','Zdjęcia od klienta'));
+  const grid=el('div','','case-attachments');
+  section.append(grid);
+  const cards=[];
+  const makeDownload=(fileId,index,cls='secondary case-attachment-download')=>{
+   const a=el('a','Pobierz',cls);
+   a.href=attachmentEndpoint(item.id,fileId);
+   a.setAttribute('download','');
+   const sr=el('span',' zdjęcie '+(index+1),'visually-hidden');
+   a.append(sr);
+   return a;
+  };
+  let activeIndex=0,activeOpener=null,activeToken=0,modalRefs=null;
+  function ensureModal(){
+   if(photoModal&&modalRefs)return modalRefs;
+   const modal=el('dialog','','case-photo-modal');
+   modal.setAttribute('aria-label','Podgląd zdjęcia od klienta');
+   const frame=el('div','','case-photo-frame');
+   const headBar=el('div','','case-photo-head');
+   const counter=el('p','','case-photo-counter');counter.setAttribute('role','status');counter.setAttribute('aria-live','polite');
+   const headActions=el('div','','case-photo-actions');
+   const modalDownload=el('a','Pobierz','secondary case-photo-download');modalDownload.setAttribute('download','');
+   const modalDownloadSr=el('span','','visually-hidden');modalDownload.append(modalDownloadSr);
+   const modalClose=button('Zamknij ×','secondary case-photo-close');modalClose.setAttribute('aria-label','Zamknij podgląd');
+   headActions.append(modalDownload,modalClose);
+   headBar.append(counter,headActions);
+   const stage=el('div','','case-photo-stage');
+   const statusText=el('p','','case-photo-status');statusText.setAttribute('role','status');
+   const errorBox=el('div','','case-photo-error');errorBox.setAttribute('role','alert');errorBox.hidden=true;
+   const errorMsg=el('p');const errorRetry=button('Spróbuj ponownie','secondary');
+   errorBox.append(errorMsg,errorRetry);
+   const fullImg=el('img','','case-photo-img');fullImg.hidden=true;fullImg.decoding='async';
+   stage.append(statusText,errorBox,fullImg);
+   const navBar=el('div','','case-photo-nav');
+   const prevBtn=button('← Poprzednie','secondary');prevBtn.setAttribute('aria-label','Poprzednie zdjęcie');
+   const strip=el('div','','case-photo-strip');strip.setAttribute('role','group');strip.setAttribute('aria-label','Wybór zdjęcia');
+   const nextBtn=button('Następne →','secondary');nextBtn.setAttribute('aria-label','Następne zdjęcie');
+   navBar.append(prevBtn,strip,nextBtn);
+   frame.append(headBar,stage,navBar);
+   modal.append(frame);
+   document.body.append(modal);
+   photoModal=modal;
+   const close=(restoreFocus=true)=>{
+    if(!modal.open)return;
+    activeToken++;
+    modal.close();
+    if(restoreFocus&&activeOpener?.isConnected)activeOpener.focus({preventScroll:true});
+   };
+   closePhotoModal=close;
+   modalClose.onclick=()=>close(true);
+   modal.oncancel=e=>{e.preventDefault();close(true)};
+   const outsideModal=e=>{
+    const r=frame.getBoundingClientRect();
+    return e.target===modal&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);
+   };
+   let modalBackdrop=false;
+   modal.onpointerdown=e=>{modalBackdrop=e.isPrimary&&e.button===0&&outsideModal(e)};
+   modal.onpointercancel=()=>{modalBackdrop=false};
+   modal.onclick=e=>{const dismiss=modalBackdrop&&outsideModal(e);modalBackdrop=false;if(dismiss)close(true)};
+   modal.onkeydown=e=>{
+    if(!modal.open||item.files.length<2)return;
+    if(e.key==='ArrowLeft'&&activeIndex>0){e.preventDefault();showPhoto(activeIndex-1)}
+    else if(e.key==='ArrowRight'&&activeIndex<item.files.length-1){e.preventDefault();showPhoto(activeIndex+1)}
+   };
+   let touchStart=null;
+   stage.addEventListener('touchstart',e=>{
+    if(e.touches.length===1)touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};
+   },{passive:true});
+   stage.addEventListener('touchend',e=>{
+    if(!touchStart||e.changedTouches.length!==1){touchStart=null;return}
+    const dx=e.changedTouches[0].clientX-touchStart.x,dy=e.changedTouches[0].clientY-touchStart.y;
+    touchStart=null;
+    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.2){
+     if(dx<0&&activeIndex<item.files.length-1)showPhoto(activeIndex+1);
+     else if(dx>0&&activeIndex>0)showPhoto(activeIndex-1);
+    }else if(dy>80&&dy>Math.abs(dx)*1.4){
+     close(true);
+    }
+   },{passive:true});
+   prevBtn.onclick=()=>{if(activeIndex>0)showPhoto(activeIndex-1)};
+   nextBtn.onclick=()=>{if(activeIndex<item.files.length-1)showPhoto(activeIndex+1)};
+   errorRetry.onclick=()=>showPhoto(activeIndex,true);
+   modalRefs={modal,counter,modalDownload,modalDownloadSr,modalClose,statusText,errorBox,errorMsg,fullImg,navBar,prevBtn,nextBtn,strip};
+   return modalRefs;
+  }
+  function syncStrip(){
+   if(!modalRefs)return;
+   const {navBar,prevBtn,nextBtn,strip,modalClose}=modalRefs;
+   navBar.hidden=item.files.length<2;
+   const prevFocused=document.activeElement===prevBtn,nextFocused=document.activeElement===nextBtn;
+   prevBtn.disabled=activeIndex<=0;
+   nextBtn.disabled=activeIndex>=item.files.length-1;
+   if(prevFocused&&prevBtn.disabled)(nextBtn.disabled?modalClose:nextBtn).focus({preventScroll:true});
+   else if(nextFocused&&nextBtn.disabled)(prevBtn.disabled?modalClose:prevBtn).focus({preventScroll:true});
+   strip.replaceChildren();
+   if(item.files.length<2)return;
+   item.files.forEach((fileId,idx)=>{
+    const b=button('','case-photo-dot');
+    b.setAttribute('aria-label','Zdjęcie '+(idx+1)+' z '+item.files.length);
+    b.setAttribute('aria-pressed',String(idx===activeIndex));
+    const url=attachmentUrls.get(item.id+'/'+fileId);
+    if(url){const im=el('img');im.src=url;im.alt='';b.append(im)}
+    else b.textContent=String(idx+1);
+    b.onclick=()=>showPhoto(idx);
+    strip.append(b);
+   });
+  }
+  async function loadThumb(entry,force=false){
+   const {fileId,index,thumb,img,state,retry}=entry;
+   thumb.setAttribute('aria-busy','true');
+   state.hidden=false;state.textContent='Wczytuję…';state.className='case-attachment-state';
+   retry.hidden=true;img.hidden=true;
+   try{
+    const url=await loadAttachmentUrl(item.id,fileId,force);
+    if(!thumb.isConnected)return;
+    img.onload=()=>{
+     img.hidden=false;state.hidden=true;thumb.removeAttribute('aria-busy');
+     if(photoModal?.open)syncStrip();
+    };
+    img.onerror=()=>{
+     const key=item.id+'/'+fileId;
+     if(attachmentUrls.get(key)===url){URL.revokeObjectURL(url);attachmentUrls.delete(key)}
+     img.hidden=true;state.hidden=false;state.textContent='Nie udało się wyświetlić miniatury.';state.className='case-attachment-state is-error';
+     retry.hidden=false;thumb.removeAttribute('aria-busy');
+    };
+    img.src=url;
+   }catch(e){
+    if(e.session||!thumb.isConnected)return;
+    img.hidden=true;state.hidden=false;state.textContent=e.message||'Nie udało się wczytać zdjęcia.';state.className='case-attachment-state is-error';
+    retry.hidden=false;thumb.removeAttribute('aria-busy');
+   }
+  }
+  async function showPhoto(index,force=false){
+   const refs=ensureModal();
+   activeIndex=index;
+   const fileId=item.files[index],total=item.files.length,token=++activeToken;
+   refs.counter.textContent='Zdjęcie '+(index+1)+' z '+total;
+   refs.modalDownload.href=attachmentEndpoint(item.id,fileId);
+   refs.modalDownloadSr.textContent=' zdjęcie '+(index+1);
+   refs.fullImg.hidden=true;refs.errorBox.hidden=true;
+   refs.statusText.hidden=false;refs.statusText.textContent='Wczytuję zdjęcie…';
+   syncStrip();
+   try{
+    const url=await loadAttachmentUrl(item.id,fileId,force);
+    if(token!==activeToken||!refs.modal.open)return;
+    refs.fullImg.alt='Zdjęcie od klienta '+(index+1)+' z '+total;
+    refs.fullImg.onload=()=>{
+     if(token!==activeToken)return;
+     refs.statusText.hidden=true;refs.errorBox.hidden=true;refs.fullImg.hidden=false;
+     const card=cards[index];
+     if(card&&card.img.hidden){card.img.src=url;card.img.hidden=false;card.state.hidden=true;card.retry.hidden=true;card.thumb.removeAttribute('aria-busy')}
+     syncStrip();
+    };
+    refs.fullImg.onerror=()=>{
+     if(token!==activeToken)return;
+     const key=item.id+'/'+fileId;
+     if(attachmentUrls.get(key)===url){URL.revokeObjectURL(url);attachmentUrls.delete(key)}
+     refs.fullImg.hidden=true;refs.statusText.hidden=true;
+     refs.errorMsg.textContent='Nie udało się wyświetlić zdjęcia. Możesz spróbować ponownie lub pobrać plik.';
+     refs.errorBox.hidden=false;
+    };
+    refs.fullImg.src=url;
+   }catch(e){
+    if(e.session||token!==activeToken||!refs.modal.open)return;
+    refs.fullImg.hidden=true;refs.statusText.hidden=true;
+    refs.errorMsg.textContent=(e.message||'Nie udało się wczytać zdjęcia.')+' Możesz spróbować ponownie lub pobrać plik.';
+    refs.errorBox.hidden=false;
+   }
+  }
+  function openModal(index,opener){
+   const refs=ensureModal();
+   activeOpener=opener;
+   if(!refs.modal.open)refs.modal.showModal();
+   refs.modalClose.focus({preventScroll:true});
+   void showPhoto(index,false);
+  }
+  item.files.forEach((fileId,i)=>{
+   const card=el('figure','','case-attachment');
+   const thumb=button('','case-attachment-thumb');
+   thumb.setAttribute('aria-label','Powiększ zdjęcie od klienta '+(i+1)+' z '+item.files.length);
+   const img=el('img');img.alt='Zdjęcie od klienta '+(i+1);img.decoding='async';img.hidden=true;
+   const state=el('span','Wczytuję…','case-attachment-state');
+   thumb.append(img,state);
+   const retry=button('Ponów','secondary case-attachment-retry');retry.hidden=true;
+   const bar=el('figcaption','','case-attachment-bar');
+   const captionText=el('span','Zdjęcie '+(i+1),'case-attachment-label');
+   const download=makeDownload(fileId,i);
+   bar.append(captionText,retry,download);
+   card.append(thumb,bar);
+   grid.append(card);
+   const entry={fileId,index:i,thumb,img,state,retry};
+   cards.push(entry);
+   thumb.onclick=()=>openModal(i,thumb);
+   retry.onclick=()=>loadThumb(entry,true);
+  });
+  return {node:section,loadAll:()=>cards.forEach(entry=>void loadThumb(entry,false))};
+ }
  const navKey=crypto.randomUUID();
  function enterPage(){
   if(window.history.state?.caseView!==navKey)window.history.pushState({caseView:navKey},'');
@@ -1749,6 +1984,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   if(window.history.state?.caseView===navKey)window.history.back();
  }
  function browserBack(){
+  if(photoModal?.open){closePhotoModal(true);enterPage();return}
   if(!dialog.open||!returnAction||window.history.state?.caseView===navKey)return;
   returnAction();
   if(returnAction)enterPage();
@@ -1775,6 +2011,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
  };
  dialog.oncancel=e=>{e.preventDefault();if(returnAction)returnAction();else leave()};
  dialog.onclose=async()=>{
+  revokeAttachments();
   hideToast();
   window.removeEventListener('beforeunload',protect);
   window.removeEventListener('popstate',browserBack);
@@ -1825,6 +2062,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   }
  }
  function draw(item,undo,notice,noticeUntil){
+  if(photoModal){if(closePhotoModal)closePhotoModal(false);photoModal.remove();photoModal=null;closePhotoModal=null}
   const statuses=workStatuses(),status=item.status||statuses[0],n=statuses.indexOf(status),m=item.meeting;
   const shortcuts=el('div','','actions');
   const f=leadForm(item,shortcuts,result=>{
@@ -1882,10 +2120,11 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    steps.append(step);
   }
   const excerpt=el('section','','case-summary');
+  let clientPhotos=null;
   if(item.message)excerpt.append(el('p',item.message,'message'));
   if(item.message||item.files.length||item.inspirations.length){
    const materials=button('Zapytanie i materiały','secondary case-materials');
-   materials.onclick=()=>show('Zapytanie i materiały',[info],null);
+   materials.onclick=()=>{show('Zapytanie i materiały',[info],null);clientPhotos?.loadAll()};
    excerpt.append(materials);
   }
   home.append(steps,top,sub,excerpt,statusArea);
@@ -2097,7 +2336,10 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    info.append(el('h3','Dołączone inspiracje'));
    for(const x of item.inspirations)info.append(inquiryInspiration(x));
   }
-  item.files.forEach((id,i)=>{const a=el('a','Pobierz zdjęcie '+(i+1));a.href='/api/admin/inquiries-v2/'+item.id+'/'+id;info.append(a)});
+  if(item.files.length){
+   clientPhotos=createClientAttachments(item);
+   info.append(clientPhotos.node);
+  }
 
   history.setAttribute('aria-label','Historia kontaktu');history.tabIndex=-1;history.append(el('h3','Historia kontaktu'));
   const events=[{time:item.created_at,text:item.notify_status==='manual'?'Dodano sprawę':'Otrzymano zapytanie'},
