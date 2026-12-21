@@ -843,7 +843,7 @@ function reviewForm(f,item){
   const del=button('Usuń opinię','danger');del.onclick=()=>{if(checkDelete('tę opinię'))busy(del,async()=>{await api('/api/admin/testimonials/'+item.id,{method:'DELETE'});await loadReviews();flash('Opinia usunięta.')})};controls.append(del)
  }
  f.append(field('author','Autor','text',v.author||'',100),row,field('quote','Treść opinii','textarea',v.quote||'',1500),check,controls);
- const extra=el('details'),featured=el('input'),flag=el('label','Wyróżnij','check'),preview=el('p','','message');
+ const extra=el('details'),featured=el('input'),flag=el('label','Wyróżnij (pierwszeństwo w 3 widocznych od razu)','check'),preview=el('p','','message');
  featured.type='checkbox';featured.checked=!!v.featured;flag.prepend(featured);
  extra.append(el('summary','Źródło i powiązanie'));
  for(const [name,label,type,max] of [['source','Źródło','text',80],['original','Link do oryginału HTTPS','url',500],['day','Data opinii','date',10]]){

@@ -540,12 +540,16 @@ export default async function flow({base,page,admin,api,headers,files,prefix,ctx
  assert.equal(await client.locator('.vm-origin').getAttribute('href'),path)
  assert(await client.isHidden('#testimonials'))
  const reviews='/api/admin/testimonials'
- const review={author:'QA',quote:'Test lokalny bez publikacji zewnętrznej',rating:5,source:'Test',day:'2026-01-02',featured:true,original:'https://example.invalid/',projectSlug:selectedPhoto.project.slug,published:true}
+ const review={author:'QA',quote:'Test lokalny bez publikacji zewnętrznej',rating:5,source:'Polecenie',day:'2026-01-02',featured:true,original:'https://example.invalid/',projectSlug:selectedPhoto.project.slug,published:true}
  assert.equal((await api.post(reviews,{headers,data:{...review,original:'javascript:void(0)'}})).status(),400)
  const response=await api.post(reviews,{headers,data:review})
  assert.equal(response.status(),201)
  const reviewId=(await response.json()).id
- assert.equal((await get('/api/testimonials'))[0].source,'Test')
+ assert.equal((await get('/api/testimonials'))[0].source,'Polecenie')
+ const demo=await api.post(reviews,{headers,data:{...review,author:'QA sample',source:'Test'}})
+ assert.equal(demo.status(),201)
+ assert((await get(reviews)).some(item=>item.source==='Test'))
+ assert.deepEqual((await get('/api/testimonials')).map(item=>item.source),['Polecenie'])
  await client.reload()
  await client.waitForSelector('.testimonial-card a[href*="realizacja"]')
  assert((await api.put(reviews+'/'+reviewId,{headers,data:{...review,published:false}})).ok())

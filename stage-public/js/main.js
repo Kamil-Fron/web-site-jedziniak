@@ -164,6 +164,12 @@ function createTestimonialCard(testimonial) {
 }
 
 
+function remainingReviewsLabel(count){
+ if(count===1)return 'Pokaż 1 pozostałą opinię';
+ const mod10=count%10,mod100=count%100;
+ if(mod10>=2&&mod10<=4&&(mod100<12||mod100>14))return 'Pokaż '+count+' pozostałe opinie';
+ return 'Pokaż '+count+' pozostałych opinii';
+}
 async function loadTestimonials(){
  const section=document.getElementById('testimonials'),top=document.getElementById('home-reviews'),more=document.getElementById('home-reviews-more');
  if(!section||!top||!more)return;
@@ -172,9 +178,13 @@ async function loadTestimonials(){
   if(!res.ok)return;
   const items=await res.json();
   if(!Array.isArray(items)||!items.length)return;
-  top.replaceChildren(...items.slice(0,2).map(createTestimonialCard));
-  more.querySelector('.home-review-grid').replaceChildren(...items.slice(2).map(createTestimonialCard));
-  more.hidden=items.length<=2;
+  const visibleLimit=3,rest=items.slice(visibleLimit);
+  top.replaceChildren(...items.slice(0,visibleLimit).map(createTestimonialCard));
+  more.querySelector('.home-review-grid').replaceChildren(...rest.map(createTestimonialCard));
+  const summary=more.querySelector('summary');
+  if(summary&&rest.length)summary.textContent=remainingReviewsLabel(rest.length);
+  more.open=false;
+  more.hidden=!rest.length;
   section.hidden=false;
  }catch{/* Nie pokazuj pustego bloku ani zastępczych opinii. */}
 }

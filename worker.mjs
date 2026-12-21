@@ -553,7 +553,17 @@ async function handle(req,env){
 
    return json({ok:true});
  }
- if(p==='/api/testimonials'&&m==='GET')return json((await all(db.prepare('SELECT * FROM review_list WHERE published=1 ORDER BY COALESCE(featured,0) DESC,sort_order,id'))).map(mapReview));
+ if(p==='/api/testimonials'&&m==='GET'){
+  // An explicit DEMO/TEST marker stays in the admin panel, never in the public reviews.
+  const rows=await all(db.prepare(`SELECT * FROM review_list WHERE published=1
+   AND COALESCE(project_slug,'') NOT LIKE 'demo-v2-%'
+   AND NOT (upper(trim(COALESCE(author,'')))='DEMO' OR upper(trim(COALESCE(author,''))) GLOB 'DEMO[ :._-]*'
+    OR upper(trim(COALESCE(author,'')))='TEST' OR upper(trim(COALESCE(author,''))) GLOB 'TEST[ :._-]*'
+    OR upper(trim(COALESCE(source,'')))='DEMO' OR upper(trim(COALESCE(source,''))) GLOB 'DEMO[ :._-]*'
+    OR upper(trim(COALESCE(source,'')))='TEST' OR upper(trim(COALESCE(source,''))) GLOB 'TEST[ :._-]*')
+   ORDER BY COALESCE(featured,0) DESC,sort_order,id`));
+  return json(rows.map(mapReview));
+ }
  if(p==='/api/admin/testimonials'||p.startsWith('/api/admin/testimonials/')){
    if(!await isAdmin())return deny();
    if(p==='/api/admin/testimonials'&&m==='GET')return json((await all(db.prepare('SELECT r.*,i.* FROM reviews r LEFT JOIN review_info i ON r.id=i.review_id ORDER BY sort_order,id'))).map(mapReview));

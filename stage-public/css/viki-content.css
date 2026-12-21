@@ -172,6 +172,8 @@
 .home-review-grid .testimonial-card{width:auto;min-width:0;max-width:none;overflow-wrap:anywhere}
 .vm-home-live #testimonials{border-bottom:0}
 .home-review-more summary{cursor:pointer;min-height:44px;padding:.65rem 0;margin-top:.5rem;color:var(--green)}
+.home-review-more summary:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:4px}
+.home-review-more .home-review-grid{margin-top:10px}
 .studio .hero-area,.studio .viki-next-step{color:var(--sub);font-size:.92rem;margin-top:.75rem}
 
 /* Nagłówek strony głównej ma dłuższy przycisk: tablet używa menu bez ściskania linków. */
