@@ -34,8 +34,31 @@
 .daylight .project-photos>a:only-child img{aspect-ratio:auto}
 .daylight .project-facts p{max-width:70ch}
 .daylight .project-facts dl{margin-top:22px;gap:16px 3vw}
-.daylight .project-facts dl div{padding-top:14px}
+.daylight .project-facts dl div{padding-top:14px;min-width:0;overflow-wrap:anywhere}
 .daylight .project-facts dd{margin-top:8px}
+@media(min-width:761px){
+ .daylight .project-facts:has(> dl){
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
+  grid-template-rows:auto 1fr;
+  column-gap:clamp(28px,4vw,78px);
+  row-gap:0;
+  align-items:start;
+ }
+ .daylight .project-facts:has(> dl)>h2{grid-column:1;grid-row:1}
+ .daylight .project-facts:has(> dl)>p{grid-column:1;grid-row:2;max-width:52ch}
+ .daylight .project-facts:has(> dl)>dl{
+  grid-column:2;
+  grid-row:1 / span 2;
+  margin:0;
+  grid-template-columns:repeat(auto-fit,minmax(min(11.5rem,100%),1fr));
+  gap:16px clamp(18px,2.4vw,36px);
+ }
+ .daylight .project-facts:has(> dl)>dl:has(> :only-child){grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:980px){
+ .daylight .project-facts:has(> dl)>dl:not(:has(> :only-child)){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(min-width:761px) and (max-width:1140px){
  #main .day-frame{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
  .daylight .project-photos{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -25,6 +25,7 @@ for(const args of [
  ['qa-v2-gallery-paths.mjs'],
  ['qa-v2-gallery-facebook.mjs'],
  ['qa-v2-offer.mjs'],
+ ['qa-v2-desktop-layout.mjs'],
  ['qa-v2-album.mjs'],
  ['qa-v2-inquiry-inspirations.mjs'],
  ['qa-v2-demo-visibility.mjs'],
