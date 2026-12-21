@@ -225,9 +225,13 @@
  }
  dlg.oncancel=e=>{e.preventDefault();leave()};
  dlg.onclose=()=>{
+  if(dlg.open)return;
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   dlg.classList.remove('expanded');full.textContent='Pełny ekran';
-  from?.focus({preventScroll:true});scrollTo(0,scroll)};
+  // The queued close event can run after native focus restoration and the next Tab.
+  if(document.activeElement===document.body)from?.focus({preventScroll:true});
+  if(document.activeElement===from||document.activeElement===document.body)scrollTo(0,scroll);
+ };
  q('[data-close]').onclick=leave;
  q('[data-prev]').onclick=()=>go(pos-1);q('[data-next]').onclick=()=>go(pos+1);
  if(!display)q('[data-zoom]').onclick=()=>zoom(!frame.classList.contains('zoom'));

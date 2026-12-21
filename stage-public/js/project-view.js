@@ -46,7 +46,9 @@
  }
  photos.forEach((a,i)=>a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();from=a;show(i);if(!dlg.open)dlg.showModal();close.focus()}));
  close.onclick=()=>dlg.close();prev.onclick=()=>show(pos-1);next.onclick=()=>show(pos+1);
- dlg.onclose=()=>from?.focus({preventScroll:true});
+ dlg.onclose=()=>{
+  if(!dlg.open&&document.activeElement===document.body)from?.focus({preventScroll:true});
+ };
  dlg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(pos+(e.key==='ArrowLeft'?-1:1))}});
  let start;
  frame.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null;

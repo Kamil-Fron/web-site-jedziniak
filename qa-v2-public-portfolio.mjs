@@ -126,8 +126,12 @@ try{
   assert(await focused(thumb))
   assert.equal(await search.inputValue(),'ryflowana')
   const project=card.locator('.gallery-project-link')
-  if(!touch)await p.keyboard.press('Shift+Tab')
-  await use(project)
+  if(touch)await use(project)
+  else{
+   await p.keyboard.press('Shift+Tab')
+   assert(await focused(project),'Shift+Tab powinien przenieść fokus z miniatury na link projektu')
+   await p.keyboard.press('Enter')
+  }
   await p.waitForURL('**/realizacje/kuchnia-qa?*')
   const back=new URL(await p.locator('.project-gallery-return').getAttribute('href'),baseURL)
   assert.equal(back.searchParams.get('szukaj'),'ryflowana')
@@ -161,17 +165,33 @@ try{
  }
  const saved=await context(390,844,true),homePage=await saved.newPage()
  await homePage.goto('/')
+ // Simulate the user advancing after native focus restoration but before the queued close handler.
+ async function checkLateClose(selector){
+  await homePage.locator('dialog.ff[open]').evaluate((dialog,selector)=>{
+   dialog.addEventListener('close',()=>{
+    document.querySelector(selector).focus()
+    dialog.dataset.observedClose='1'
+   },{once:true,capture:true})
+  },selector)
+  await homePage.keyboard.press('Escape')
+  await homePage.locator('dialog.ff[data-observed-close]').waitFor({state:'attached'})
+  assert(await focused(homePage.locator(selector)),'Zamknięcie podglądu nie może cofnąć fokusu z '+selector)
+ }
  const tile=homePage.locator('#home-project-grid .home-work')
  await tile.locator('[data-save]').tap()
  await tile.locator('a').tap()
  const saveProject=homePage.locator('[data-save-project]')
  await saveProject.waitFor()
  assert.equal(await saveProject.getAttribute('aria-pressed'),'true')
+ await homePage.locator('.day-frame [data-project-image]').tap()
+ await checkLateClose('[data-save-project]')
  await saveProject.tap()
  await homePage.locator('.project-gallery-return').tap()
  const saveCard=homePage.locator('#gallery-all>.studio-photos [data-save]')
  await saveCard.waitFor()
  assert.equal(await saveCard.getAttribute('aria-pressed'),'false')
+ await homePage.locator('.work-shots button').first().tap()
+ await checkLateClose('#gallery-all>.studio-photos .gallery-project-link')
  await saved.close()
  // The home page may list only the projects explicitly chosen by the workshop.
  db.exec("UPDATE projects SET details=json_set(details,'$.featuredHome',json('false')) WHERE published=1")
