@@ -91,8 +91,10 @@ if (contactForm) {
   const status=contactForm.querySelector('.contact-feedback');
   const btn=contactForm.querySelector('button[type=submit]');
   const composer=setupContact(contactForm,btn);
+  status.tabIndex=-1;
   contactForm.addEventListener('submit',async e=>{
     e.preventDefault(); if(btn.disabled||!composer.validate())return;
+    status.dataset.state='pending';
     btn.disabled=true;btn.dataset.sending='true'; status.textContent='Zapisuję zgłoszenie…';
     try{
       const payload=new FormData(contactForm);composer.prepare(payload);
@@ -109,11 +111,18 @@ if (contactForm) {
       const r=await fetch('/api/v2/inquiry',{method:'POST',body:payload});
       const out=await r.json();
       if(!r.ok||!out.ok){status.textContent=out.error||'Nie udało się zapisać zgłoszenia.';return}
-      const contact=[payload.get('phone')&&'telefon',payload.get('email')&&'e-mail'].filter(Boolean).join(' i ');
+      const byPhone=payload.get('phone')&&(!payload.get('email')||payload.get('preference')==='phone');
       const cleared=composer.complete(payload.get('requestId'));
-      status.textContent='Dziękujemy. Zapytanie zostało zapisane. Podany kontakt: '+contact+'.'+(cleared?'':' Nowsze zmiany zostały w formularzu.');
+      status.dataset.state='success';
+      status.textContent='Dziękujemy. Zapytanie zostało zapisane. '+(byPhone?'Oddzwonimy na podany numer.':'Odpowiemy na podany adres e-mail.')+(cleared?'':' Nowsze zmiany zostały w formularzu.');
     }catch{status.textContent='Brak potwierdzenia zapisu. Dane zostały w formularzu. Spróbuj wysłać ponownie.'}
-    finally{delete btn.dataset.sending;btn.disabled=btn.dataset.checking==='true'}
+    finally{
+      delete btn.dataset.sending;btn.disabled=btn.dataset.checking==='true';
+      if(status.dataset.state==='pending')status.dataset.state='error';
+      if(document.activeElement===btn||document.activeElement===document.body){
+        status.focus({preventScroll:true});status.scrollIntoView({block:'nearest'});
+      }
+    }
   });
 }
 function createTestimonialCard(testimonial) {
@@ -179,12 +188,16 @@ if (yearPlaceholder) {
 
 
 function setupContact(form,btn){
- const {phone,email,photos,category}=form.elements;
+ const {phone,email,photos,category,preference,message}=form.elements;
+ const feedback=form.querySelector('.contact-feedback');
+ const summary=form.querySelector('#inquiry-summary'),summaryHint=summary.textContent;
+ const lengthHint=form.querySelector('#inquiry-length');
  const details=form.querySelector('#inquiry-details'),error=form.querySelector('#inquiry-contact-error');
  const photoStatus=form.querySelector('#inquiry-photo-draft'),previews=form.querySelector('.v-attachments');
  details.after(photoStatus);
  photos.setAttribute('aria-describedby',photos.getAttribute('aria-describedby')+' '+photoStatus.id);
  const fields=['message','name','phone','email','category','town','dimensions','requested'];
+ const projectFields=['category','town','dimensions','requested'];
  const draftKey='viki.inquiry.form.1', photoKey='viki.inquiry.photos.1';
  const album=window.vikiInspirations,draft=album.draft;
  const params=new URLSearchParams(location.search);
@@ -201,13 +214,30 @@ function setupContact(form,btn){
  consentLabel.className='inquiry-choice';
  consentLabel.append(consent,' Przekaż pracowni wybrane detale inspiracji');
  const selectionStamp=()=>JSON.stringify([...draft]);
+ function updateHints(){
+  const len=message.value.trim().length;
+  lengthHint.textContent=len<10?'min. 10 znaków':message.value.length+' / 3000';
+  const both=!!(phone.value.trim()&&email.value.trim());
+  preference.disabled=!both;
+  preference.parentElement.hidden=!both;
+  const count=selectedPhotos.length;
+  form.querySelector('#inquiry-photo-count').textContent=count+' / 3';
+  const parts=projectFields.map(key=>key==='category'?
+   (category.value?category.selectedOptions[0].textContent:''):form.elements[key].value.trim()).filter(Boolean);
+  if(count)parts.push(count+(count===1?' zdjęcie':' zdjęcia'));
+  summary.textContent=parts.length?'Dołączone · '+parts.join(' · '):summaryHint;
+ }
  function remember(edited=false){
   if(restoring)return;
-  if(edited)requestId=crypto.randomUUID();
+  if(edited){
+   requestId=crypto.randomUUID();
+   if(!btn.dataset.sending)feedback.textContent='';
+  }
+  updateHints();
   const values=Object.fromEntries(fields.map(key=>[key,form.elements[key].value]));
   try{
    if(fields.some(key=>values[key])||draft.size||photos.files.length||details.open||categoryTouched||photoUnsaved)
-    sessionStorage.setItem(draftKey,JSON.stringify({values,details:details.open,categoryTouched,fixedCategory,requestId,selection:selectionStamp(),consentFor,hadPhotos:photos.files.length>0,photoUnsaved}));
+    sessionStorage.setItem(draftKey,JSON.stringify({values,preference:preference.value,details:details.open,categoryTouched,fixedCategory,requestId,selection:selectionStamp(),consentFor,hadPhotos:photos.files.length>0,photoUnsaved}));
    else sessionStorage.removeItem(draftKey);
   }catch{}
  }
@@ -215,15 +245,30 @@ function setupContact(form,btn){
   error.textContent=message;
   for(const field of [phone,email])if(targets.includes(field))field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
  }
- const invalidEmail=()=>email.value.trim()&&(!email.validity.valid||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.value.trim()));
+ const invalidEmail=()=>email.value.trim()&&(email.value.trim().length<5||!email.validity.valid||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.value.trim()));
  const emailMessage='Wpisz poprawny adres e-mail, np. imie@domena.pl.';
- email.addEventListener('invalid',e=>{e.preventDefault();markContactError(emailMessage,[email]);email.focus()});
+ function checkText(field){
+  const invalid=field.value.trim().length<field.minLength;
+  const hint=form.querySelector('#'+field.name+'-error');
+  hint.textContent=invalid?(field===message?'Napisz co najmniej 10 znaków.':'Podaj imię (minimum 2 znaki).'):'';
+  if(invalid)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
+  return !invalid;
+ }
+ form.noValidate=true;
  function validate(){
+  feedback.textContent='';
+  if(draft.size&&!rows){box.querySelector('button')?.focus();return false}
+  const messageOK=checkText(message),nameOK=checkText(form.elements.name);
   const number=phone.value.trim(),address=email.value.trim();
-  if(!number&&!address){markContactError('Podaj telefon lub adres e-mail.',[phone,email]);phone.focus();return false}
-  if(number&&!/^\+?\d{7,15}$/.test(number.replace(/[ ()-]/g,''))){markContactError('Wpisz poprawny numer telefonu.',[phone]);phone.focus();return false}
-  if(invalidEmail()){markContactError(emailMessage,[email]);email.focus();return false}
-  markContactError();
+  if(!number&&!address)markContactError('Podaj telefon lub adres e-mail.',[phone,email]);
+  else if(number&&!/^\+?\d{7,15}$/.test(number.replace(/[ ()-]/g,'')))markContactError('Wpisz poprawny numer telefonu. Podaj od 7 do 15 cyfr.',[phone]);
+  else if(invalidEmail())markContactError(emailMessage,[email]);
+  else markContactError();
+  if(!messageOK||!nameOK||error.textContent){
+   const first=form.querySelector('[aria-invalid=true]');
+   first.focus({preventScroll:true});first.scrollIntoView({block:'center'});
+   return false;
+  }
   return true;
  }
  function preview(){
@@ -317,6 +362,7 @@ function setupContact(form,btn){
   try{
    requestId=stored?.selection===selectionStamp()&&/^[a-f0-9-]{36}$/.test(stored.requestId)?stored.requestId:crypto.randomUUID();
    categoryTouched=stored?.categoryTouched===true;
+   preference.value=stored?.preference==='phone'?'phone':'email';
    fixedCategory=validCategory(requestedCategory())||validCategory(stored?.fixedCategory);
    consentFor=typeof stored?.consentFor==='string'?stored.consentFor:'';
    for(const key of fields){
@@ -340,13 +386,15 @@ function setupContact(form,btn){
      photoStatus.textContent=stored?.photoUnsaved?'Przywrócono ostatni zapis. Niezapisane zmiany w zdjęciach wymagają ponownego wyboru.':'Zdjęcia przywrócone ze szkicu.';
     }catch{photoStatus.textContent='Wybierz zdjęcia ponownie.'}
    }
-   markContactError();preview();
+   markContactError();preview();updateHints();
   }finally{restoring=false}
  }
  photos.onchange=photosChanged;
+ preference.onchange=()=>remember(true);
  form.addEventListener('input',e=>{
   if(!fields.includes(e.target.name)||e.target.name==='category')return;
   if(e.target===phone||e.target===email)markContactError();
+  else if(e.target.hasAttribute('aria-invalid'))checkText(e.target);
   remember(true);
  });
  category.onchange=()=>{categoryTouched=true;remember(true)};
@@ -368,6 +416,7 @@ function setupContact(form,btn){
    const mapped=source==='sypialnia'?'szafa':source;
    category.value=categories.has(mapped)?mapped:'';
   }
+  updateHints();
  }
  function updateURL(){
   const u=new URL(location.href);
@@ -485,8 +534,15 @@ function setupContact(form,btn){
   if(pending||(!draft.size&&!album.availableIds().length))return;
   pending=true;
   album.loadRows().then(data=>{rows=data;refresh()}).catch(()=>{
-   missing=draft.size?'Nie udało się sprawdzić dołączonych inspiracji. Odśwież stronę, jeśli chcesz je wysłać.':'';
+   missing=draft.size?'Nie udało się wczytać inspiracji. Spróbuj ponownie lub odłącz je od zapytania.':'';
    render();
+   if(draft.size){
+    const retry=text('button','Spróbuj ponownie'),remove=text('button','Odłącz inspiracje');
+    retry.type=remove.type='button';
+    retry.onclick=refresh;
+    remove.onclick=()=>{album.clearDraft();message.focus()};
+    box.append(retry,remove);
+   }
   }).finally(()=>{pending=false;checking(false)});
  }
  window.addEventListener('viki-inquiry-inspirations',()=>{
@@ -521,7 +577,7 @@ function setupContact(form,btn){
    const picked=active();
    payload.set('phone',phone.value.trim());payload.set('email',email.value.trim());
    payload.set('requestId',requestId);
-   payload.set('kind',picked.length||photos.files.length||['category','town','dimensions','requested'].some(k=>String(payload.get(k)||'').trim())?'project':'general');
+   payload.set('kind',picked.length||photos.files.length||projectFields.some(k=>String(payload.get(k)||'').trim())?'project':'general');
    if(picked.length)payload.set('inspirations',JSON.stringify(picked.map(({id,whole,like,requestNote})=>({id,whole,like:consent.checked?like:'',requestNote:requestNote||''}))));
   }
  };

@@ -2977,7 +2977,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   next.append(el('small','Następny krok'),el('h3',heading));
   if(n===1&&m.state!=='Odwołany'){
    const contactStep=el('div','','case-contact-step');
-   if(hasPhone){
+   if(hasPhone&&(!hasEmail||item.preference!=='email')){
     const number=el('p','','case-contact-value');number.append(el('strong',item.phone.trim()));
     const callLink=el('a','Zadzwoń','case-contact-primary');callLink.href=telHref;
     contactStep.append(number,callLink);
@@ -2989,6 +2989,10 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
     const address=el('p','','case-contact-value');address.append(el('strong',item.email.trim()));
     contactStep.append(address);
     action(contactStep,'Napisz e-mail',openMessage,'case-contact-primary');
+    if(hasPhone){
+     const callLink=el('a','Zadzwoń','case-contact-secondary');callLink.href=telHref;
+     contactStep.append(el('p','Telefon: '+item.phone.trim(),'case-contact-alt'),callLink);
+    }
    }else{
     contactStep.append(el('p','Brak zapisanego numeru telefonu i adresu e-mail.','case-contact-missing'));
    }
@@ -3034,7 +3038,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   home.append(next);
   const info=el('section','','case-info');
   info.append(el('h3',item.notify_status==='manual'?'Temat rozmowy':'Zapytanie klienta'),el('p',item.message,'message'));
-  const context=[item.dimensions,item.requested&&'Termin: '+item.requested,item.preference==='phone'?'Prosi o telefon':''].filter(Boolean);
+  const context=[item.dimensions&&'Wymiary: '+item.dimensions,item.requested&&'Termin: '+item.requested,item.preference==='phone'?'Prosi o telefon':hasEmail?'Kontakt e-mail':''].filter(Boolean);
   if(context.length)info.append(el('p',context.join(' · ')));
   if(item.notes)info.append(el('h3','Prywatne notatki'),el('p',item.notes,'message'));
   if(item.inspirations.length){

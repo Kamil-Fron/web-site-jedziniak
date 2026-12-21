@@ -1,7 +1,39 @@
-.studio .viki-form #inquiry-details{min-width:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.studio .viki-form #inquiry-details summary{cursor:pointer;min-height:44px;padding:12px 0;color:var(--green);font-weight:650}
-.studio .viki-form #inquiry-details summary span{color:var(--sub);font-weight:400}
-.studio .viki-form #inquiry-details .viki-project-fields{border-top:0}
+#contact .viki-form [hidden],#contact .viki-form :is(.viki-contact-error,.v-attachments,#inquiry-photo-draft):empty{display:none}
+#contact .viki-form :is(summary,input,textarea,select,.contact-feedback){scroll-margin-block:calc(var(--bar,75px) + 18px) 28px}
+#contact .viki-form #inquiry-details{min-width:0;border:1px solid #bbcabd;background:#edf1e8;border-radius:6px}
+#contact #inquiry-details summary{display:grid;grid-template-columns:1fr 30px;align-items:center;gap:2px 10px;cursor:pointer;min-height:52px;padding:12px 14px;list-style:none;color:#19372d}
+#inquiry-details summary::-webkit-details-marker{display:none}
+#inquiry-details summary::after{content:"+";display:grid;place-items:center;grid-area:1/2/3/3;width:30px;height:30px;border-radius:50%;background:#19372d;color:white;font:22px/1 Arial,sans-serif}
+#inquiry-details[open] summary::after{content:"−"}
+#inquiry-details[open] #inquiry-summary{display:none}
+#inquiry-summary,.inquiry-heading small,.inquiry-upload small{font:400 .84rem/1.45 Arial,sans-serif;color:#465c50;overflow-wrap:anywhere}
+.inquiry-heading,.inquiry-upload>span{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 .6rem}
+#inquiry-details .inquiry-heading{justify-content:start;font-size:.98rem;font-weight:650}
+#contact .viki-form #inquiry-details .viki-project-fields{padding:14px;border-top:1px solid #cad6c9;background:#fffdf8;border-radius:0 0 6px 6px}
+#contact .viki-form label{min-width:0}
+#contact.ct .viki-form :is(input:not([type=checkbox]),textarea,select){border-radius:5px;border-color:#94a398;padding:10px 12px}
+#contact.ct .viki-form :is(input,textarea,select):focus{border-color:#19372d;box-shadow:0 0 0 2px #19372d25}
+#contact.ct .viki-form [aria-invalid=true]{border-color:#983127;background:#fff8f4}
+#contact .viki-form #inquiry-contact-hint{color:#41574b;font-size:.91rem}
+#contact .viki-form #inquiry-preference{margin:.75rem 0 0;align-items:center;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+#contact.ct .viki-form .inquiry-upload input{padding:6px;background:#f4f6f1;border-style:dashed;font-size:.86rem}
+#contact .inquiry-upload input::file-selector-button{min-height:40px;padding-inline:12px;background:#dfe9dc;color:#173c2c;font-weight:600}
+#contact .viki-form .v-attachments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#contact .v-attachments img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:4px}
+#contact .v-attachments button,#contact #v-selection>button{cursor:pointer;min-height:44px;border:0;background:transparent;color:#19372d;text-decoration:underline;text-underline-offset:3px;padding:4px}
+#contact .v-attachments button{width:100%;font-size:.84rem}
+#contact.ct .viki-form .cta{border-radius:5px;min-height:52px}
+#contact .viki-form .contact-feedback:not(:empty){padding:14px;border-left:3px solid #265d44;background:#e6efe4;color:#19372d;font-size:.98rem;line-height:1.55}
+#contact .viki-form .contact-feedback[data-state=error]:not(:empty){border-color:#983127;background:#fff0eb;color:#80291f}
+#contact .viki-form .contact-feedback[data-state=success]::before{content:'✓';margin-right:.5em;font-weight:700}
+@media(max-width:520px),(min-width:851px) and (max-width:1020px){
+ #contact .viki-form .viki-form-row{grid-template-columns:minmax(0,1fr)}
+ #contact .viki-form #inquiry-details .viki-project-fields,#contact #inquiry-details summary{padding:10px}
+ #contact.ct-2 .viki-form{padding:clamp(12px,4vw,18px)}
+ #contact.ct .viki-form .cta{padding-inline:15px;gap:8px}
+ #contact .inquiry-upload input::file-selector-button{width:100%;margin:0}
+ #contact .viki-form .inquiry-upload input{overflow:hidden}
+}
 .studio .viki-form #v-selection{background:#edf1e8;border:1px solid var(--line);border-radius:.4rem;padding:.65rem .8rem;min-width:0}
 .studio .viki-form #v-selection p,.studio .viki-form #inquiry-favorites p{margin:0;font-size:.88rem;font-weight:650;overflow-wrap:anywhere}
 .studio .viki-form #v-selection ul{margin:.25rem 0 0;padding:0;list-style:none}
@@ -24,15 +56,11 @@
 .studio .viki-form #v-selection li button{min-height:44px;min-width:44px;color:var(--green);text-decoration:underline;background:transparent;border:0;padding:4px 8px;cursor:pointer}
 .studio .viki-form .inquiry-choice{display:flex!important;align-items:center;gap:.55rem;min-height:44px;cursor:pointer;font-size:.88rem;font-weight:500;overflow-wrap:anywhere}
 .studio .viki-form .inquiry-choice input[type=checkbox]{flex:none;width:21px;height:21px;min-height:21px;padding:0;accent-color:var(--green);margin:0}
-.studio .viki-form .v-attachments{display:flex;align-items:start;gap:.4rem;flex-wrap:wrap}
-.studio .viki-form .v-attachments img{display:block;width:94px;height:68px;object-fit:cover}
-.studio .viki-form .v-attachments button{font-size:.77rem;cursor:pointer}
+.v-attachments img{display:block}
 .studio .viki-form .form-note{font-size:.83rem;margin:0}
 .studio .viki-form .viki-contact-methods{padding:0;border:0;margin:0;min-width:0}
 .studio .viki-form .viki-contact-methods .viki-field-hint{margin:0 0 .45rem}
 .studio .viki-form .viki-contact-error{color:#8e302b;margin:.45rem 0 0;font-size:.88rem}
-.studio .viki-form :is(.viki-contact-error,#inquiry-photo-draft):empty{margin:0}
-.studio .viki-form :is([name=phone],[name=email])[aria-invalid=true]{border-color:#8e302b}
 
 #inquiry-saved{justify-self:start;min-height:44px;padding:.55rem .85rem;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}
 #inquiry-saved:focus-visible{outline:2px solid currentColor;outline-offset:3px}
