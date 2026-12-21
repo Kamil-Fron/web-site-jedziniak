@@ -145,6 +145,13 @@ try {
   const quick = page.getByRole('group', { name: 'Szybkie filtry zapytań' });
   const filterBtn = name => quick.getByRole('button', { name, exact: true });
   const rowOf = id => page.locator(`#inbox article[data-lead="${id}"]`);
+  const search = page.getByRole('searchbox', { name: 'Szukaj w zgłoszeniach' });
+  async function waitForRowToLeaveFilter(id, filter) {
+    // Closing the modal does not await the fresh inquiry GET or list update.
+    await rowOf(id).waitFor({ state: 'hidden' });
+    await search.and(page.locator(':focus')).waitFor();
+    assert.equal(await filterBtn(filter).getAttribute('aria-pressed'), 'true');
+  }
 
   assert.equal(await filterBtn('Aktywne').getAttribute('aria-pressed'), 'true');
   assert.ok(await rowOf(ids.quoteReject).isVisible(), 'Quote case starts visible in Aktywne');
@@ -249,6 +256,7 @@ try {
   await drawer.waitFor({ state: 'detached' });
 
   // Gone from Zamknięte, back in Aktywne
+  await waitForRowToLeaveFilter(ids.quoteReject, 'Zamknięte');
   assert.ok(await rowOf(ids.quoteReject).isHidden(), 'Reopened case leaves Zamknięte filter');
   await filterBtn('Aktywne').click();
   assert.ok(await rowOf(ids.quoteReject).isVisible(), 'Reopened case returns to Aktywne');
@@ -275,6 +283,7 @@ try {
   await drawer.getByRole('button', { name: 'Archiwizuj sprawę', exact: true }).click();
   await drawer.getByRole('button', { name: 'Potwierdź archiwizację', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
+  await waitForRowToLeaveFilter(ids.archiveOnly, 'Aktywne');
   assert.ok(await rowOf(ids.archiveOnly).isHidden(), 'Archived case hidden in Aktywne');
   await filterBtn('Zamknięte').click();
   assert.ok(await rowOf(ids.archiveOnly).isHidden(), 'Archived active case MUST NOT appear in Zamknięte');
@@ -291,6 +300,7 @@ try {
   await drawer.getByRole('button', { name: 'Archiwizuj sprawę', exact: true }).click();
   await drawer.getByRole('button', { name: 'Potwierdź archiwizację', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
+  await waitForRowToLeaveFilter(ids.alreadyClosed, 'Zamknięte');
   assert.ok(await rowOf(ids.alreadyClosed).isHidden(), 'Manually archived closed case leaves Zamknięte');
   await filterBtn('Archiwum').click();
   assert.ok(await rowOf(ids.alreadyClosed).isVisible(), 'Manually archived closed case appears in Archiwum');

@@ -28,6 +28,7 @@ try{
  }))
  await canvas.close()
  db=new DatabaseSync(join(dir,'test.sqlite'))
+ db.exec('PRAGMA busy_timeout = 5000') // Let the local server finish a concurrent fixture transaction.
  const files=new Map()
  const add=(id,slug,title,category,alts,featuredHome=false,published=1)=>{
   const details=JSON.stringify({town:'Łódź',summary:'Opis projektu testowego',featuredHome})
