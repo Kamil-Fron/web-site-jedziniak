@@ -48,16 +48,17 @@
  #inbox .inbox-open-case{gap:4px;padding:5px 3px}
  #inbox .inbox-case-status{padding:4px 6px}
  #inbox .inbox-advanced>summary{padding-inline:4px}
- #inbox .inbox-quick-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- #inbox .inbox-quick-filters button,#inbox .inbox-reset{padding-inline:6px;font-size:.875rem}
+ #inbox .inbox-quick-filters{display:flex;flex-wrap:wrap;gap:5px}
+ #inbox .inbox-quick-filters button{flex:1 1 auto;padding-inline:10px;font-size:.875rem}
+ #inbox .inbox-reset{padding-inline:8px;font-size:.875rem}
  #inbox .inbox-options summary{font-size:.875rem;overflow-wrap:anywhere}
  #zgloszenia .card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:4px}
  #zgloszenia .card-head h2{font-size:1.05rem}
  #refresh-inbox{font-size:.875rem;padding-inline:8px}
 }
 @media(min-width:380px) and (max-width:620px){
- #inbox .inbox-quick-filters{grid-template-columns:1fr .75fr 1.27fr 1.04fr;gap:3px}
- #inbox .inbox-quick-filters button{font-size:.82rem;padding-inline:1px}
+ #inbox .inbox-quick-filters{gap:5px}
+ #inbox .inbox-quick-filters button{font-size:.84rem;padding-inline:9px}
 }
 
 
@@ -305,7 +306,9 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .case-next button:hover{background:#e2eee4}
 .case-contact-step{display:grid;gap:10px}
 .case-contact-value{margin:0;font-size:1.12rem;line-height:1.35;color:#fffefa;overflow-wrap:anywhere}
-.case-contact-alt,.case-contact-missing{margin:2px 0 0;font-size:.92rem;line-height:1.4;color:#e3ede6;overflow-wrap:anywhere}
+.case-contact-alt,.case-contact-missing,.case-closed-reason{margin:2px 0 0;font-size:.92rem;line-height:1.4;color:#e3ede6;overflow-wrap:anywhere}
+.case-closed-reason strong{color:#fffefa}
+.case-history-detail{display:block;color:#4a5d52;font-size:.86rem;margin-top:2px;overflow-wrap:anywhere}
 .case-next .case-contact-primary{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:10px 14px;border:1px solid #fffefa;border-radius:7px;background:#fffefa;color:#183f34;font:650 1rem system-ui;text-decoration:none;cursor:pointer}
 .case-next .case-contact-primary:hover{background:#e2eee4;border-color:#e2eee4;color:#183f34}
 .case-next .case-contact-secondary,.case-next .case-contact-note{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 14px;border:1px solid #6c9686;border-radius:7px;background:#225042;color:#fffefa;font:600 .94rem system-ui;cursor:pointer}

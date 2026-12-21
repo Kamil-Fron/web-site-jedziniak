@@ -449,3 +449,36 @@ test('Porządki odbiorowe: wycofane /api/contact z zachowaniem historii inbox, s
  assert.match(readFileSync('PRIVACY_TEMPLATE.md','utf8'),/\[UZUPEŁNIJ:/)
  sql.close()
 })
+test('Sprawa Zamknięte zapisuje powód rezygnacji w historii bez archiwizacji i nie wznawia się przypadkiem',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ for(const f of ['001-init','005-inquiry-v2','006-workshop-and-project','008-leads','012-delivery','014-cases'])sql.exec(readFileSync(f+'.sql','utf8'))
+ const prep=(q,a=[])=>({bind:(...v)=>prep(q,v),first:async()=>sql.prepare(q).get(...a),all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>sql.prepare(q).run(...a)})
+ const db={prepare:prep,batch:async xs=>{const out=[];for(const x of xs)out.push(await x.all());return out}}
+ const id='99999999-9999-4999-8999-999999999999'
+ sql.prepare("INSERT INTO lead_v2 VALUES(?,1000,'Klient Zamknięty','k@example.invalid','Dębica','kuchnia','Zapytanie testowe','not_configured')").run(id)
+ const emptyMeeting={date:'',time:'',duration:60,town:'Dębica',address:'',description:'',state:'',buffer:0,installs:[]}
+ const s1=await saveWork(db,{id,revision:0,status:'Wysłana wycena',notes:'',reminder:'2027-08-01',archived:false,meeting:emptyMeeting,meta:{quote:'19000',order:'',priority:'',reason:'',contact:'',review:false}})
+ assert.equal(s1.revision,1)
+ const s2=await saveWork(db,{id,revision:1,status:'Zamknięte',notes:'',reminder:'2027-08-01',archived:false,meeting:emptyMeeting,meta:{quote:'19000',order:'',priority:'',reason:'za wysoka wycena',contact:'',review:false}})
+ assert.equal(s2.revision,2)
+ let [lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Zamknięte')
+ assert.equal(lead.archived,0)
+ assert.equal(lead.meta.reason,'za wysoka wycena')
+ assert.equal(lead.history.at(-1).status,'Zamknięte')
+ assert.equal(lead.history.at(-1).closureReason,'za wysoka wycena')
+ // Editing note or scheduling install on Zamknięte MUST NOT auto-reopen
+ const s3=await saveWork(db,{id,revision:2,status:'Zamknięte',notes:'Notatka po zamknięciu',reminder:'2027-08-01',archived:false,meeting:{...emptyMeeting,installChange:'11111111-1111-4111-8111-111111111111',installs:[{id:'11111111-1111-4111-8111-111111111111',date:'2027-09-01',time:'10:00',minutes:120,address:'',note:'',state:''}]},meta:{quote:'19000',order:'',priority:'',reason:'za wysoka wycena',contact:'',review:false}})
+ assert.equal(s3.revision,3)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Zamknięte')
+ assert.equal(lead.archived,0)
+ // Explicit reopen returns to active stage while preserving prior closureReason in history
+ const s4=await saveWork(db,{id,revision:3,status:'Wysłana wycena',notes:'Notatka po zamknięciu',reminder:'2027-08-01',archived:false,meeting:emptyMeeting,meta:{quote:'19000',order:'',priority:'',reason:'za wysoka wycena',contact:'',review:false}})
+ assert.equal(s4.revision,4)
+ ;[lead]=await listInquiries(db,{lead:id})
+ assert.equal(lead.status,'Wysłana wycena')
+ assert.equal(lead.meta.reason,'za wysoka wycena')
+ assert.ok(lead.history.some(h=>h.status==='Zamknięte'&&h.closureReason==='za wysoka wycena'))
+ sql.close()
+})

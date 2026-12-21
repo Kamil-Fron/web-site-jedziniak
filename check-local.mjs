@@ -31,6 +31,7 @@ for(const args of [
  ['qa-v2-admin-micro.mjs'],
  ['qa-v2-admin-attachment-preview.mjs'],
  ['qa-v2-case-contact.mjs'],
+ ['qa-v2-closed-cases.mjs'],
  ['qa-v2-mail-reply.mjs'],
  ['qa-v2-dashboard-day.mjs'],
  ['qa-v2-admin-agenda.mjs'],

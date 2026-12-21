@@ -693,20 +693,23 @@ async function loadInbox(){
   advanced.title='Dodatkowa obsługa';
   const date=new Date(item.created_at),created=Number.isNaN(date.getTime())?'':new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeZone:'Europe/Warsaw'}).format(date);
   const subject=cats[item.category]||(item.category==='szafa'?'Szafa / garderoba':item.kind==='project'?'Zapytanie o projekt':'Zwykłe pytanie');
+  const detailLine=el('span','','admin-row-detail');
   function updateTitle(){
    const label=item.status||'Nowe';
    statusLabel.textContent=label;
    title.setAttribute('aria-label','Otwórz sprawę: '+name+' · '+label);
    if(item.archived)title.removeAttribute('aria-haspopup');else title.setAttribute('aria-haspopup','dialog');
+   const closedReason=label==='Zamknięte'&&item.meta?.reason?'Powód: '+shortLine(item.meta.reason,60):'';
+   detailLine.textContent=[subject,item.town,created,item.files.length&&'Zdjęcia: '+item.files.length,closedReason].filter(Boolean).join(' · ');
   }
   updateTitle();
   const copy=el('span','','inbox-case-copy'),chevron=el('span','›','desk-chevron');
   chevron.setAttribute('aria-hidden','true');
-  copy.append(el('strong',name),el('span',[subject,item.town,created,item.files.length&&'Zdjęcia: '+item.files.length].filter(Boolean).join(' · '),'admin-row-detail'));
+  copy.append(el('strong',name),detailLine);
   title.append(copy,statusLabel,chevron);
   row.append(title,card);row.dataset.lead=item.id;card.append(advanced);
   const openAdvanced=()=>{card.open=true;advanced.focus({preventScroll:true});advanced.scrollIntoView({block:'nearest'})};
-  const refreshRow=async()=>{
+  const refreshRow=async(options={})=>{
    if(!row.isConnected||q('#zgloszenia').hidden)return;
    try{
     const fresh=safeArray(await api('/api/admin/inquiries-v2?lead='+encodeURIComponent(item.id))).find(t=>t.id===item.id);
@@ -716,7 +719,9 @@ async function loadInbox(){
     if(card.open)card.open=false;
     card.replaceChildren(advanced);advancedStart=true;
     tools.update();
-    if(!row.hidden)title.focus({preventScroll:true});else tools.focusFilter();
+    if(!options.background){
+     if(!row.hidden)title.focus({preventScroll:true});else tools.focusFilter();
+    }
    }catch(e){if(!e.session)flash('Nie udało się odświeżyć sprawy. Użyj przycisku odświeżania.',true)}
   };
   const openCase=(day='')=>{
@@ -927,7 +932,7 @@ async function connectionInfo(){
    el('p',notifText),
    el('p',replyText),
    el('p',notif?.deliveryNote||'Wskaźnik konfiguracji nie potwierdza doręczenia wiadomości do skrzynki.','hint'),
-   el('p','Bez konfiguracji e-mail (sprawy aktywne) · '+data.tasks.filter(x=>x.notify_status==='not_configured').length)
+   el('p','Bez konfiguracji e-mail (sprawy aktywne) · '+data.tasks.filter(x=>x.status!=='Zamknięte'&&x.notify_status==='not_configured').length)
   );
   q("#desk-status").replaceChildren(more);
  }catch{target.textContent='Nie udało się odczytać stanu połączeń.'}
@@ -1496,7 +1501,7 @@ function inboxTools(box,previous){
  const filters=el('div','','inbox-quick-filters'),toolbar=el('div','','inbox-toolbar'),detailsRow=el('div','','inbox-filter-fields');
  filters.setAttribute('role','group');filters.setAttribute('aria-label','Szybkie filtry zapytań');
  summary.setAttribute('role','status');
- const shortcuts=[['Aktywne',''],['Nowe','Nowe'],['Do kontaktu','Do kontaktu'],['Archiwum','archive']].map(([label,mode])=>{
+ const shortcuts=[['Aktywne',''],['Nowe','Nowe'],['Do kontaktu','Do kontaktu'],['Zamknięte','Zamknięte'],['Archiwum','archive']].map(([label,mode])=>{
   const shortcut=button(label,'secondary');
   shortcut.onclick=()=>{status.value=mode;update()};
   filters.append(shortcut);return {shortcut,mode};
@@ -1516,8 +1521,8 @@ function inboxTools(box,previous){
  advanced.append(caption,detailsRow);
  toolbar.append(filters,search,advanced,reset,summary);
  const results=el('div','','inbox-results');
- const matches=(item,s,mode)=>(mode==='archive'?item.archived:!item.archived&&(!mode||mode===(item.status||'Nowe')))&&
- [item.name,item.phone,item.town,item.message,item.email,item.notes,item.category,item.source,item.meta?.priority].join(' ').toLowerCase().includes(s);
+ const matches=(item,s,mode)=>(mode==='archive'?item.archived:!item.archived&&(mode?mode===(item.status||'Nowe'):(item.status||'Nowe')!=='Zamknięte'))&&
+ [item.name,item.phone,item.town,item.message,item.email,item.notes,item.category,item.source,item.meta?.priority,item.meta?.reason].join(' ').toLowerCase().includes(s);
  let sortedBy='',sortedCount=-1;
  function update(){
   const s=search.value.toLowerCase().trim();
@@ -1581,6 +1586,7 @@ function inboxTools(box,previous){
    if(found){
     const {item,card,openCase}=found;
     if(item.archived){status.value='archive';update()}
+    else if(item.status==='Zamknięte'&&!status.value){status.value='Zamknięte';update()}
     const open=card.querySelector('.inbox-open-case');
     card.scrollIntoView({block:'start'});open.focus({preventScroll:true});
     if(draft?.id===item.id&&!item.meeting?.date&&!item.archived&&!['Zakończone','Zamknięte'].includes(item.status))openCase(draft.day);
@@ -1719,6 +1725,7 @@ function caseConflicts(form,id,install,warning,visitId=''){
    if(at-(buffer||0)<to&&from<at+duration)hits.push((kind?'Montaż':'Pomiar')+' · '+(t.name||'Bez imienia')+' · '+day+' '+hour);
   }
   for(const t of tasks){
+   if(t.status==='Zamknięte')continue;
    check(t,false,t.day,t.time,t.duration||60,t.buffer,t.state);
    for(const v of taskFittings(t))check(t,true,v.date,v.time,v.minutes||240,0,v.state,v.id);
   }
@@ -1997,14 +2004,16 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   return {node:section,loadAll:()=>cards.forEach(entry=>void loadThumb(entry,false))};
  }
  const navKey=crypto.randomUUID();
+ let pageEntered=false;
  function enterPage(){
-  if(window.history.state?.caseView!==navKey)window.history.pushState({caseView:navKey},'');
+  if(!pageEntered&&window.history.state?.caseView!==navKey){window.history.pushState({caseView:navKey},'');pageEntered=true}
  }
  function exitPage(){
   returnAction=null;
-  if(window.history.state?.caseView===navKey)window.history.back();
+  if(pageEntered&&window.history.state?.caseView===navKey){pageEntered=false;window.history.back()}
  }
  function browserBack(){
+  if(window.history.state?.caseView!==navKey)pageEntered=false;
   if(photoModal?.open){closePhotoModal(true);enterPage();return}
   if(!dialog.open||!returnAction||window.history.state?.caseView===navKey)return;
   returnAction();
@@ -2031,6 +2040,26 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   if(dismiss)leave();
  };
  dialog.oncancel=e=>{e.preventDefault();if(returnAction)returnAction();else leave()};
+ async function syncDeskBehind(){
+  if(q('#pulpit').hidden)return;
+  const search=q('.command-tools input'),stage=q('.command-tools select');
+  const date=q('.desk-calendar input'),range=q('.desk-calendar select');
+  const searchVal=search?.value||'',stageVal=stage?.value||'';
+  const dateVal=date?.value||'',rangeVal=range?.value||'';
+  await overview();
+  if(q('#pulpit').hidden||!q('.command-tools input'))return;
+  if(search&&stage){
+   q('.command-tools input').value=searchVal;
+   q('.command-tools select').value=stageVal;
+   q('.command-tools input').dispatchEvent(new Event('input'));
+  }
+  if(date&&range){
+   q('.desk-calendar input').value=dateVal;
+   q('.desk-calendar select').value=rangeVal;
+   q('.desk-calendar input').dispatchEvent(new Event('change'));
+  }
+ }
+ let deskSynced=false;
  dialog.onclose=async()=>{
   revokeAttachments();
   hideToast();
@@ -2039,21 +2068,8 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   exitPage();
   dialog.remove();
   if(onInboxChange){if(changed)await onInboxChange();return}
-  if(!changed||q('#pulpit').hidden)return;
-  const search=q('.command-tools input'),stage=q('.command-tools select');
-  const date=q('.desk-calendar input'),range=q('.desk-calendar select');
-  await overview();
-  if(q('#pulpit').hidden||!q('.command-tools input'))return;
-  if(search&&stage){
-   q('.command-tools input').value=search.value;
-   q('.command-tools select').value=stage.value;
-   q('.command-tools input').dispatchEvent(new Event('input'));
-  }
-  if(date&&range){
-   q('.desk-calendar input').value=date.value;
-   q('.desk-calendar select').value=range.value;
-   q('.desk-calendar input').dispatchEvent(new Event('change'));
-  }
+  if(!changed||deskSynced||q('#pulpit').hidden)return;
+  await syncDeskBehind();
  };
  dialog.showModal();
  async function load(undo,notice=''){
@@ -2087,9 +2103,11 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   const statuses=workStatuses(),status=item.status||statuses[0],n=statuses.indexOf(status),m=item.meeting;
   const shortcuts=el('div','','actions');
   const f=leadForm(item,shortcuts,result=>{
-   saving=false;changed=true;dirty=false;day='';proposal='';eventKind=-1;exitPage();
+   saving=false;changed=true;deskSynced=false;dirty=false;day='';proposal='';eventKind=-1;exitPage();
    installId='';resetToTop();
    if(f.querySelector('[data-archive]').checked){dialog.close();return}
+   if(onInboxChange)void onInboxChange({background:true});
+   else if(!q('#pulpit').hidden){deskSynced=true;void syncDeskBehind()}
    load({...caseSnapshot(item),revision:result.revision},'Zapisano zmiany.');
   });
   const a=f.elements,save=f.querySelector('[data-save-work]'),msg=save.nextElementSibling;
@@ -2202,7 +2220,9 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    saving=true;f.inert=true;statusError.textContent='';dialog.scrollTop=0;
    try{
     const result=await send('/api/admin/inquiries-v2','PUT',{...previous,status:selected,revision:item.revision||0});
-    changed=true;dirty=false;proposal='';day='';eventKind=-1;resetToTop('status');
+    changed=true;deskSynced=false;dirty=false;proposal='';day='';eventKind=-1;resetToTop('status');
+    if(onInboxChange)void onInboxChange({background:true});
+    else if(!q('#pulpit').hidden){deskSynced=true;void syncDeskBehind()}
     await load({...previous,revision:result.revision},'Zapisano zmiany.');
    }catch(error){
     current.value=status;proposal='';dirty=false;statusError.textContent=error.message;
@@ -2507,6 +2527,18 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    show('Wycena i zamówienie',[field('quote'),field('order'),labelled('Decyzja klienta',decision),field('reason')],'Zapisz wycenę');
 
   }
+  function openReopen(){
+   const target=el('select');target.setAttribute('aria-label','Etap po ponownym otwarciu');
+   const activeStages=statuses.slice(1,7);
+   const prior=[...item.history].reverse().find(h=>activeStages.includes(h.status))?.status||'Do kontaktu';
+   for(const s of activeStages)target.add(new Option(s,s));
+   target.value=prior;
+   target.onchange=()=>propose(target.value);
+   const reasonNote=item.meta.reason?el('p','Dotychczasowy powód rezygnacji: '+item.meta.reason,'hint'):null;
+   show('Ponowne otwarcie sprawy',[el('p','Wybierz etap, na który sprawa ma wrócić do Aktywnych i na pulpit. Historia oraz wcześniejszy powód pozostaną zapisane.'),reasonNote,labelled('Etap po ponownym otwarciu',target)],'Potwierdź ponowne otwarcie',target);
+   propose(target.value);
+   dirty=false;
+  }
   function finish(){
    show('Zakończ montaż',[el('p','Po zapisaniu sprawa przejdzie do zakończonych.'),field('notes')],'Potwierdź zakończenie');
    if(pendingFits.length===1){editFitting(pendingFits[0].id);fields.installState.value='Wykonany';}
@@ -2571,6 +2603,17 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    }
    action(contactStep,'Zapisz notatkę z rozmowy',openCall,'case-contact-note');
    next.append(contactStep);
+  }else if(n===8){
+   const closedStep=el('div','','case-contact-step');
+   if(item.meta.reason){
+    const r=el('p','','case-closed-reason');r.append(el('strong','Powód rezygnacji: '),item.meta.reason);
+    closedStep.append(r);
+   }else{
+    closedStep.append(el('p','Nie wpisano powodu rezygnacji.','case-contact-missing'));
+   }
+   action(closedStep,label,fn);
+   action(closedStep,'Otwórz sprawę ponownie',openReopen,'case-contact-secondary');
+   next.append(closedStep);
   }else{
    action(next,label,fn);
   }
@@ -2581,6 +2624,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
    if(e.key==='Escape'&&!actions.hidden){e.preventDefault();e.stopPropagation();toggleActions(false);more.focus()}
   };
   f.addEventListener('click',e=>{if(!actions.hidden&&!anchor.contains(e.target))toggleActions(false)});
+  if(n===8)action(actions,'Otwórz sprawę ponownie',openReopen);
   action(actions,'Archiwizuj sprawę',()=>{
    show('Archiwizacja',[el('p','Sprawa zniknie z pulpitu. Znajdziesz ją w archiwum zapytań.')],'Potwierdź archiwizację');
    archive.checked=true;
@@ -2603,11 +2647,13 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
 
   history.setAttribute('aria-label','Historia kontaktu');history.tabIndex=-1;history.append(el('h3','Historia kontaktu'));
   const events=[{time:item.created_at,text:item.notify_status==='manual'?'Dodano sprawę':'Otrzymano zapytanie'},
-   ...item.history.map(h=>({time:h.time,text:'Status · '+h.status})),
+   ...item.history.map(h=>({time:h.time,text:'Status · '+h.status,detail:h.closureReason?'Powód: '+h.closureReason:''})),
    ...(item.meta.calls||[]).map(c=>({time:c.at,text:'Rozmowa · '+c.text})),
    ...(item.meta.replies||[]).filter(r=>r.state==='sent'||r.state==='uncertain'||r.state==='pending').map(r=>({time:r.at,text:(r.state==='sent'?'E-mail przyjęty przez dostawcę · ':r.state==='pending'?'E-mail · próba w toku / niepotwierdzona · ':'E-mail · nieznany wynik wysyłki · ')+r.subject+' → '+r.to}))];
   for(const ev of events.sort((a,b)=>b.time-a.time)){
-   const row=el('div');row.append(el('time',new Date(ev.time).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Warsaw'})),el('p',ev.text));history.append(row);
+   const row=el('div');row.append(el('time',new Date(ev.time).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Warsaw'})),el('p',ev.text));
+   if(ev.detail)row.append(el('small',ev.detail,'case-history-detail'));
+   history.append(row);
   }
   function openClient(){
    const detailsList=[item.phone,item.email,item.source,item.town].filter(Boolean).map(text=>el('p',text));
@@ -2942,14 +2988,15 @@ quick.querySelectorAll('[data-hash]').forEach(a=>a.onclick=e=>{
 let deskMode,calendarView={date:'',range:0,type:-1,month:''};
 function todayPanel(box,data){
  const {today,tasks}=data;
- const fresh=tasks.filter(x=>x.status==='Nowe');
- const due=tasks.filter(x=>x.reminder&&x.reminder<=today).sort((a,b)=>a.reminder.localeCompare(b.reminder));
+ const operational=tasks.filter(x=>x.status!=='Zamknięte');
+ const fresh=operational.filter(x=>x.status==='Nowe');
+ const due=operational.filter(x=>x.reminder&&x.reminder<=today).sort((a,b)=>a.reminder.localeCompare(b.reminder));
  const late=due.filter(x=>x.reminder<today);
- const planned=tasks.filter(x=>x.day&&!x.state).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
+ const planned=operational.filter(x=>x.day&&!x.state).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
  const visits=planned.filter(x=>x.day===today);
  const appointments=[
   ...visits.map(t=>({t,time:t.time})),
-  ...tasks.flatMap(t=>taskFittings(t).filter(v=>v.date===today&&!v.state).map(v=>({t,v,time:v.time})))
+  ...operational.flatMap(t=>taskFittings(t).filter(v=>v.date===today&&!v.state).map(v=>({t,v,time:v.time})))
  ].sort((a,b)=>(a.time||'').localeCompare(b.time||''));
  const dateLabel=d=>d===today?'Dziś':new Intl.DateTimeFormat('pl-PL',{day:'numeric',month:'short',year:d.slice(0,4)!==today.slice(0,4)?'numeric':undefined,timeZone:'UTC'}).format(new Date(d));
  const counters=el('div','','desk-counts'),columns=el('div','','desk-columns');
@@ -3103,7 +3150,7 @@ function todayPanel(box,data){
   if(filter==='late')late.forEach(x=>add(x,'Przypomnienie'));
   followUp('Przypomnienie',due);
   followUp('Odpowiedz na zapytanie',fresh);
-  followUp('Skontaktuj się',tasks.filter(x=>x.status==='Do kontaktu'&&!x.reminder));
+  followUp('Skontaktuj się',operational.filter(x=>x.status==='Do kontaktu'&&!x.reminder));
   for(const [task,labels] of actions){
    const when=task.reminder?(task.reminder<today?'Zaległe · ':'')+dateLabel(task.reminder)+' '+(task.reminderTime||''):'Bez terminu';
    entry(rows,task,labels.join(' · '),when);
@@ -3112,7 +3159,7 @@ function todayPanel(box,data){
    followUp('Zaktualizuj termin',data.expired?[1]:[],'ustawienia');
   }
   if(!filter){
-   const later=tasks.filter(x=>x.reminder>today&&!actions.has(x)).sort((a,b)=>a.reminder.localeCompare(b.reminder));
+   const later=operational.filter(x=>x.reminder>today&&!actions.has(x)).sort((a,b)=>a.reminder.localeCompare(b.reminder));
    if(later.length)rows.append(el('h3','Później'));
    for(const t of later)entry(rows,t,'Przypomnienie',dateLabel(t.reminder));
   }
@@ -3128,7 +3175,7 @@ function todayPanel(box,data){
   schedule.classList.toggle('empty-day',!dates.childElementCount);
   if(!dates.childElementCount){
    dates.append(el('p','Na dziś nie ma zaplanowanych pomiarów ani montaży.'));
-   const next=events.find(e=>e.d>today&&e.k!==2);
+   const next=events.find(e=>e.d>today&&e.k!==2&&e.t.status!=='Zamknięte');
    if(next&&!filter){
     dates.append(el('h4','Najbliższy termin'));
     eventRow(dates,next);
@@ -3149,7 +3196,7 @@ function todayPanel(box,data){
  for(const t of tasks){
   if(t.day&&!t.state)events.push({t,k:0,d:t.day,h:t.time,l:t.duration||60,buffer:t.buffer||0,note:t.meeting_description,place:t.meeting_address});
   for(const v of taskFittings(t))if(!v.state)events.push({t,k:1,d:v.date,h:v.time,l:v.minutes,note:v.note,place:v.address,key:v.id});
-  if(t.reminder)events.push({t,k:2,d:t.reminder,h:t.reminderTime||''});
+  if(t.reminder&&t.status!=='Zamknięte')events.push({t,k:2,d:t.reminder,h:t.reminderTime||''});
  }
  events.sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
  const byDate=new Map();
@@ -3209,7 +3256,7 @@ function todayPanel(box,data){
  function sync(){prepare.disabled=!choice.value||!day.value||!day.validity.valid;jump.disabled=!day.value||!day.validity.valid}
  function populate(){
   const k=kind.selectedIndex,previous=choice.value;
-  const available=tasks.filter(x=>!['Zakończone','Zamknięte'].includes(x.status)||k===2);
+  const available=tasks.filter(x=>x.status!=='Zamknięte'&&(x.status!=='Zakończone'||k===2));
   picker.replaceChildren(document.createTextNode(['Nowy pomiar','Montaż','Przypomnienie'][k]+' na wybrany dzień'),choice);
   choice.replaceChildren(new Option('Wybierz sprawę',''));
   for(const x of available){

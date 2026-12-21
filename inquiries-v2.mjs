@@ -232,8 +232,9 @@ export async function saveWork(db,b){
  const before=picked&&previousVisits.find(x=>x.id===picked.id);
  const scheduled=picked&&!picked.state&&(!before||before.state||before.date!==picked.date||before.time!==picked.time);
  const status=scheduled&&!b.archived&&!row.archived&&statuses.indexOf(row.status||statuses[0])<7&&statuses.indexOf(b.status)<6?statuses[6]:b.status;
+ const closureReason=status==='Zamknięte'&&typeof b.meta?.reason==='string'&&b.meta.reason.length<=240?b.meta.reason.trim():'';
  const history=JSON.parse(row.history||'[]');
- if((row.status||statuses[0])!==status)history.push({status,time:Date.now(),...(scheduled&&status===statuses[6]?{reason:'install-scheduled'}:{})});
+ if((row.status||statuses[0])!==status)history.push({status,time:Date.now(),...(scheduled&&status===statuses[6]?{reason:'install-scheduled'}:{}),...(closureReason?{closureReason}:{})});
  const legacy=fittings[0];
  const fitting=legacy?{date:legacy.date,time:legacy.time,minutes:legacy.minutes,address:legacy.address,note:legacy.note,state:legacy.state}:null;
  const args=[status,b.notes,b.reminder,JSON.stringify({install:fitting,installs:fittings,reminderTime,state:m.state||'',buffer:m.buffer||0,date:m.date,time:m.time,town:m.town,address:m.address,duration:m.duration,description:m.description}),Number(b.archived),JSON.stringify(history),b.id];
