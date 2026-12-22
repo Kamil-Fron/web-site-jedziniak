@@ -428,6 +428,12 @@ dialog.case-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(610px,100%
 .case-head .case-reminder-badge{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650}
 .case-reminder-date{font-size:.88rem;color:#486155;overflow-wrap:anywhere}
 .case-reminder-note{color:#193e34;font-weight:500}
+.case-reminder-editor{display:grid;gap:12px;min-width:0}
+.case-reminder-presets{display:flex;flex-wrap:wrap;gap:6px}
+.case-reminder-presets button{min-height:44px;flex:1 1 auto;padding-inline:10px;white-space:nowrap}
+.case-reminder-hint{margin:0;color:#486155;font-size:.85rem}
+.case-reminder-editor [data-reminder-when]{min-width:0;width:100%;max-width:100%;min-height:44px;box-sizing:border-box}
+.case-reminder-editor .check{min-height:44px}
 .case-status-error{flex-basis:100%;color:#932f29}
 .case-home .case-log{margin-top:20px;scroll-margin-top:85px}
 .case-home .case-log h3{margin-bottom:14px}

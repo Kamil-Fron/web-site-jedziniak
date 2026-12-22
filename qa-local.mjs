@@ -162,7 +162,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   await narrowWidth.evaluate(style=>style.remove());
   await admin.setViewportSize(original);
   await act('← Wstecz');
-  await act('Przypomnienie');await field('reminder').fill('2027-07-14');await save('W trakcie rozmowy');
+  await act('Przypomnienie');await drawer.locator('[data-reminder-all-day]').check();await drawer.locator('[data-reminder-when]').fill('2027-07-14');await save('W trakcie rozmowy');
   await act('Rozmowa');await field('contact').fill('Pomiar w sobotę');await save('W trakcie rozmowy');
   await act('Umów pomiar');await field('day').fill('2027-07-17');await field('time').fill('10:30');await save('Umówiony pomiar');
   await drawer.locator('.case-option').filter({hasText:'Pomiar'}).click();
@@ -175,7 +175,7 @@ if(!before&&base.startsWith('http://127.0.0.1:')){
   assert.equal(await field('day').evaluate(d=>d.validity.valueMissing),true);
   assert.equal((await (await api.get('/api/admin/inquiries-v2?lead='+id)).json())[0].meeting.state,'Odwołany');
   await field('day').fill('2027-07-19');await field('time').fill('11:30');await save('Umówiony pomiar');
-  await drawer.locator('.case-reminder').click();await field('reminderTime').fill('08:15');await save('Umówiony pomiar');
+  await drawer.locator('.case-reminder').click();assert.equal(await drawer.locator('[data-reminder-when]').inputValue(),'2027-07-14');assert(await drawer.locator('[data-reminder-all-day]').isChecked());await drawer.locator('[data-reminder-all-day]').uncheck();await drawer.locator('[data-reminder-when]').fill('2027-07-14T08:15');await save('Umówiony pomiar');
   const studio=async()=> (await (await api.get('/api/admin/studio')).json()).tasks.find(x=>x.id===id);
   const booked=await studio();
   assert.equal(booked.day,'2027-07-19');

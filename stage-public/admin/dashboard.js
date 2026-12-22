@@ -1964,6 +1964,62 @@ function shortReminderStamp(date,time){
  const shortDate=parts[0]===nowYear?parts[2]+'.'+parts[1]:parts[2]+'.'+parts[1]+'.'+parts[0];
  return [shortDate,time].filter(Boolean).join(' ');
 }
+// Shift the calendar day, not the timestamp: Warsaw wall-clock time stays unchanged across DST.
+function shiftReminderDay(day,kind){
+ const d=new Date(day+'T00:00:00Z');
+ if(kind==='month'){
+  const originalDay=d.getUTCDate();
+  d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);
+  const end=new Date(d);end.setUTCMonth(end.getUTCMonth()+1,0);
+  d.setUTCDate(Math.min(originalDay,end.getUTCDate()));
+ }else d.setUTCDate(d.getUTCDate()+(kind==='week'?7:1));
+ return d.toISOString().slice(0,10);
+}
+function reminderEditor(date,time){
+ const box=el('div','','case-reminder-editor'),label=el('label'),title=el('span'),when=el('input');
+ const allDay=el('input'),check=el('label','','check'),quick=el('div','','case-reminder-presets');
+ const hint=el('p','Przesunięcie liczy się od wybranej daty lub od dziś, jeśli pole jest puste.','case-reminder-hint');
+ const live=el('p','','visually-hidden');live.setAttribute('role','status');
+ when.dataset.reminderWhen='';allDay.dataset.reminderAllDay='';allDay.type='checkbox';
+ check.append(allDay,el('span','Cały dzień (bez godziny)'));label.append(title,when);
+ quick.setAttribute('role','group');quick.setAttribute('aria-label','Szybkie przesunięcie przypomnienia');
+ let rememberedTime=time.value||'09:00';
+ function reflect(){
+  allDay.checked=!!date.value&&!time.value;
+  if(time.value)rememberedTime=time.value;
+  render(date.value,time.value);
+ }
+ function render(day,hour){
+  when.type=allDay.checked?'date':'datetime-local';
+  title.textContent=allDay.checked?'Data przypomnienia':'Data i godzina (w Polsce)';
+  when.max=allDay.checked?'9999-12-31':'9999-12-31T23:59';
+  when.value=day?(allDay.checked?day:day+'T'+(hour||rememberedTime)):'';
+ }
+ function sync(){
+  const [day='',hour='']=when.value.split('T');
+  date.value=day;time.value=allDay.checked?'':hour;
+  if(time.value)rememberedTime=time.value;
+ }
+ when.addEventListener('input',sync);when.addEventListener('change',sync);
+ allDay.addEventListener('change',()=>{render(date.value,rememberedTime);sync()});
+ // Calendar's + Termin can populate the existing date control after the editor opens.
+ date.addEventListener('input',reflect);
+ for(const [kind,text] of [['day','+ 1 dzień'],['week','+ Tydzień'],['month','+ Miesiąc']]){
+  const b=button(text,'secondary');
+  b.onclick=()=>{
+   if(when.validity.badInput||when.validity.rangeOverflow){when.reportValidity();return}
+   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(new Date());
+   const [original,selectedTime]=when.value.split('T');
+   const result=shiftReminderDay(original||today,kind);
+   if(result.length!==10||result>'9999-12-31')return;
+   render(result,selectedTime||rememberedTime);
+   when.dispatchEvent(new Event('input',{bubbles:true}));
+   live.textContent='Nowy termin: '+shortReminderStamp(date.value,time.value);
+  };
+  quick.append(b);
+ }
+ reflect();box.append(label,check,quick,hint,live);return box;
+}
 // Osobny wybór dnia w karcie, bez zmiany daty głównego kalendarza.
 function caseDatePicker(input){
  const box=el('div','','case-picker'),bar=el('div','','case-topline'),title=el('strong'),grid=el('div','','case-days');
@@ -2566,7 +2622,7 @@ async function customerCard(task,day='',proposal='',eventKind=-1,installId='',on
   function openReminder(){
    const clear=button('Usuń przypomnienie','danger');
    clear.onclick=()=>deleteReminder();
-   show('Przypomnienie',[field('reminder'),field('reminderTime'),field('reminderNote'),item.reminder&&clear],'Zapisz przypomnienie');
+   show('Przypomnienie',[reminderEditor(fields.reminder,fields.reminderTime),field('reminderNote'),item.reminder&&clear],'Zapisz przypomnienie');
   }
   async function quickSave(payload,undoSource,successText,focusTarget='name'){
    if(saving)return;
